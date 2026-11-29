@@ -24,15 +24,15 @@ Kryonux is an independent Linux distribution built from scratch on an LFS-style 
 | Component | What it is | Version |
 | :--- | :--- | :--- |
 | 🐧 **Kryonux** | The distribution | `v0.0.1` |
-| 🧠 **kryonk** | Fork of the Linux 6.18 LTS kernel with the Kryonux security patch series | `kryonk-0.0.1` |
+| 🧠 **kryonk** | Linux 6.18 LTS kernel with a hardened configuration (KSPP based) and the Kryonux patch series | `kryonk-0.0.1` |
 | 📦 **kpkg** | Source-based package manager written in C | `0.0.1` |
 | 🍳 **kpkg-recipes** | Package recipes in `.kpkg` format | [separate repository](https://github.com/wh1laye/kpkg-recipes) |
 | 🗜️ **Stage 3** | Minimal base root filesystem archive | `kryonux-stage3-amd64-0.0.1.tar.xz` |
-| 💿 **Live ISO** | Bootable installer image | `kryonux-live-amd64-0.0.1.iso` |
+| 💿 **Live ISO** | Bootable installer image, built from source for now, see Quick start | `kryonux-live-amd64-0.0.1.iso` |
 
 ## 🛡️ Highlights
 
-- 🔒 **Hardened kernel**: `kryonk` is a fork of the Linux 6.18 LTS tree. Sources come from kernel.org and are verified with the kernel.org PGP signature, then the Kryonux patch series, KSPP options and built-in disk and filesystem drivers are applied, so it boots without an initramfs unless LUKS2 is used
+- 🔒 **Hardened kernel**: `kryonk` is the Linux 6.18 LTS kernel with a hardened configuration based on the KSPP recommendations and a small Kryonux patch series. Sources come from kernel.org and are verified with the kernel.org PGP signature, then the Kryonux patch series, KSPP options and built-in disk and filesystem drivers are applied, so it boots without an initramfs unless LUKS2 is used
 - 🧱 **Restrictive defaults**: nftables with `drop` policies, sysctl hardening, limited logins and an unprivileged user with `doas`
 - 🔐 **Full-disk encryption**: optional `LUKS2` with `TPM2` unlock and custom `Secure Boot` UKI images
 - 🖥️ **UEFI and Legacy BIOS** with `ext4` or `btrfs`, booted by `Limine`
@@ -42,8 +42,10 @@ Kryonux is an independent Linux distribution built from scratch on an LFS-style 
 
 ## 🚀 Quick start
 
-1. Download `kryonux-live-amd64-0.0.1.iso` and its `.sha256` and `.minisig` files from [Releases](https://github.com/wh1laye/Kryonux/releases).
-2. Verify the image:
+> **Status:** ready-made binary images are not published yet. They will appear in [Releases](https://github.com/wh1laye/Kryonux/releases) after stage 3 `v0.0.1` is stable. Until then the ISO is built from source with the scripts in `tools/iso/` (entry point `tools/mkiso.sh`).
+
+1. Build the image from source as described above, or wait for a published image.
+2. When a binary image is published, download `kryonux-live-amd64-0.0.1.iso` with its `.sha256` and `.minisig` files and verify it:
 
 ```sh
 sha256sum -c kryonux-live-amd64-0.0.1.iso.sha256
@@ -83,7 +85,7 @@ curl -fsSL https://raw.githubusercontent.com/wh1laye/Kryonux/main/kpkg/install.s
 
 ## 🧠 Kernel
 
-`kryonk` follows the Linux 6.18 LTS series from kernel.org and adds the Kryonux security patches: a boot time guard with `/proc/kryonk` and the one-way `kernel.kryonk.lock` sysctl. See [tools/kernel/README.md](tools/kernel/README.md) for the patch list, build variables and CI signing setup.
+`kryonk` follows the Linux 6.18 LTS series from kernel.org and is built with a hardened configuration based on the KSPP recommendations and adds the Kryonux patches: integrity checks at boot reported through `/proc/kryonk` and the one-way `kernel.kryonk.lock` sysctl. These are hardening measures, not a security guarantee: `kryonk` has not been independently audited and the project makes no claims about it being more secure than other distributions. See [tools/kernel/README.md](tools/kernel/README.md) for the patch list, build variables and CI signing setup.
 
 ## 🗺️ Repository layout
 

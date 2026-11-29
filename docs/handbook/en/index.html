@@ -90,7 +90,7 @@
 <p>There is no graphics. Scripts for secure boot with your own keys, a signed uki and luks2 with tpm2 exist (see 5.6), but they have not been tested on real hardware yet. AppArmor is built into the kernel, no profiles are shipped. A cis check profile exists, selinux does not. Honestly: no system is unhackable, Kryonux gives a hardened baseline, not a guarantee.</p>
 <h2 id="prep">2. Preparation</h2>
 <h3 id="s2-1">2.1 Writing the iso to a stick</h3>
-<p>Download the iso and checksum from the <a href="../../releases/">releases</a> page and verify:</p>
+<p>Ready-made binary images are not published yet: they will appear in GitHub Releases after stage 3 v0.0.1 is stable. For now the ISO is built from source with <code>tools/iso/</code>. When an image is published, download the iso and checksum from the <a href="../../releases/">releases</a> page and verify:</p>
 <pre><code>sha256sum -c kryonux-live-amd64-0.0.1.iso.sha256</code></pre>
 <p>Write the image to the stick (careful: pick the stick, its data will be erased):</p>
 <pre><code>sudo dd if=kryonux-live-amd64-0.0.1.iso of=/dev/sdX bs=4M status=progress conv=fsync</code></pre>

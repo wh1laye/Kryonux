@@ -5,6 +5,7 @@ char workdir[256] = "/var/tmp/kpkg-build";
 char recipes_url[512] = RECIPES_URL;
 int jobs; int keep_workdir; int allow_host; int sn_keep = 5;
 char cfg_cflags[512]; char cfg_cxxflags[512]; char cfg_ldflags[512];
+char cfg_build_user[64] = "kpkg-build"; int cfg_allow_root_build;
 int cfg_nice; int cfg_ask = 1; int cfg_min_battery = 10; int cfg_config_loaded;
 void *xcalloc(size_t n, size_t m)
 {
@@ -234,6 +235,8 @@ void loadconf(void)
 				sn_keep = lv < 0 ? 0 : lv > 50 ? 50 : (int)lv;
 			} else if (!strcmp(k, "keep_workdir")) keep_workdir = !strcmp(v, "yes") || !strcmp(v, "1");
 			else if (!strcmp(k, "allow_host")) allow_host = !strcmp(v, "yes") || !strcmp(v, "1");
+			else if (!strcmp(k, "build_user")) snprintf(cfg_build_user, sizeof cfg_build_user, "%s", v);
+			else if (!strcmp(k, "allow_root_build")) { if (!strcmp(v, "yes") || !strcmp(v, "1")) cfg_allow_root_build = 1; }
 		}
 		fclose(f);
 	}

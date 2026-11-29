@@ -46,6 +46,7 @@ var D={
 "дальше":"next","справочник":"handbook","релизы":"releases","форум":"forum","железо":"hardware",
 "установка, первые шаги и ошибки":"install, first steps and errors","live iso и контрольные суммы":"live iso and checksums","вопросы и обсуждение":"questions and discussion","что в работе и что в планах":"what is in progress and what is planned","на чём проверено, добавь своё":"what it was tested on, add yours",
 "статус сборок":"build status","состояние github actions":"GitHub Actions state","сравнение":"comparison","чем Kryonux отличается от других":"how Kryonux differs from others","поставь Kryonux сегодня":"install Kryonux today","скачай live iso, проверь сумму и запусти установщик. хватит флешки и десяти минут.":"download the live iso, check the sum and run the installer. a usb stick and ten minutes are enough.",
+"готовые образы появятся в релизах после стабилизации stage3 v0.0.1; пока iso собирается из исходников (tools/iso/).":"ready-made images will appear in releases once stage3 v0.0.1 is stable; for now the iso is built from source (tools/iso/).",
 "нет новостей":"no news"
 };
 if(W.I18N&&W.I18N.add)W.I18N.add(D);

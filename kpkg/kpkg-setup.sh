@@ -53,6 +53,9 @@ fi
 say "sources: $SRC"
 
 mkdir -p /var/db/repos /var/db/kpkg/installed /var/cache/kpkg/distfiles /var/tmp/kpkg-build
+if command -v useradd >/dev/null 2>&1 && ! id kpkg-build >/dev/null 2>&1; then
+  useradd -r -M -d /var/tmp/kpkg-build -s /usr/sbin/nologin -U kpkg-build || say "could not create the kpkg-build user"
+fi
 
 say "building kpkg"
 cd "$SRC"

@@ -35,6 +35,16 @@ step() {
   fi
 }
 
+ensure_build_user() {
+  id kpkg-build >/dev/null 2>&1 || useradd -r -M -d /var/tmp/kpkg-build -s /usr/sbin/nologin -U kpkg-build >/dev/null 2>&1 || true
+  if id kpkg-build >/dev/null 2>&1; then
+    printf 'build_user=kpkg-build\n' >> /etc/kpkg/kpkg.conf
+  else
+    say "the kpkg-build user could not be created, builds in this chroot fall back to root"
+    printf 'allow_root_build=yes\n' >> /etc/kpkg/kpkg.conf
+  fi
+}
+
 setup_kpkg() {
   install -d /etc/kpkg /var/db/kpkg/installed /var/db/repos \
     /var/cache/kpkg/distfiles /var/tmp/kpkg-build
@@ -48,6 +58,7 @@ snapshots=0
 keep_workdir=no
 allow_host=yes
 CONF
+  ensure_build_user
   install -m644 "$PKG/etc/kpkg/kryonux.pub" /etc/kpkg/kryonux.pub
   install -m644 "$PKG/etc/kpkg/recipes.pub" /etc/kpkg/recipes.pub
   [ -e /etc/kpkg/config.kpkg ] || install -m644 "$PKG/etc/kpkg/config.kpkg" /etc/kpkg/config.kpkg

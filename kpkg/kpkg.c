@@ -31,6 +31,7 @@ void usage(void)
 	     "package forms: name, category/name, name@version\n"
 	     "-p dry run, -y do not ask, -o keep the package out of the world set,\n"
 	     "--jobs N parallel build jobs, --force overwrite conflicts and ignore reverse dependencies.\n"
+	     "--allow-root-build build as root when the build user does not exist (stage 3 chroot bootstrap only).\n"
 	     "every source is verified by SHA256 and the recipe tree by minisign, there is no way to turn it off.\n"
 	     "optional settings (JOBS, CFLAGS, ...) live in " USERCONF "; an empty file means defaults.\n"
 	     "packages are built from source and tracked in " DBDIR ".\n"
@@ -65,6 +66,17 @@ int main(int argc, char **argv)
 		usage();
 		return 1;
 	}
+	{
+		int k, j;
+		for (k = 1; k < argc; ) {
+			if (!strcmp(argv[k], "--allow-root-build")) {
+				cfg_allow_root_build = 1;
+				for (j = k; j < argc; j++) argv[j] = argv[j + 1];
+				argc--;
+			} else k++;
+		}
+	}
+	if (argc < 2) { fputs("kpkg: no command given\n", stderr); return 1; }
 	c = argv[1];
 	loadconf();
 	if (!acquire_lock()) return 1;

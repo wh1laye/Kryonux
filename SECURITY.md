@@ -33,3 +33,17 @@ To help us triage and fix the issue quickly, please include:
 
 ---
 *Copyright © 2026 The Kryonux Project. Licensed under GNU GPLv3.*
+
+## Security model notes
+
+### Package build privileges
+
+`kpkg` runs the `src_prepare`, `src_configure` and `src_compile` phases of a recipe as an unprivileged system user (`kpkg-build` by default, `build_user` in `/etc/kpkg/kpkg.conf`). The work directory `/var/tmp/kpkg-build/<category>-<name>-<version>` is handed to that user after the source archive has passed its SHA256 check and has been unpacked. `src_install`, `pkg_preinst` and `pkg_postinst` still run as root, because they create root-owned files in the staged image (`DESTDIR`) and run maintainer commands. The staged image is copied into `/` by `kpkg` itself, as root, after the conflict check.
+
+This limits what a malicious or buggy source tree can do while it is configured and compiled. It is not a sandbox: code built in the unprivileged phases is executed as root during `src_install`, so recipes and sources must still be trusted. SHA256 and minisign verification stay mandatory.
+
+If the build user does not exist, `kpkg` refuses to build. `--allow-root-build`, `KPKG_ALLOW_ROOT_BUILD=1` or `allow_root_build=yes` selects root builds and is meant only for the stage 3 chroot bootstrap. `tools/stage3/build-inside.sh` creates the user when it can and falls back to root builds only when it cannot.
+
+### The kryonk kernel
+
+`kryonk` is the Linux 6.18 LTS kernel with a hardened configuration based on the KSPP recommendations and a small patch series: integrity checks at boot reported through `/proc/kryonk` and the one-way `kernel.kryonk.lock` sysctl. It has not been independently audited. These measures reduce attack surface; they are not a guarantee, and the project does not claim that `kryonk` is more secure than the kernels of other distributions.

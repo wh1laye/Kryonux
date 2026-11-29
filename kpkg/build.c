@@ -1,4 +1,6 @@
 #include "kpkg.h"
+#include <pwd.h>
+#include <grp.h>
 struct build_ctx {
 	struct recipe r;
 	char base[BUF]; char srcdir[BUF]; char image[BUF]; char log[BUF];
@@ -233,6 +235,58 @@ static int extract_sources(struct build_ctx *c)
 	free(nl);
 	return 1;
 }
+static int bu_on;
+static uid_t bu_uid;
+static gid_t bu_gid;
+static char bu_name[64];
+static int setup_build_user(void)
+{
+	const char *n = getenv("KPKG_BUILD_USER");
+	const char *ar = getenv("KPKG_ALLOW_ROOT_BUILD");
+	struct passwd *pw;
+	int allow = cfg_allow_root_build || (ar && !strcmp(ar, "1"));
+	bu_on = 0;
+	if (geteuid() != 0) return 1;
+	if (!n || !n[0]) n = cfg_build_user;
+	pw = n[0] ? getpwnam(n) : NULL;
+	if (!n[0] || !strcmp(n, "root") || (pw && pw->pw_uid == 0)) {
+		fputs("kpkg: warning: the build phases run as root\n", stderr);
+		return 1;
+	}
+	if (!pw) {
+		if (allow) {
+			fprintf(stderr, "kpkg: warning: build user %s does not exist, building as root (chroot bootstrap fallback)\n", n);
+			return 1;
+		}
+		fprintf(stderr, "kpkg: build user %s does not exist\n", n);
+		fputs("kpkg: create it: useradd -r -M -d /var/tmp/kpkg-build -s /usr/sbin/nologin -U kpkg-build\n", stderr);
+		fputs("kpkg: or, for the stage 3 chroot only, pass --allow-root-build or set allow_root_build=yes\n", stderr);
+		return 0;
+	}
+	bu_uid = pw->pw_uid;
+	bu_gid = pw->pw_gid;
+	snprintf(bu_name, sizeof bu_name, "%s", n);
+	bu_on = 1;
+	return 1;
+}
+static int hand_over(const struct build_ctx *c)
+{
+	char own[48], *a[5];
+	if (!bu_on) return 1;
+	snprintf(own, sizeof own, "%u:%u", (unsigned)bu_uid, (unsigned)bu_gid);
+	a[0] = "chown"; a[1] = "-hR"; a[2] = own; a[3] = (char *)c->base; a[4] = NULL;
+	if (run(a) != 0) {
+		fputs("kpkg: cannot hand the build directory to the build user\n", stderr);
+		return 0;
+	}
+	if (chown(c->image, 0, 0) != 0 || chmod(c->image, 0755) != 0) {
+		fputs("kpkg: cannot secure the staged image directory\n", stderr);
+		return 0;
+	}
+	printf("kpkg: prepare, configure and compile run as user %s\n", bu_name);
+	fflush(stdout);
+	return 1;
+}
 static int run_phase(struct build_ctx *c, const char *name, const char *body, const char *dest)
 {
 	int fd[2], st, code;
@@ -280,6 +334,11 @@ static int run_phase(struct build_ctx *c, const char *name, const char *body, co
 		setenv("PREFIX", "/usr", 1);
 		setenv("HOME", c->base, 1);
 		setenv("LC_ALL", "C", 1);
+		if (bu_on && (!strcmp(name, "src_prepare") || !strcmp(name, "src_configure") || !strcmp(name, "src_compile"))) {
+			setenv("USER", bu_name, 1);
+			setenv("LOGNAME", bu_name, 1);
+			if (setgroups(0, NULL) != 0 || setgid(bu_gid) != 0 || setuid(bu_uid) != 0 || setuid(0) == 0) _exit(126);
+		}
 		if (chdir(c->srcdir) < 0) _exit(126);
 		execlp("bash", "bash", "-e", "-c", body, (char *)NULL);
 		_exit(127);
@@ -459,6 +518,7 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 	if (snprintf(c.base, sizeof c.base, "%s/%s-%s-%s", workdir, cat, name, ver) >= (int)sizeof c.base) goto out;
 	if (snprintf(c.image, sizeof c.image, "%s/image", c.base) >= (int)sizeof c.image) goto out;
 	if (snprintf(c.log, sizeof c.log, "%s/build.log", c.base) >= (int)sizeof c.log) goto out;
+	if (!setup_build_user()) goto out;
 	rm_tree(c.base);
 	if (!mkdirs(c.base) || !mkdirs(c.image)) {
 		fprintf(stderr, "kpkg: cannot create build directory %s\n", c.base);
@@ -472,6 +532,7 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 	printf("%s::%s kpkg: building %s/%s-%s with %d jobs\n", C('b'), C('0'), cat, name, ver, c.jobcount);
 	if (!fetch_distfiles(&c)) goto fail;
 	if (!extract_sources(&c)) goto fail;
+	if (!hand_over(&c)) goto fail;
 	if (run_named_phase(&c, "src_prepare") != 0) goto fail;
 	if (run_named_phase(&c, "src_configure") != 0) {
 		show_config_errors(&c);

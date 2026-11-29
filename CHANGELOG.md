@@ -14,6 +14,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - `sw.js` cache version bumped to 49
 
 #### Changed
+- README, `SECURITY.md`, the handbook and the site describe `kryonk` as Linux 6.18 LTS with a KSPP based configuration and integrity checks, without comparisons to other distributions, and say that binary ISO images are not published yet: the ISO is built from source with `tools/iso/` until stage 3 `v0.0.1` is stable
 - Website: page backgrounds on the home page, 404, captcha gate and handbook are now a flat theme colour with no decor; Night and Nord got their own palettes and the Forest and Rain effects were retuned for the light themes; the handbook lost the boot mode switch and the manual install chapter (chapters renumbered), the demo terminal and `kpkg` help no longer use Portage-style output or flags, and the gap between the logo and the handbook label was restored without a divider
 - Settings: the "Стекло" tab and all `backdrop-filter` blur effects were removed, remaining options are grouped into Вид / Цвета / Чтение / Эффекты / Оформление, the font choice was removed and Comfortaa Bold is the only site font; the logo divider, the handbook search input frame, the extra terminal lines on the home page and the doubled header progress line were fixed; turning the accent gradient off now fully resets it to the theme accent
 - The interface was rebuilt on a flat, calm layer: `home.css` and `ui.css` were rewritten, and the stacked gradients, diagonal grid background, shine sweeps, diamond decorations, gradient headings and hard-coded light chips were removed from `style.css` and `theme.css`
@@ -26,6 +27,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 📦 kpkg
 #### Added
+- `kpkg` runs `src_prepare`, `src_configure` and `src_compile` as the unprivileged `kpkg-build` user (`build_user` in `kpkg.conf`); `src_install` and the copy into `/` stay with root; `--allow-root-build`, `KPKG_ALLOW_ROOT_BUILD=1` or `allow_root_build=yes` is the fallback for the stage 3 chroot, which creates the user when it can
 - When `src_configure` fails, `kpkg` prints the last error lines of `config.log` so the real cause shows in the CI log
 
 ### 🧱 Stage 3
