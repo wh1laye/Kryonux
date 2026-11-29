@@ -53,7 +53,7 @@ struct recipe {
 	char category[128]; char name[128]; char version[64];
 	char description[512]; char homepage[256]; char license[128]; char slot[32];
 	char src_uri[2048]; char sha256[1024]; char depend[1024]; char rdepend[1024]; char build_flags[512]; char unknown[64];
-	char dir[BUF]; struct phase phases[8]; int nphases;
+	char dir[BUF]; struct phase phases[8]; int nphases; int root_install;
 };
 struct jr { char state[16]; char cat[128]; char name[128]; char newver[64]; char oldver[64]; char dir[BUF]; };
 struct db_pkg { char category[128]; char name[128]; char version[64]; int explicit; };
@@ -107,7 +107,9 @@ int cmd_sync(void); int cmd_sync_file(const char *file); int cmd_install(int arg
 int cmd_upgrade(int argc, char **argv); int cmd_clean(int argc, char **argv);
 int cmd_search(int argc, char **argv); int cmd_info(int argc, char **argv); int cmd_list(void);
 int cmd_files(int argc, char **argv); int cmd_owns(int argc, char **argv);
-int cmd_lint(int argc, char **argv); int cmd_check(int argc, char **argv); int cmd_hold(int argc, char **argv, int add); int cmd_checksum(int argc, char **argv); int cmd_doctor(void); int cmd_fix(void);
+int cmd_lint(int argc, char **argv); int cmd_check(int argc, char **argv); int cmd_hold(int argc, char **argv, int add); int cmd_checksum(int argc, char **argv); int cmd_doctor(int argc, char **argv); int cmd_fix(void);
+int doctor_deep(int fix); int boot_kind(const char *cat, const char *name); int boot_kernel_ok(const char *root, int verbose); int boot_conf_ok(const char *root, int verbose);
+int image_perms_ok(const char *root, uid_t owner, int strict_owner); int sn_check(int *total, int *broken); int cmd_self_rollback(int argc, char **argv);
 int root_btrfs(char *dev, size_t n); int sn_is_name(const char *s); int sn_label_ok(const char *s);
 int top_mount(void); void top_umount(void); int sn_names(const char *dir, char ***out);
 void sn_prune(const char *dir); void sn_stamp(char *out, size_t n, int full);

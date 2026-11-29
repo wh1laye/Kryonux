@@ -163,3 +163,62 @@ out:
 	run(a);
 	return r;
 }
+int cmd_self_rollback(int argc, char **argv)
+{
+	char me[BUF], bak[BUF + 8], tmp[BUF + 8], old[BUF + 8], *a[6];
+	struct stat st;
+	ssize_t l;
+	(void)argv;
+	if (argc) {
+		fputs("kpkg: usage: kpkg self-rollback\n", stderr);
+		return 1;
+	}
+	if (!need_root()) return 1;
+	l = readlink("/proc/self/exe", me, sizeof me - 8);
+	if (l <= 0 || me[0] != '/') {
+		fputs("kpkg: cannot locate the running binary\n", stderr);
+		return 1;
+	}
+	me[l] = 0;
+	snprintf(bak, sizeof bak, "%s.bak", me);
+	snprintf(tmp, sizeof tmp, "%s.rb", me);
+	snprintf(old, sizeof old, "%s.failed", me);
+	if (stat(bak, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0 || !(st.st_mode & S_IXUSR)) {
+		fprintf(stderr, "kpkg: no usable backup at %s, nothing to roll back to\n", bak);
+		return 1;
+	}
+	a[0] = bak; a[1] = "version"; a[2] = NULL;
+	if (run(a) != 0) {
+		fprintf(stderr, "kpkg: the backup %s does not run, rollback aborted\n", bak);
+		return 1;
+	}
+	a[0] = "install"; a[1] = "-m755"; a[2] = bak; a[3] = tmp; a[4] = NULL;
+	if (run(a) != 0) {
+		fprintf(stderr, "kpkg: cannot write %s\n", tmp);
+		return 1;
+	}
+	if (unlink(old) != 0 && errno != ENOENT) {
+		fprintf(stderr, "kpkg: cannot replace %s\n", old);
+		unlink(tmp);
+		return 1;
+	}
+	if (link(me, old) != 0) {
+		perror("kpkg: cannot keep the current binary");
+		unlink(tmp);
+		return 1;
+	}
+	if (rename(tmp, me) != 0) {
+		perror("kpkg: rename");
+		unlink(tmp);
+		unlink(old);
+		return 1;
+	}
+	a[0] = me; a[1] = "version"; a[2] = NULL;
+	if (run(a) != 0) {
+		fputs("kpkg: the restored binary failed to run, putting the previous one back\n", stderr);
+		if (rename(old, me) != 0) perror("kpkg: rename");
+		return 1;
+	}
+	printf("kpkg: rolled back to the previous binary, the replaced one is kept at %s\n", old);
+	return 0;
+}

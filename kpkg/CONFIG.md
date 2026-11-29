@@ -26,7 +26,7 @@ Recipe phases `src_prepare`, `src_configure` and `src_compile` run as an unprivi
 | `allow_root_build` | no | Build as root when the build user does not exist; meant for the stage 3 chroot only |
 | `network_sandbox` | yes | Run prepare, configure and compile in new network, IPC, PID and mount namespaces: no network except an empty loopback, and the host filesystem is read-only except `/tmp` and the work directory `/var/tmp/kpkg-build/<category>-<name>-<version>`. Needs root and `CAP_SYS_ADMIN` |
 | `strict_sandbox` | yes | With `network_sandbox=yes`, abort the build when a namespace or mount cannot be set up (not root, no `CAP_SYS_ADMIN`, a restricted container, a chroot that is not a mount point). `no` prints a warning and builds with weaker isolation; use it only where the sandbox cannot exist, such as CI without `CAP_SYS_ADMIN` or the stage 3 chroot |
-| `install_root_fallback` | yes | If `src_install` fails as the build user (for example a recipe that needs `mknod` or `chown` to another owner without `fakeroot`), retry it once as root and print a warning; `no` makes such a build fail |
+| `install_root_fallback` | yes | Ignored since this release: `src_install` runs as root only when the recipe sets `ROOT_INSTALL="1"` |
 
 `kpkg --allow-root-build ...` and `KPKG_ALLOW_ROOT_BUILD=1` do the same as `allow_root_build=yes` for one run. Without the user and without one of these, `kpkg` refuses to build.
 

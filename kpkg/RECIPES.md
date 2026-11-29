@@ -27,6 +27,7 @@ category/name/name-version/name-version.kpkg
 | `RDEPEND` | no | Runtime dependencies |
 | `SLOT` | no | Slot name for parallel versions |
 | `BUILD_FLAGS` | no | Extra flags passed by the default configure step |
+| `ROOT_INSTALL` | no | `"1"` runs `src_install` as root; by default it runs as `kpkg-build` and the staged image is checked for owners and permissions |
 
 Write values in double quotes. A quoted value may span several lines. Lines that start with `#` are ignored by `kpkg`, but recipes in this repository do not use comments.
 

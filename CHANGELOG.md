@@ -27,6 +27,11 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 📦 kpkg
 #### Added
+- `kpkg doctor [--fix]` also checks the package database, `txn.journal`, listed files against the disk, the kernel image, the Limine config and Btrfs snapshots; `--fix` recreates the database directories and finishes an interrupted transaction
+- `kpkg self-rollback` restores `kpkg.bak` after `update` (`self-update` is an alias), checking that both binaries run
+- `ROOT_INSTALL="1"` recipe field: `src_install` runs as `kpkg-build` unless it is set; the staged image is checked for owners, device nodes, world-writable files and setuid bits, and `install_root_fallback` is ignored
+- Kernel and `limine` updates check for a non-empty kernel image and Limine config before and after the change and restore the previous version when the boot files are broken
+- `Makefile` no longer disables `-Wformat-truncation`; `print_changes` limits the printed name widths
 - Package database writes are atomic (temporary file, `fflush`, `fsync`, `rename`, directory `fsync`) and every error is handled; `db_remove` keeps the record and lists the paths that could not be removed unless `--force` is given; `db_verify_integrity()` runs after install, upgrade and removal
 - File conflicts are checked before copying and need `--overwrite` (`--force` implies it); free space is checked on `/` and `/var/tmp` with `statvfs`
 - Transaction journal `/var/lib/kpkg/txn.journal` (`staging`, `backup`, `applying`, `db_commit`) with a backup of the replaced files; an interrupted transaction is completed or rolled back at the next start, and a failed copy or `pkg_postinst` restores the old version during an upgrade

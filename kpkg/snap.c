@@ -186,6 +186,26 @@ int sn_list(void)
 	top_umount();
 	return 0;
 }
+int sn_check(int *total, int *broken)
+{
+	char dir[128], p[256];
+	char **v;
+	struct stat st;
+	int n, i;
+	*total = 0;
+	*broken = 0;
+	if (!top_mount()) return -1;
+	snprintf(dir, sizeof dir, "%s/%s", TOPMNT, SNAPSUB);
+	n = sn_names(dir, &v);
+	for (i = 0; i < n; i++) {
+		snprintf(p, sizeof p, "%s/%.80s", dir, v[i]);
+		if (lstat(p, &st) != 0 || !S_ISDIR(st.st_mode) || st.st_ino != 256) (*broken)++;
+	}
+	*total = n;
+	if (v) list_free(v, n);
+	top_umount();
+	return 0;
+}
 int sn_remove(const char *name)
 {
 	char dir[128], p[256];

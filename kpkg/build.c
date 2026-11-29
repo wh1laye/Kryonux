@@ -516,27 +516,50 @@ static int install_image(struct build_ctx *c)
 {
 	char *a[5];
 	install_unpriv = 0;
-	if (bu_on) {
+	if (c->r.root_install) {
+		fputs("kpkg: warning: src_install runs as root (root_install=1 in the recipe)\n", stderr);
+	} else if (bu_on) {
 		install_unpriv = 1;
 		if (chown(c->image, bu_uid, bu_gid) != 0) {
 			fputs("kpkg: cannot hand the staged image to the build user\n", stderr);
 			return 0;
 		}
-		if (run_named_phase(c, "src_install") == 0) {
-			a[0] = "chown"; a[1] = "-hR"; a[2] = "0:0"; a[3] = c->image; a[4] = NULL;
-			if (run(a) != 0) {
-				fputs("kpkg: cannot give the staged image to root\n", stderr);
-				return 0;
-			}
-			return 1;
+		if (run_named_phase(c, "src_install") != 0) {
+			fputs("kpkg: src_install failed as the build user; a recipe that needs root must set ROOT_INSTALL=\"1\"\n", stderr);
+			return 0;
 		}
-		if (!cfg_install_root_fallback) return 0;
-		fputs("kpkg: warning: src_install failed as the build user, retrying as root (install_root_fallback=yes)\n", stderr);
-		install_unpriv = 0;
-		rm_tree(c->image);
-		if (!mkdirs(c->image)) return 0;
+		if (!image_perms_ok(c->image, bu_uid, 1)) return 0;
+		a[0] = "chown"; a[1] = "-hR"; a[2] = "0:0"; a[3] = c->image; a[4] = NULL;
+		if (run(a) != 0) {
+			fputs("kpkg: cannot give the staged image to root\n", stderr);
+			return 0;
+		}
+		return 1;
 	}
-	return run_named_phase(c, "src_install") == 0;
+	if (run_named_phase(c, "src_install") != 0) return 0;
+	return image_perms_ok(c->image, 0, 0);
+}
+static int boot_pre_ok(const struct build_ctx *c, const char *cat, const char *name, int was_installed)
+{
+	int k = boot_kind(cat, name);
+	if (k == 1 && !boot_kernel_ok(c->image, 1)) {
+		fputs("kpkg: the new kernel package has no non-empty kernel image in /boot, refusing to install it\n", stderr);
+		return 0;
+	}
+	if (!strcmp(name, "limine") && was_installed && (!boot_kernel_ok("", 1) || !boot_conf_ok("", 1))) {
+		fputs("kpkg: the kernel image or the Limine config is missing or empty, refusing to update the bootloader\n", stderr);
+		return 0;
+	}
+	return 1;
+}
+static int boot_post_ok(const char *cat, const char *name)
+{
+	char c2[128], v2[64];
+	int k = boot_kind(cat, name);
+	if (k != 1 && strcmp(name, "limine")) return 1;
+	if (!boot_kernel_ok("", 1)) return 0;
+	if ((!strcmp(name, "limine") || db_find_installed("limine", c2, sizeof c2, v2, sizeof v2)) && !boot_conf_ok("", 1)) return 0;
+	return 1;
 }
 static int scan_tree(const char *root, const char *rel, char ***files, int *nf, char ***dirs, int *nd)
 {
@@ -872,6 +895,7 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 		fputs("kpkg: src_install produced no files\n", stderr);
 		goto fail;
 	}
+	if (!boot_pre_ok(&c, cat, name, was_installed)) goto fail;
 	if (!check_conflicts(&c, files, nf)) goto fail;
 	protect_configs(c.image, files, nf);
 	img = image_bytes(c.image, files, nf);
@@ -915,6 +939,16 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 		run(a);
 	}
 	crit_end();
+	if (!boot_post_ok(cat, name)) {
+		fputs("kpkg: the boot files are broken after this change\n", stderr);
+		if (was_installed) {
+			fputs("kpkg: restoring the previous version\n", stderr);
+			crit_begin();
+			abort_txn(&j, 1);
+			crit_end();
+			goto fail;
+		}
+	}
 	if (run_maintainer(&c, "pkg_postinst", "/") != 0 && was_installed) {
 		fputs("kpkg: pkg_postinst failed, restoring the previous version\n", stderr);
 		crit_begin();

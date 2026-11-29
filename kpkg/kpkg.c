@@ -22,7 +22,8 @@ void usage(void)
 	     "  list\n"
 	     "  files   package\n"
 	     "  owns    path\n"
-	     "  doctor\n"
+	     "  doctor [--fix]                 check the environment, database, journal, installed files, kernel, Limine and snapshots\n"
+	     "  self-rollback                  restore the previous kpkg binary (.bak) after a bad update\n"
 	     "  snapshot [label]\n"
 	     "  snapshots\n"
 	     "  snapshot-rm name\n"
@@ -90,6 +91,14 @@ int main(int argc, char **argv)
 	}
 	if (argc < 2) { fputs("kpkg: no command given\n", stderr); return 1; }
 	c = argv[1];
+	if (!strcmp(c, "version") || !strcmp(c, "--version")) {
+		puts("kpkg " VERSION);
+		return 0;
+	}
+	if (!strcmp(c, "help") || !strcmp(c, "--help") || !strcmp(c, "-h")) {
+		usage();
+		return 0;
+	}
 	loadconf();
 	if (!acquire_lock()) return 1;
 	lock_signals();
@@ -100,7 +109,9 @@ int main(int argc, char **argv)
 	} else if (!strcmp(c, "help") || !strcmp(c, "--help") || !strcmp(c, "-h")) {
 		usage();
 		r = 0;
-	} else if (!strcmp(c, "update")) {
+	} else if (!strcmp(c, "self-rollback")) {
+		r = cmd_self_rollback(argc - 2, argv + 2);
+	} else if (!strcmp(c, "update") || !strcmp(c, "self-update")) {
 		r = host_ok() ? cmd_update(argc - 2, argv + 2) : 1;
 	} else if (!strcmp(c, "hold")) {
 		r = cmd_hold(argc - 2, argv + 2, 1);
@@ -149,7 +160,7 @@ int main(int argc, char **argv)
 	} else if (!strcmp(c, "owns")) {
 		r = cmd_owns(argc - 2, argv + 2);
 	} else if (!strcmp(c, "doctor")) {
-		r = cmd_doctor();
+		r = cmd_doctor(argc - 2, argv + 2);
 	} else {
 		fprintf(stderr, "kpkg: unknown command: %s\n", c);
 		usage();

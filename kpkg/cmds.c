@@ -269,9 +269,8 @@ static void print_plan(void)
 }
 static const char *crit_kind(const char *cat, const char *name)
 {
-	if (strstr(name, "kernel") || !strncmp(name, "kryonk", 6)) return "kernel";
-	if (!strcmp(cat, "boot") || !strcmp(name, "limine") || strstr(name, "grub") || strstr(name, "efibootmgr")) return "bootloader";
-	return "";
+	int k = boot_kind(cat, name);
+	return k == 1 ? "kernel" : k == 2 ? "bootloader" : "";
 }
 static void print_changes(void)
 {
@@ -281,7 +280,7 @@ static void print_changes(void)
 	printf("\nChanges:\n  %-34s %-18s %-18s %s\n", "package", "installed", "new", "note");
 	for (i = 0; i < nplan; i++) {
 		char pk[300];
-		snprintf(pk, sizeof pk, "%s/%s", plan[i].cat, plan[i].name);
+		snprintf(pk, sizeof pk, "%.127s/%.127s", plan[i].cat, plan[i].name);
 		if (!db_installed_version(plan[i].cat, plan[i].name, old, sizeof old)) snprintf(old, sizeof old, "-");
 		printf("  %-34s %-18s %-18s %s\n", pk, old, plan[i].ver, crit_kind(plan[i].cat, plan[i].name));
 	}
@@ -798,13 +797,21 @@ static int check(const char *name, int ok)
 	row(name, ok ? "ok" : "MISSING");
 	return ok;
 }
-int cmd_doctor(void)
+int cmd_doctor(int argc, char **argv)
 {
 	char id[64];
-	int bad = 0, i;
+	int bad = 0, i, fix = 0;
 	static const char *req[] = { "bash", "curl", "tar", "gcc", "make", "gzip", "xz", "sha256sum", "minisign", "find", "cp", NULL };
 	static const char *opt[] = { "unzip", "zstd", "btrfs", "ldconfig", NULL };
 	char pending[256];
+	for (i = 0; i < argc; i++) {
+		if (!strcmp(argv[i], "--fix")) fix = 1;
+		else {
+			fputs("kpkg: usage: kpkg doctor [--fix]\n", stderr);
+			return 1;
+		}
+	}
+	if (fix && !need_root()) return 1;
 	osid(id, sizeof id);
 	row("system id", id);
 	bad += !check("write access to /", access("/", W_OK) == 0);
@@ -824,6 +831,7 @@ int cmd_doctor(void)
 	}
 	for (i = 0; req[i]; i++) bad += !check(req[i], have(req[i]));
 	for (i = 0; opt[i]; i++) row(opt[i], have(opt[i]) ? "present" : "absent (optional)");
+	bad += doctor_deep(fix);
 	printf("%s\n", bad ? "problems found" : "all good");
 	return bad ? 1 : 0;
 }
@@ -836,7 +844,11 @@ int cmd_fix(void)
 		return 1;
 	}
 	if (!ensure_tree()) return 1;
-	return cmd_doctor();
+	{
+		char *fa[2];
+		fa[0] = "--fix"; fa[1] = NULL;
+		return cmd_doctor(1, fa);
+	}
 }
 static int count_tree(const char *dir, int *ncats, int *npkgs)
 {

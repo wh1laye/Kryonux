@@ -41,7 +41,7 @@ static int phase_known(const char *name)
 }
 static void set_field(struct recipe *r, const char *key, const char *val)
 {
-	static const char *const known[] = { "PACKAGE", "VERSION", "DESCRIPTION", "HOMEPAGE", "LICENSE", "SLOT", "SRC_URI", "SHA256", "DEPEND", "RDEPEND", "BUILD_FLAGS", NULL };
+	static const char *const known[] = { "PACKAGE", "VERSION", "DESCRIPTION", "HOMEPAGE", "LICENSE", "SLOT", "SRC_URI", "SHA256", "DEPEND", "RDEPEND", "BUILD_FLAGS", "ROOT_INSTALL", NULL };
 	int k, ok = 0;
 	for (k = 0; known[k]; k++)
 		if (!strcmp(key, known[k])) ok = 1;
@@ -57,6 +57,7 @@ static void set_field(struct recipe *r, const char *key, const char *val)
 	else if (!strcmp(key, "DEPEND")) snprintf(r->depend, sizeof r->depend, "%s", val);
 	else if (!strcmp(key, "RDEPEND")) snprintf(r->rdepend, sizeof r->rdepend, "%s", val);
 	else if (!strcmp(key, "BUILD_FLAGS")) snprintf(r->build_flags, sizeof r->build_flags, "%s", val);
+	else if (!strcmp(key, "ROOT_INSTALL")) r->root_install = !strcmp(val, "1") || !strcmp(val, "yes");
 }
 static int key_valid(const char *k)
 {
