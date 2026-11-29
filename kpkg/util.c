@@ -309,7 +309,7 @@ static int fetch_retry(const char *url, const char *out)
 	for (t = 0; t < 3; t++) {
 		if (t) {
 			fprintf(stderr, "kpkg: download attempt %d of 3: %s\n", t + 1, url);
-			sleep(t * 2);
+			sleep((unsigned int)(t * 2));
 		}
 		if (fetch_one_url(url, out) == 0) return 0;
 	}
