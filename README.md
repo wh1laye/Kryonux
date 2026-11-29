@@ -36,7 +36,7 @@ Kryonux is an independent Linux distribution built from scratch on an LFS-style 
 - 🧱 **Restrictive defaults**: nftables with `drop` policies, sysctl hardening, limited logins and an unprivileged user with `doas`
 - 🔐 **Full-disk encryption**: optional `LUKS2` with `TPM2` unlock and custom `Secure Boot` UKI images
 - 🖥️ **UEFI and Legacy BIOS** with `ext4` or `btrfs`, booted by `Limine`
-- 🗂️ **No systemd, no Portage**: `OpenRC` services and per-recipe build options instead of global `USE` flags
+- 🗂️ **No systemd**: `OpenRC` services and per-recipe build options
 - ♻️ **Safe upgrades**: automatic `btrfs` snapshots before `kpkg upgrade` and one-command `kpkg rollback`
 - ✍️ **Signed releases**: artifacts are verified with `minisign` using `docs/kryonux.pub`
 

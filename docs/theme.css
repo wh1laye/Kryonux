@@ -5,9 +5,9 @@ html[data-theme=gray]{color-scheme:dark;--bg:#0e1622;--surf:#142030;--side:#1928
 html[data-theme=gray] ::selection{background:#41506a}
 html[data-grad] body{background:linear-gradient(var(--ga),var(--g1),var(--g2)) fixed;min-height:100vh}
 html[data-grad] .top,html[data-grad] .bar{background:linear-gradient(var(--ga),var(--g1),var(--g2)) fixed}
-html[data-theme=night]{color-scheme:dark;--bg:#000;--surf:#0b0b0e;--side:#121216;--line:#202228;--ink:#e8e9ec;--mute:#8b9099;--ac:#7aa7ff;--soft:#0f1626;--code:#060608;--onac:#000;--warnbg:#241c0c;--warnbd:#7a5a1e;--warnfg:#e7c37a;--ok:#4bc08a;--bad:#f08a82}
-html[data-theme=night] ::selection{background:#1c2f55}
-html[data-theme=nord]{color-scheme:dark;--bg:#2e3440;--surf:#3b4252;--side:#434c5e;--line:#4c566a;--ink:#eceff4;--mute:#a7b1c2;--ac:#88c0d0;--soft:#394a5c;--code:#292e39;--onac:#1d2128;--warnbg:#4a4230;--warnbd:#8f7a3e;--warnfg:#ebcb8b;--ok:#a3be8c;--bad:#bf616a}
+html[data-theme=night]{color-scheme:dark;--bg:#05060f;--surf:#0c0e1d;--side:#121528;--line:#1f2340;--ink:#e2e5f5;--mute:#7f86ad;--ac:#ffc66b;--soft:#1b1a2c;--code:#03040a;--onac:#1a1200;--warnbg:#2a2210;--warnbd:#8a6a24;--warnfg:#f0cf88;--ok:#5fcf9a;--bad:#f28b82}
+html[data-theme=night] ::selection{background:#4a3c1a}
+html[data-theme=nord]{color-scheme:dark;--bg:#2e3440;--surf:#3b4252;--side:#434c5e;--line:#4c566a;--ink:#eceff4;--mute:#a7b1c2;--ac:#88c0d0;--soft:#3d4c5f;--code:#292e39;--onac:#1d2128;--warnbg:#4a4230;--warnbd:#8f7a3e;--warnfg:#ebcb8b;--ok:#a3be8c;--bad:#bf616a}
 html[data-theme=nord] ::selection{background:#4c6a7a}
 html[data-theme=dracula]{color-scheme:dark;--bg:#282a36;--surf:#303241;--side:#383a4c;--line:#44475a;--ink:#f8f8f2;--mute:#a4a8c4;--ac:#bd93f9;--soft:#3b3558;--code:#21222c;--onac:#1a1a22;--warnbg:#3d3a2a;--warnbd:#8f8a3e;--warnfg:#f1fa8c;--ok:#50fa7b;--bad:#ff5555}
 html[data-theme=dracula] ::selection{background:#4a3f73}
@@ -20,7 +20,6 @@ html[data-theme=amber] ::selection{background:#5a3c0c}
 html{--gb:24px;--gs:180%;--gt:45%;--gh:.7;--gd:.55}
 :root[data-mdt]:not([data-glass]) body{background-image:radial-gradient(color-mix(in srgb,var(--ink) 8%,transparent) 1px,transparent 1.2px)}
 :root[data-mgd]:not([data-glass])::before{opacity:.5}
-:where(html:not([data-glass]):not([data-grad])) body{background-image:radial-gradient(900px 520px at 6% -6%,color-mix(in srgb,var(--ac) 11%,transparent),transparent 70%),radial-gradient(800px 520px at 100% 0,color-mix(in srgb,var(--ac2,var(--ac)) 8%,transparent),transparent 70%);background-attachment:fixed}
 :where(html:not([data-glass])) .top{box-shadow:0 1px 0 var(--line),0 10px 30px -18px rgba(0,0,0,.45)}
 :where(html:not([data-glass])) :is(.feat,.card,.flow a,.links a,.kryonux,.vit,.note,.warn){box-shadow:0 1px 2px rgba(0,0,0,.1),0 12px 28px -18px rgba(0,0,0,.5);transition:transform .25s cubic-bezier(.2,.9,.25,1.2),box-shadow .25s,border-color .2s}
 :where(html:not([data-glass])) :is(.feat,.card,.flow a,.links a):hover{transform:translateY(-3px);border-color:var(--ac);box-shadow:0 2px 4px rgba(0,0,0,.12),0 18px 38px -18px color-mix(in srgb,var(--ac) 55%,#000)}
@@ -36,4 +35,3 @@ body{background-color:transparent}
 html[data-grad] body{background:none}
 :root[data-mfs] .top::before{content:"";position:absolute;left:-12px;right:-12px;top:-8px;height:8px;background:var(--bg);pointer-events:none}
 
-html[data-theme=gray] body{background-image:linear-gradient(135deg,transparent 49.6%,rgba(150,210,255,.06) 50%,transparent 50.4%),linear-gradient(45deg,transparent 49.6%,rgba(150,210,255,.06) 50%,transparent 50.4%)}

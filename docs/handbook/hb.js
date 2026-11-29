@@ -4,26 +4,8 @@ if(!main)return;
 h.classList.add('js');
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function qa(sel,root){return [].slice.call((root||d).querySelectorAll(sel))}
-var modeBtns=qa('.seg2 button');
-function paintMode(){
-  var m=h.getAttribute('data-mode');
-  modeBtns.forEach(function(b){
-    var on=b.getAttribute('data-m')===m;
-    b.classList.toggle('on',on);
-    b.setAttribute('aria-pressed',on?'true':'false');
-  });
-}
-function setMode(m){
-  h.setAttribute('data-mode',m);
-  try{localStorage.setItem('hbmode',m)}catch(e){}
-  paintMode();
-}
-modeBtns.forEach(function(b){b.onclick=function(){setMode(b.getAttribute('data-m'))}});
-paintMode();
 
 function reveal(el){
-  var w=el.closest('.m-uefi,.m-bios');
-  if(w&&getComputedStyle(w).display==='none')setMode(w.classList.contains('m-bios')?'bios':'uefi');
   var p=el.closest('details');
   while(p){p.open=true;p=p.parentElement?p.parentElement.closest('details'):null}
 }
@@ -122,8 +104,7 @@ function build(){
     else if(tag==='H3'){s3=t;w=3}
     else if(tag==='SUMMARY')w=3;
     var sec=tag==='H2'?'':(s2+(s3?' › '+s3:''));
-    var m=el.closest('.m-uefi,.m-bios');
-    idx.push({el:el,t:t,l:t.toLowerCase(),w:w,sec:sec,tag:tag,m:m?(m.classList.contains('m-bios')?'bios':'uefi'):''});
+    idx.push({el:el,t:t,l:t.toLowerCase(),w:w,sec:sec,tag:tag});
   });
 }
 var sx=null,inp=null,res=null,items=[],sel=0;
@@ -369,13 +350,6 @@ hashTarget();
     q.className='hbq';
     q.innerHTML='<a class="hbq1" href="#prep"><b>'+esc(T('иду по шагам'))+'</b><span>'+esc(T('8 шагов от live iso до первой загрузки'))+'</span></a><a class="hbq1" href="#errors"><b>'+esc(T('что-то сломалось'))+'</b><span>'+esc(T('ошибки, решения и диагностика по тексту ошибки'))+'</span></a>';
     lead.parentNode.insertBefore(q,lead.nextSibling);
-  }
-  var tm=d.querySelector('.tmode');
-  if(tm&&!tm.querySelector('.tmh')){
-    var a=d.createElement('a');
-    a.className='tmh';a.href='#prep';
-    a.textContent=T('не знаешь свой режим? смотри главу 2');
-    tm.appendChild(a);
   }
   qa('h3[id]',main).forEach(function(x){
     if(/по желанию|можно пропустить|optional|can be skipped|skip/i.test(x.textContent)){

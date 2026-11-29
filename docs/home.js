@@ -21,7 +21,7 @@ var D={
 "kpkg":"kpkg","пакеты из исходников, свои рецепты, снимки btrfs перед обновлением.":"packages from source, own recipes, btrfs snapshots before upgrades.",
 "secure boot и tpm2":"secure boot and tpm2","свои ключи secure boot, подписанный uki, разблокировка luks через tpm2 с запасным паролем. на реальном железе скрипты пока не проверены.":"your own secure boot keys, a signed uki, luks unlock through tpm2 with a fallback password. the scripts have not been tested on real hardware yet.",
 "проверка защиты":"protection audit","одна команда показывает, что включено в системе: фаервол, ssh, sysctl, ядро.":"one command shows what is enabled in the system: firewall, ssh, sysctl, kernel.",
-"установка в три шага":"installation in three steps","одной командой или вручную по справочнику.":"with one command or manually by the handbook.",
+"установка в три шага":"installation in three steps","одной командой.":"with one command.",
 "live iso":"live iso","скачай, проверь сумму, запиши на флешку и загрузись. вход в live: kryonux / kryonux.":"download, check the sum, write it to a usb stick and boot. live login: kryonux / kryonux.",
 "kryonux-install":"kryonux-install","диск, пароли, всё остальное само: форматирование, распаковка, limine, пользователи.":"disk, passwords, the rest is automatic: formatting, unpacking, limine, users.",
 "reboot":"reboot","вход, сеть, пакеты. чистая консоль и обычный пользователь с doas.":"login, network, packages. a clean console and a regular user with doas.",

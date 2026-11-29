@@ -54,10 +54,10 @@ Instructions for AI coding agents (OpenCode, Claude Code and others) working in 
 - **Sitemap:** keep `docs/sitemap.xml` and `docs/robots.txt` in sync with both website domains when pages are added or removed
 - **Service worker:** bump `V` in `docs/sw.js` when cached website assets change
 - **Changelog:** record every change in `CHANGELOG.md`, newest version first, grouped by component (website, ISO, stage 3, kryonk, kpkg, repository)
-- **kpkg:** read the actual files in `kpkg/` before changing internal logic, flags or filesystem paths. It is source-based and does not use Portage, ebuilds or global `USE` flags
+- **kpkg:** read the actual files in `kpkg/` before changing internal logic, flags or filesystem paths. It is source-based and uses its own `.kpkg` recipes and per-recipe build options
 - **Kernel:** `kryonk` is a fork of the Linux 6.18 LTS series. Sources come from kernel.org and must be verified with the kernel.org PGP signature. The fork is the patch series in `tools/kernel/patches/` (listed in `series`) plus the scripted edits in `tools/kernel/kryonk-source.sh`. Do not add third-party kernel patch sets
 - **Stage 3:** keep it minimal: toolchain, core utilities, networking basics and `kpkg`. Add a package to `tools/stage3/kryonux-packages.list` only when the system cannot work without it
-- **Recipes:** the recipe tree is the separate repository `wh1laye/kpkg-recipes`, reset to a clean layout with two reference recipes. `.kpkg` format is documented in `kpkg/RECIPES.md`; every recipe needs a `SHA256` and verification can never be disabled; user settings live in `/etc/kpkg/config.kpkg` (empty by default); `kpkg` is independent of Gentoo and other package managers
+- **Recipes:** the recipe tree is the separate repository `wh1laye/kpkg-recipes`, reset to a clean layout with two reference recipes. `.kpkg` format is documented in `kpkg/RECIPES.md`; every recipe needs a `SHA256` and verification can never be disabled; user settings live in `/etc/kpkg/config.kpkg` (empty by default); `kpkg` is an independent package manager
 - **Git:** commit and push only when asked, using the style described in "Finishing a task"
 
 ## Release artifacts

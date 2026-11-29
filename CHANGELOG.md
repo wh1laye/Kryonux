@@ -8,6 +8,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 🌐 Website
 #### Changed
+- Website: page backgrounds on the home page, 404, captcha gate and handbook are now a flat theme colour with no decor; Night and Nord got their own palettes and the Forest and Rain effects were retuned for the light themes; the handbook lost the boot mode switch and the manual install chapter (chapters renumbered), the demo terminal and `kpkg` help no longer use Portage-style output or flags, and the gap between the logo and the handbook label was restored without a divider
 - Settings: the "Стекло" tab and all `backdrop-filter` blur effects were removed, remaining options are grouped into Вид / Цвета / Чтение / Эффекты / Оформление, the font choice was removed and Comfortaa Bold is the only site font; the logo divider, the handbook search input frame, the extra terminal lines on the home page and the doubled header progress line were fixed; turning the accent gradient off now fully resets it to the theme accent
 - The interface was rebuilt on a flat, calm layer: `home.css` and `ui.css` were rewritten, and the stacked gradients, diagonal grid background, shine sweeps, diamond decorations, gradient headings and hard-coded light chips were removed from `style.css` and `theme.css`
 - The home page lost the chips row, the duplicated "Проверка защиты" card and the "Дальше" link grid; the stats are one strip and the feature grid is three columns

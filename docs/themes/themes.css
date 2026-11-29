@@ -200,3 +200,6 @@ html[data-season="oc"] .zs-wv{filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
 @media(prefers-reduced-motion:reduce){.zs-fall{animation:none;opacity:0}}
 
 :root[data-mhb="1"] .top::after,:root[data-mfs="1"] .top::after,html:has(.fbar) .top::after{display:none!important}
+
+html[data-theme=light] .zf-moon,html[data-theme=sepia] .zf-moon{display:none}
+html[data-theme=light] .zf-pine,html[data-theme=sepia] .zf-pine{opacity:.3}

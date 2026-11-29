@@ -117,7 +117,7 @@ CMD.kpkg=function(a){
   if(c==='sync'){P('syncing Kryonux recipe tree ...');later(function(){P('demo: nothing was changed','#00ff66')},700);return}
   if(c==='upgrade'){P('calculating dependencies ...');later(function(){P('nothing to upgrade, you run a browser tab','#00ff66')},700);return}
   if(c==='clean'){P('kpkg: nothing to clean');return}
-  if(c==='doctor'){W(['recipes: ok','overlay Kryonux: ok','signing key /etc/kpkg/kryonux.pub: ok','all fine (demo)'],'#00ff66');return}
+  if(c==='doctor'){W(['recipes: ok','recipe tree: ok','signing key /etc/kpkg/kryonux.pub: ok','all fine (demo)'],'#00ff66');return}
   if(['search','info','install','remove','list'].indexOf(c)<0){P('kpkg: unknown command '+c);return}
   if((c==='search'||c==='info'||c==='install'||c==='remove')&&!args.length){P('kpkg: '+(c==='search'?'give a search string':'give a package'));return}
   pkgs(function(j){
@@ -146,8 +146,8 @@ CMD.kpkg=function(a){
       return;
     }
     if(r.s==='stage3'){P(r.n+' is already in the system, nothing to do');return}
-    var L2=['>>> calculating dependencies ... done','>>> emerge (1 of 1) '+r.n+(r.v?'-'+r.v:'')];
-    if(!dry)L2=L2.concat(['>>> unpacking source','>>> compiling [##########]','>>> installing','>>> '+r.n+' merged']);
+    var L2=['install  '+(r.c?r.c+'/':'')+r.n+(r.v?'-'+r.v:'')];
+    if(!dry)L2=L2.concat(['fetching source','verifying sha256','building','installing',r.n+' installed']);
     L2.push('demo: nothing was installed');
     L2.forEach(function(s,k){later(function(){P(s,k===L2.length-1?'#00ff66':'')},k*420)});
   });

@@ -41,10 +41,9 @@
 </header>
 <div class="layout">
 <nav class="toc" aria-label="Contents">
-<div class="tmode" role="group" aria-label="Boot mode"><span class="tl">Boot mode</span><div class="seg2"><button type="button" data-m="uefi">UEFI</button><button type="button" data-m="bios">BIOS</button></div></div>
 <button type="button" class="tsr" id="tsr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search</span><kbd>ctrl k</kbd></button>
 <details open><summary>Contents</summary>
-<ol><li><a href="#about">1. About Kryonux</a><ol><li><a href="#s1-1">1.1 Requirements</a></li><li><a href="#s1-2">1.2 What is inside</a></li><li><a href="#s1-3">1.3 What is tuned for speed and security</a></li><li><a href="#s1-4">1.4 What is not there yet</a></li></ol></li><li><a href="#prep">2. Preparation</a><ol><li><a href="#s2-1">2.1 Writing the iso to a stick</a></li><li><a href="#s2-2">2.2 Logging in to the live system</a></li><li><a href="#s2-3">2.3 Network</a></li></ol></li><li><a href="#quick">3. One-command install</a><ol></ol></li><li><a href="#manual">4. Manual install</a><ol><li><a href="#s4-1">4.1 Partitioning</a></li><li><a href="#s4-2">4.2 Filesystems and mounting</a></li><li><a href="#s4-3">4.3 Unpacking the system</a></li><li><a href="#s4-4">4.4 fstab</a></li><li><a href="#s4-5">4.5 Limine bootloader</a></li><li><a href="#s4-6">4.6 Configuration inside</a></li><li><a href="#s4-7">4.7 Finishing</a></li></ol></li><li><a href="#after">5. After the install</a><ol><li><a href="#s5-1">5.1 Login and rights</a></li><li><a href="#s5-2">5.2 Timezone and hostname</a></li><li><a href="#s5-3">5.3 Network</a></li><li><a href="#s5-4">5.4 Services and firewall</a></li><li><a href="#s5-5">5.5 Swap and zram</a></li><li><a href="#s5-6">5.6 Hardening: apparmor, uki, tpm2, cis</a></li></ol></li><li><a href="#cpkg">6. Packages and kpkg</a><ol></ol></li><li><a href="#kernel">7. Your own kernel (optional)</a><ol></ol></li><li><a href="#maint">8. Maintenance</a><ol></ol></li><li><a href="#errors">9. Errors and fixes</a><ol></ol></li><li><a href="#cheat">10. Cheat sheet</a><ol></ol></li><li><a href="#faq">11. Questions</a><ol><li><a href="#s11-1">Can it run on a server</a></li><li><a href="#s11-2">Where to download the image</a></li><li><a href="#s11-3">Is secure boot available</a></li></ol></li></ol></details>
+<ol><li><a href="#about">1. About Kryonux</a><ol><li><a href="#s1-1">1.1 Requirements</a></li><li><a href="#s1-2">1.2 What is inside</a></li><li><a href="#s1-3">1.3 What is tuned for speed and security</a></li><li><a href="#s1-4">1.4 What is not there yet</a></li></ol></li><li><a href="#prep">2. Preparation</a><ol><li><a href="#s2-1">2.1 Writing the iso to a stick</a></li><li><a href="#s2-2">2.2 Logging in to the live system</a></li><li><a href="#s2-3">2.3 Network</a></li></ol></li><li><a href="#quick">3. One-command install</a><ol></ol></li><li><a href="#after">4. After the install</a><ol><li><a href="#s4-1">4.1 Login and rights</a></li><li><a href="#s4-2">4.2 Timezone and hostname</a></li><li><a href="#s4-3">4.3 Network</a></li><li><a href="#s4-4">4.4 Services and firewall</a></li><li><a href="#s4-5">4.5 Swap and zram</a></li><li><a href="#s4-6">4.6 Hardening: apparmor, uki, tpm2, cis</a></li></ol></li><li><a href="#cpkg">5. Packages and kpkg</a><ol></ol></li><li><a href="#kernel">6. Your own kernel (optional)</a><ol></ol></li><li><a href="#maint">7. Maintenance</a><ol></ol></li><li><a href="#errors">8. Errors and fixes</a><ol></ol></li><li><a href="#cheat">9. Cheat sheet</a><ol></ol></li><li><a href="#faq">10. Questions</a><ol><li><a href="#s10-1">Can it run on a server</a></li><li><a href="#s10-2">Where to download the image</a></li><li><a href="#s10-3">Is secure boot available</a></li></ol></li></ol></details>
 </nav>
 <main id="kryonux">
 <h1>Kryonux handbook</h1>
@@ -105,112 +104,40 @@ ping -c1 github.com</code></pre>
 <p>The installer first asks for the mode. <b>Auto</b> wipes the whole disk you pick. <b>Manual</b> lets you partition yourself with <code>cfdisk</code>, <code>fdisk</code> or <code>sfdisk</code>, then asks for the boot partition (efi system partition on uefi, vfat, 100 mb or more) and the root partition (4 gb or more). Only those two partitions are touched, all other partitions and their data stay intact. An existing vfat boot partition can be kept as is, the old fallback loader is saved as <code>BOOTX64.EFI.bak</code>. For scripts: <code>KRYONUX_MODE=manual KRYONUX_ROOT=/dev/sda3 KRYONUX_BOOT=/dev/sda1 KRYONUX_FORMAT_BOOT=0</code>.</p>
 <div class="warn"><b>Important</b> in auto mode the chosen disk is erased completely, in manual mode only the root partition (and the boot partition if you format it). The installer refuses the media the iso booted from and asks you to type the disk path to confirm.</div>
 <p>When you see the done message run <code>reboot</code> and remove the stick. For scripts the installer takes variables instead of questions, see <code>kryonux-install --help</code>.</p>
-<h2 id="manual">4. Manual install</h2>
-<p>The same thing <code>kryonux-install</code> does, step by step. Use it for a custom layout or to see how it works. Run as root (<code>doas -s</code>). <code>/dev/sda</code> below is an example, check your disk with <code>lsblk</code>.</p>
-<h3 id="s4-1">4.1 Partitioning</h3>
-<div class="m-uefi"><pre><code>sfdisk /dev/sda &lt;&lt;EOF
-label: gpt
-,512M,U
-,,L
-EOF</code></pre>
-</div>
-<div class="m-bios"><pre><code>sfdisk /dev/sda &lt;&lt;EOF
-label: dos
-,512M,c,*
-,,L
-EOF</code></pre>
-</div>
-<div class="warn"><b>Important</b> all data on the chosen disk is erased. On nvme the partitions are named <code>nvme0n1p1</code> and <code>nvme0n1p2</code>.</div>
-<h3 id="s4-2">4.2 Filesystems and mounting</h3>
-<pre><code>mkfs.vfat -F32 /dev/sda1
-mkfs.ext4 /dev/sda2
-mkdir -p /mnt/kryonux
-mount -o noatime /dev/sda2 /mnt/kryonux</code></pre>
-<p>btrfs with compression can replace ext4:</p>
-<pre><code>mkfs.btrfs /dev/sda2
-mount -o noatime,compress=zstd:1 /dev/sda2 /mnt/kryonux</code></pre>
-<h3 id="s4-3">4.3 Unpacking the system</h3>
-<pre><code>unsquashfs -f -d /mnt/kryonux /media/cdrom/kryonux/rootfs.squashfs
-mkdir -p /mnt/kryonux/{proc,sys,dev,run,tmp,var/tmp,mnt,media}
-chmod 1777 /mnt/kryonux/tmp /mnt/kryonux/var/tmp
-mount -o umask=0077 /dev/sda1 /mnt/kryonux/boot
-cp /media/cdrom/boot/vmlinuz /mnt/kryonux/boot/vmlinuz</code></pre>
-<p>If the iso is not mounted at <code>/media/cdrom</code>, check <code>findmnt</code>.</p>
-<h3 id="s4-4">4.4 fstab</h3>
-<pre><code>blkid /dev/sda1 /dev/sda2</code></pre>
-<p>Take the UUID and PARTUUID values from the output. File <code>/mnt/kryonux/etc/fstab</code>:</p>
-<pre><code>UUID=ROOT_UUID / ext4 noatime,errors=remount-ro 0 1
-UUID=UUID_BOOT /boot vfat umask=0077,noatime 0 2
-tmpfs /tmp tmpfs nosuid,nodev,mode=1777 0 0</code></pre>
-<h3 id="s4-5">4.5 Limine bootloader</h3>
-<pre><code>mkdir -p /mnt/kryonux/boot/limine
-nano /mnt/kryonux/boot/limine/limine.conf</code></pre>
-<p>Content (root partition PARTUUID from <code>blkid</code>, your filesystem type):</p>
-<pre><code>timeout: 3
-
-/Kryonux
-    protocol: linux
-    path: boot():/vmlinuz
-    cmdline: root=PARTUUID=PARTROOT_UUID rootfstype=ext4 rw quiet slab_nomerge init_on_alloc=1 page_alloc.shuffle=1 randomize_kstack_offset=on vsyscall=none debugfs=off pti=on module.sig_enforce=1</code></pre>
-<div class="m-uefi"><pre><code>mkdir -p /mnt/kryonux/boot/EFI/BOOT
-cp /usr/share/limine/BOOTX64.EFI /usr/share/limine/BOOTIA32.EFI /mnt/kryonux/boot/EFI/BOOT/</code></pre>
-</div>
-<div class="m-bios"><pre><code>cp /usr/share/limine/limine-bios.sys /mnt/kryonux/boot/limine/
-limine bios-install /dev/sda</code></pre>
-</div>
-<h3 id="s4-6">4.6 Configuration inside</h3>
-<pre><code>mount --rbind /dev /mnt/kryonux/dev
-mount -t proc proc /mnt/kryonux/proc
-mount --rbind /sys /mnt/kryonux/sys
-mount -t tmpfs tmpfs /mnt/kryonux/run
-chroot /mnt/kryonux /bin/bash</code></pre>
-<p>Inside the chroot remove live leftovers, create the user and passwords:</p>
-<pre><code>rm -f /etc/init.d/kryonux-smoke /etc/runlevels/default/kryonux-smoke /etc/conf.d/agetty.tty1 /etc/ssh/sshd_config.d/05-kryonux-live.conf
-userdel -r kryonux
-useradd -m -G wheel,users,video,audio,netdev -s /bin/bash name
-passwd name
-passwd
-echo "permit persist :wheel" &gt; /etc/doas.conf
-chmod 600 /etc/doas.conf
-echo 'hostname="kryonux"' &gt; /etc/conf.d/hostname</code></pre>
-<h3 id="s4-7">4.7 Finishing</h3>
-<pre><code>exit
-umount -R /mnt/kryonux
-reboot</code></pre>
-<h2 id="after">5. After the install</h2>
-<h3 id="s5-1">5.1 Login and rights</h3>
+<h2 id="after">4. After the install</h2>
+<h3 id="s4-1">4.1 Login and rights</h3>
 <p>Log in as the user you created. Root commands go through doas:</p>
 <pre><code>doas kpkg install nano</code></pre>
-<h3 id="s5-2">5.2 Timezone and hostname</h3>
+<h3 id="s4-2">4.2 Timezone and hostname</h3>
 <pre><code>ls /usr/share/zoneinfo
 doas ln -sfv /usr/share/zoneinfo/Europe/Moscow /etc/localtime
 date</code></pre>
-<h3 id="s5-3">5.3 Network</h3>
+<h3 id="s4-3">4.3 Network</h3>
 <p>dhcpcd gets an address by itself. For wifi:</p>
 <pre><code>doas iwctl station wlan0 connect network_name
 ip addr</code></pre>
 <p>A static address goes into <code>/etc/dhcpcd.conf</code>.</p>
-<h3 id="s5-4">5.4 Services and firewall</h3>
+<h3 id="s4-4">4.4 Services and firewall</h3>
 <pre><code>rc-update show
 doas rc-service sshd start
 doas rc-update add sshd default
 doas kryonux-firewall status
 doas kryonux-audit</code></pre>
 <p>SSH is off by default and the nftables firewall runs with a drop policy. Open the port with <code>kryonux-firewall</code> before enabling sshd (run <code>kryonux-firewall</code> with no arguments for help).</p>
-<h3 id="s5-5">5.5 Swap and zram</h3>
+<h3 id="s4-5">4.5 Swap and zram</h3>
 <p>Swap is optional. As a file:</p>
 <pre><code>doas dd if=/dev/zero of=/swapfile bs=1M count=4096 status=progress
 doas chmod 600 /swapfile
 doas mkswap /swapfile
 doas swapon /swapfile</code></pre>
 <p>Plus a line in <code>/etc/fstab</code>: <code>/swapfile none swap defaults 0 0</code>. The kernel supports zswap and zram with zstd.</p>
-<h3 id="s5-6">5.6 Hardening: apparmor, uki, tpm2, cis</h3>
+<h3 id="s4-6">4.6 Hardening: apparmor, uki, tpm2, cis</h3>
 <p>The secure boot, uki and tpm2 scripts below are in the repository, but they have not been tested on real hardware yet.</p>
 <p><strong>AppArmor</strong> is built into the kernel. No userspace tools or profiles are shipped. Profiles and userspace are installed separately; after that a profile is enabled with <code>aa-enforce</code> and the state is checked with <code>aa-status</code>.</p>
 <p><strong>Signed uki</strong>: kernel, initramfs and kernel command line in one file signed with your db key. Enable it at install time (<code>KRYONUX_SECUREBOOT=1 KRYONUX_UKI=1</code>) or later: <code>doas kryonux-uki build &amp;&amp; doas kryonux-secureboot sign</code>. The command line is baked in and cannot be changed at boot. Repeat after every kernel update.</p>
 <p><strong>TPM2 for luks</strong>: <code>doas kryonux-tpm2 enroll</code> seals the disk key in the tpm2 against pcr 7 (secure boot state) and adds luks slot 7. Run it when secure boot is already on and you booted with it. If keys change, secure boot is turned off or the disk moves, the tpm will not release the key and the system asks for the luks passphrase. The passphrase always keeps working, store it. Remove: <code>doas kryonux-tpm2 remove</code>.</p>
 <p><strong>CIS profile</strong>: <code>doas kryonux-audit --cis</code> adds checks for file permissions, passwords, disabled rare filesystems, network settings and ssh. These are checks inspired by the cis benchmark, not a certification.</p>
-<h2 id="cpkg">6. Packages and kpkg</h2>
+<h2 id="cpkg">5. Packages and kpkg</h2>
 <p>kpkg builds packages from source using its own recipes.</p>
 <pre><code>doas kpkg sync
 kpkg search name
@@ -220,7 +147,7 @@ doas kpkg remove name
 doas kpkg upgrade
 doas kpkg clean</code></pre>
 <p>If a package fails, read the last log lines and look in <a href="#errors">errors and fixes</a>. Builds need free space in <code>/var/tmp</code> and enough ram.</p>
-<h2 id="kernel">7. Your own kernel (optional)</h2>
+<h2 id="kernel">6. Your own kernel (optional)</h2>
 <p>The kernel from the iso fits most machines and needs no tuning. Build your own only if you need a driver the image lacks. GCC, make and the rest are already installed.</p>
 <pre><code>cd /usr/src
 curl -LO https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.10.tar.xz
@@ -232,14 +159,14 @@ make -j$(nproc)
 doas make modules_install
 doas cp arch/x86/boot/bzImage /boot/vmlinuz-6.18.10</code></pre>
 <p>Add a second entry to <code>/boot/limine/limine.conf</code> with <code>path: boot():/vmlinuz-6.18.10</code> and reboot. The disk driver and root filesystem must be built in (<code>=y</code>): without encryption there is no initramfs. The cmdline has <code>module.sig_enforce=1</code>: modules of your own kernel must be signed or the parameter removed.</p>
-<h2 id="maint">8. Maintenance</h2>
+<h2 id="maint">7. Maintenance</h2>
 <pre><code>doas kpkg sync
 doas kpkg upgrade
 doas kpkg clean
 df -h</code></pre>
 <p>System updates ship as new live iso versions: reinstall or update packages with kpkg. Backup:</p>
 <pre><code>doas tar cpf /mnt/usb/kryonux-backup.tar.xz --xattrs-include='*.*' --numeric-owner --one-file-system -I xz /</code></pre>
-<h2 id="errors">9. Errors and fixes</h2>
+<h2 id="errors">8. Errors and fixes</h2>
 <div class="sc"><table><tr><th>Problem</th><th>What to do</th></tr>
 <tr><td>Installer says mkfs.btrfs is missing</td><td>This iso has no btrfs-progs, choose ext4</td></tr>
 <tr><td>Installer sees no disk</td><td>Check <code>lsblk</code>. The iso media is excluded on purpose</td></tr>
@@ -249,7 +176,7 @@ df -h</code></pre>
 <tr><td>Forgot the password</td><td>Boot the live iso, mount root at <code>/mnt/kryonux</code>, <code>chroot</code>, <code>passwd</code></td></tr>
 <tr><td>A package failed to build</td><td><code>doas kpkg sync</code> and retry. If it fails, post the last log lines on the forum</td></tr>
 </table></div>
-<h2 id="cheat">10. Cheat sheet</h2>
+<h2 id="cheat">9. Cheat sheet</h2>
 <div class="sc"><table><tr><th>Command</th><th>What it does</th></tr>
 <tr><td><code>doas kryonux-install</code></td><td>Install to disk</td></tr>
 <tr><td><code>doas -s</code></td><td>Root shell</td></tr>
@@ -261,12 +188,12 @@ df -h</code></pre>
 <tr><td><code>iwctl</code></td><td>Wifi</td></tr>
 <tr><td><code>lsblk -f</code></td><td>Disks and filesystems</td></tr>
 </table></div>
-<h2 id="faq">11. Questions</h2>
-<h3 id="s11-1">Can it run on a server</h3>
+<h2 id="faq">10. Questions</h2>
+<h3 id="s10-1">Can it run on a server</h3>
 <p>Yes, with honest limits in mind: updates are manual. kpkg update verifies signatures, but no apparmor profiles or userspace tools are shipped: you add and enable your own. For critical systems judge the risks yourself.</p>
-<h3 id="s11-2">Where to download the image</h3>
+<h3 id="s10-2">Where to download the image</h3>
 <p>The live iso and checksums are published in the releases on the <a href="../../releases/">releases</a> page, the current project version is 0.0.0. The installer is already inside the image, no separate archives are needed.</p>
-<h3 id="s11-3">Is secure boot available</h3>
+<h3 id="s10-3">Is secure boot available</h3>
 <p>The scripts exist: KRYONUX_SECUREBOOT=1 in the installer and the kryonux-secureboot command (own keys, signed limine, kernel hashes). A signed unified kernel image is added with KRYONUX_UKI=1. This chain has not been tested on real hardware yet.</p>
 <footer>
 <p>© 2026 The Kryonux Project. GNU GPLv3 license.</p>

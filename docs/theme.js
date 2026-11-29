@@ -2,7 +2,7 @@
   var d=document,h=d.documentElement,K='theme';
   var TK='uits';
   var LT={light:1,sepia:1};
-  var BG={light:'#f6f8fc',gray:'#1a1c20',night:'#000000',nord:'#2e3440',dracula:'#282a36',sepia:'#f4ecd8',matrix:'#020a04',amber:'#140c02'};
+  var BG={light:'#f6f8fc',gray:'#1a1c20',night:'#05060f',nord:'#2e3440',dracula:'#282a36',sepia:'#f4ecd8',matrix:'#020a04',amber:'#140c02'};
   var SEC={matrix:1,amber:1};
   var NM={night:'ночь',nord:'норд',dracula:'дракула',sepia:'сепия',matrix:'матрица',amber:'янтарь'};
   function secOn(){try{return localStorage.getItem('sec')==='1'}catch(e){return false}}
@@ -179,7 +179,7 @@
     light:[['#dbeafe','#f4f8fd',160],['#e6f4ea','#f6faf7',160],['#fde8d8','#fbf6f1',160],['#ece4fb','#f7f4fd',160]],
     gray:[['#1f2a3d','#1a1c20',160],['#1e2f27','#1a1c20',160],['#33232b','#1a1c20',160],['#2b2540','#1a1c20',160]]
   };
-  BPRE.night=BPRE.nord=BPRE.dracula=BPRE.matrix=BPRE.amber=BPRE.gray;BPRE.sepia=BPRE.light;
+  BPRE.night=[['#1a1830','#05060f',160],['#16213a','#05060f',160],['#2a2012','#05060f',160],['#241a30','#05060f',160]];BPRE.nord=[['#3b4a5e','#2e3440',160],['#34473f','#2e3440',160],['#4a3b3f','#2e3440',160],['#3f3a52','#2e3440',160]];BPRE.dracula=[['#3b3558','#282a36',160],['#2c4a40','#282a36',160],['#4a2f45','#282a36',160],['#2f3f5a','#282a36',160]];BPRE.matrix=[['#08301a','#020a04',160],['#0a2a2a','#020a04',160],['#143012','#020a04',160],['#052a18','#020a04',160]];BPRE.amber=[['#3a2808','#140c02',160],['#3a1f0a','#140c02',160],['#2c3008','#140c02',160],['#3a2a14','#140c02',160]];BPRE.sepia=BPRE.light;
   function rdGet(){var o={};try{o=JSON.parse(localStorage.getItem('rd'))||{}}catch(e){}return{fs:+o.fs>=0&&+o.fs<=2?+o.fs:0,hc:o.hc?1:0,cmd:o.cmd?1:0}}
   function rdApply(o){
     if(o.fs)h.setAttribute('data-fs',String(o.fs));else h.removeAttribute('data-fs');
