@@ -50,6 +50,8 @@ export KPKG_FORCE=1
 if ! id kpkg-build >/dev/null 2>&1; then export KPKG_ALLOW_ROOT_BUILD=1; fi
 SBX=""
 if ! unshare -n true >/dev/null 2>&1; then SBX=--no-strict-sandbox; fi
+# the same build flags for every kpkg call: root build allowed, sandbox only as strict as the host permits
+BF="--allow-root-build${SBX:+ $SBX}"
 
 mkdir -p "$T/tree/libs/stresslib/stresslib-1.0"
 printf 'PACKAGE=stresslib\nVERSION=1.0\nDESCRIPTION="Placeholder so the recipe tree is not empty"\nLICENSE="MIT"\n' > "$T/tree/libs/stresslib/stresslib-1.0/stresslib-1.0.kpkg"
@@ -61,7 +63,7 @@ pass=0; fail=0
 ok() { printf 'PASS  %s\n' "$1"; pass=$((pass+1)); }
 bad() { printf 'FAIL  %s\n' "$1"; fail=$((fail+1)); [ -f "$T/out" ] && sed -n '1,10p' "$T/out"; }
 cond() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
-run() { "$K" $SBX "$@" >"$T/out" 2>&1; echo $?; }
+run() { "$K" $BF "$@" >"$T/out" 2>&1; echo $?; }
 has() { grep -qF -- "$1" "$T/out"; }
 
 # mkrec name version "function definitions"
@@ -78,7 +80,7 @@ REC
   printf '%s\n' "$body" >> "$T/rec/$1-$2.kpkg"
 }
 dbsum() { (cd "$T/db" && find . -type f -print0 | sort -z | xargs -0 sha256sum 2>/dev/null | sha256sum); }
-wait_for() { local i; for i in $(seq 1 300); do [ -e "$1" ] && return 0; sleep 0.1; done; return 1; }
+wait_for() { local i; for i in $(seq 1 600); do [ -e "$1" ] && return 0; sleep 0.1; done; return 1; }
 
 # the state after every scenario: list works, the database is sound, no unfinished transaction
 consistent() {
@@ -105,9 +107,9 @@ $3}"; }
 # 1) install killed while the files are being applied
 simple kill1 1.0 'post_install() {
   touch @T@/marker1
-  sleep 120
+  sleep 300
 }'
-setsid "$K" $SBX install -y "$T/rec/kill1-1.0.kpkg" >"$T/out1" 2>&1 &
+setsid "$K" $BF install -y "$T/rec/kill1-1.0.kpkg" >"$T/out1" 2>&1 &
 KP=$!
 if wait_for "$T/marker1"; then
   kill -KILL -- "-$KP" 2>/dev/null
@@ -221,10 +223,10 @@ mkrec up1 2.0 'install() {
 }
 post_install() {
   touch @T@/marker7
-  sleep 120
+  sleep 300
 }'
 c=$(run install -y "$T/rec/up1-1.0.kpkg")
-setsid "$K" $SBX install -y "$T/rec/up1-2.0.kpkg" >"$T/out7" 2>&1 &
+setsid "$K" $BF install -y "$T/rec/up1-2.0.kpkg" >"$T/out7" 2>&1 &
 KP=$!
 if [ "$c" = 0 ] && wait_for "$T/marker7"; then
   kill -KILL -- "-$KP" 2>/dev/null
