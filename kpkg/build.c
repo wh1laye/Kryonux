@@ -104,8 +104,9 @@ static int checksum_check(const struct build_ctx *c, const char *filename, const
 		return 0;
 	}
 	a[0] = "sha256sum"; a[1] = (char *)full; a[2] = NULL;
+	got[0] = 0;
 	if (capture(a, got, sizeof got) != 0 || strncasecmp(got, tok, 64)) {
-		fprintf(stderr, "kpkg: SHA256 mismatch for %s\n", filename);
+		fprintf(stderr, "kpkg: SHA256 mismatch for %s\nkpkg:   expected %.64s\nkpkg:   actual   %.64s\n", filename, tok, got[0] ? got : "(sha256sum failed)");
 		return 0;
 	}
 	return 1;
@@ -115,6 +116,7 @@ static int fetch_one(struct build_ctx *c, const char *url, const char *filename)
 	char out[BUF], part[BUF + 8];
 	struct stat st;
 	char *a[5];
+	int tries = 0;
 	if (!distfile_name_ok(filename)) {
 		fprintf(stderr, "kpkg: unsafe distfile name: %s\n", filename);
 		return 0;
@@ -125,6 +127,7 @@ static int fetch_one(struct build_ctx *c, const char *url, const char *filename)
 	}
 	snprintf(out, sizeof out, "%s/%s", distdir, filename);
 	snprintf(part, sizeof part, "%s.part", out);
+again:
 	if (stat(out, &st) == 0 && st.st_size > 0) {
 		printf("kpkg: using cached %s\n", filename);
 	} else {
@@ -151,6 +154,10 @@ static int fetch_one(struct build_ctx *c, const char *url, const char *filename)
 	}
 	if (!checksum_check(c, filename, out)) {
 		unlink(out);
+		if (++tries < 2) {
+			fputs("kpkg: checksum verification failed, downloading the file again\n", stderr);
+			goto again;
+		}
 		fputs("kpkg: checksum verification failed, the file was removed\n", stderr);
 		return 0;
 	}

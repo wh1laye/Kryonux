@@ -30,6 +30,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 🧱 Stage 3
 #### Fixed
+- `kpkg` retries a failed source download up to 3 times with a short pause, follows at most 10 redirects, and on a SHA256 mismatch prints the expected and the actual hash and downloads the file once more before it gives up
 - The chroot build no longer fails in `configure` with `unknown type name '__time64_t'` and `Cannot find a type to use in place of socklen_t`: the debootstrap seed keeps its Debian multiarch headers in `/usr/include/x86_64-linux-gnu`, and once `system/glibc` and `system/linux-headers` are installed by `kpkg` they shadowed the new headers; `build-inside.sh` now removes that directory as soon as both packages are installed and before every package after a `RESUME=1`, clears the include related variables, and `build-stage3.sh` refuses to run if the host mounts anything inside the chroot `/usr`
 - `RESUME=1` now wipes the build directory of the package that failed and a stale `kpkg` lock and transaction marker before continuing
 - The chroot build installs `system/linux-headers` and `system/glibc` first and removes the seed multiarch headers before any other package, so `toolchain/m4-1.4.19` no longer fails in `configure` with `unknown type name '__time64_t'`; a rerun with `RESUME=1` still wipes `/var/tmp/kpkg-build` first

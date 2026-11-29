@@ -300,12 +300,24 @@ int have(const char *cmd)
 	return ok;
 }
 static int fetch_one_url(const char *url, const char *out);
+static int fetch_retry(const char *url, const char *out)
+{
+	int t;
+	for (t = 0; t < 3; t++) {
+		if (t) {
+			fprintf(stderr, "kpkg: download attempt %d of 3: %s\n", t + 1, url);
+			sleep(t * 2);
+		}
+		if (fetch_one_url(url, out) == 0) return 0;
+	}
+	return 1;
+}
 int fetch(const char *url, const char *out)
 {
 	static const char *const gnu[] = {"https://ftpmirror.gnu.org/gnu/", "https://mirrors.kernel.org/gnu/", "https://ftp.gnu.org/gnu/", NULL};
 	const char *pre[] = {"https://ftp.gnu.org/gnu/", "https://ftpmirror.gnu.org/gnu/", NULL};
 	int i, j;
-	if (fetch_one_url(url, out) == 0) return 0;
+	if (fetch_retry(url, out) == 0) return 0;
 	for (i = 0; pre[i]; i++) {
 		size_t l = strlen(pre[i]);
 		if (strncmp(url, pre[i], l)) continue;
@@ -314,7 +326,7 @@ int fetch(const char *url, const char *out)
 			if (!strcmp(gnu[j], pre[i])) continue;
 			snprintf(alt, sizeof alt, "%s%s", gnu[j], url + l);
 			fprintf(stderr, "kpkg: retrying from %s\n", gnu[j]);
-			if (fetch_one_url(alt, out) == 0) return 0;
+			if (fetch_retry(alt, out) == 0) return 0;
 		}
 	}
 	return 1;
@@ -327,7 +339,8 @@ static int fetch_one_url(const char *url, const char *out)
 	if (!isatty(2)) a[n++] = "-sS";
 	a[n++] = "--proto"; a[n++] = "=https";
 	a[n++] = "--proto-redir"; a[n++] = "=https";
-	a[n++] = "--retry"; a[n++] = "1";
+	a[n++] = "--max-redirs"; a[n++] = "10";
+	a[n++] = "--retry"; a[n++] = "2";
 	a[n++] = "--connect-timeout"; a[n++] = "10";
 	a[n++] = "--speed-limit"; a[n++] = "10000";
 	a[n++] = "--speed-time"; a[n++] = "30";
