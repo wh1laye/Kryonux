@@ -25,8 +25,13 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - The forest theme no longer draws diagonal light beams and the summer theme no longer puts sunglasses on the logo letter K
 - `sw.js` cache version bumped to 48
 
+### 🧱 Live ISO
+#### Added
+- `kryonux-rescue` in the live ISO and the Limine entry "Kryonux Rescue / Recovery Mode": it finds the Kryonux partition, mounts the `@`, `@home` and `@snapshots` subvolumes and the EFI partition, and offers `kpkg rollback`, `kpkg doctor --fix`, a Limine repair and a chroot; the handbook (`ru` and `en`) and `README.md` describe the recovery steps
+
 ### 📦 kpkg
 #### Added
+- `tools/kpkg-stress-test.sh`: eight destructive scenarios (killed install, low disk space, file conflict, damaged database metadata, failed build, failed removal, killed upgrade, writes outside the work directory) in a private mount namespace, run by `tools/test-kpkg.sh` as root; `doctor` and `list` are checked after each scenario
 - `kpkg doctor [--fix]` also checks the package database, `txn.journal`, listed files against the disk, the kernel image, the Limine config and Btrfs snapshots; `--fix` recreates the database directories and finishes an interrupted transaction
 - `kpkg self-rollback` restores `kpkg.bak` after `update` (`self-update` is an alias), checking that both binaries run
 - `ROOT_INSTALL="1"` recipe field: `src_install` runs as `kpkg-build` unless it is set; the staged image is checked for owners, device nodes, world-writable files and setuid bits, and `install_root_fallback` is ignored

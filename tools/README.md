@@ -18,7 +18,7 @@ The first stage 3 has no previous base: without `BASE` (or `BASE_TAG` and `BASE_
 
 ## 🧪 Tests
 
-The `test-*.sh` scripts cover `kpkg`, the firewall, hardening, snapshots, forum policies and update signing. `test-site.js` checks the website.
+The `test-*.sh` scripts cover `kpkg` (`test-kpkg.sh` also runs `kpkg-stress-test.sh`, eight destructive scenarios in a private mount namespace, as root), the firewall, hardening, snapshots, forum policies and update signing. `test-site.js` checks the website.
 
 ```sh
 node tools/test-site.js

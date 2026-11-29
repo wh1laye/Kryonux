@@ -81,6 +81,12 @@ default_entry: 1
     kernel_path: boot:///vmlinuz
     cmdline: $CMDLINE
     module_path: boot:///filesystem.squashfs
+
+/Kryonux Rescue / Recovery Mode
+    protocol: linux
+    kernel_path: boot:///vmlinuz
+    cmdline: $CMDLINE kryonux.rescue
+    module_path: boot:///filesystem.squashfs
 CONF
   for f in limine-bios-cd.bin limine-uefi-cd.bin limine-bios.sys BOOTX64.EFI; do
     [ -f "$ISOFILES/limine/$f" ] || die "no limine file: $f"
@@ -95,7 +101,14 @@ CONF
     -isohybrid-gpt-basdat -V KRYONUX_LIVE "$ISOOUT"
 }
 
+rescue_install() {
+  [ -f "$ISOFILES/kryonux-rescue" ] || die "no kryonux-rescue"
+  install -Dm755 "$ISOFILES/kryonux-rescue" /usr/sbin/kryonux-rescue
+}
+
 kernel_hardening
+say "installing the rescue tool"
+rescue_install
 say "installing kernel modules"
 modules_install
 say "building squashfs"

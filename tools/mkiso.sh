@@ -27,7 +27,7 @@ case $MARCH in x86-64|x86-64-v2|x86-64-v3|x86-64-v4) ;; *) die "MARCH: x86-64, x
 [ "$(uname -m)" = x86_64 ] || die "x86_64 is required"
 for c in curl tar xz sha256sum unshare mount chroot awk; do command -v "$c" >/dev/null || die "missing command: $c"; done
 case $WORK in /|/usr*|/etc*|/home|/root|/var|/boot) die "unsafe work directory: $WORK" ;; esac
-for f in iso/init iso/mkiso-inside.sh iso/kryonux-install iso/kryonux-secureboot iso/kryonux-uki iso/kryonux-tpm2 iso/dracut-tpm2/module-setup.sh iso/dracut-tpm2/kryonux-tpm2-unlock.sh iso/sysctl-perf.conf stage3/kryonux-audit; do
+for f in iso/init iso/mkiso-inside.sh iso/kryonux-install iso/kryonux-rescue iso/kryonux-secureboot iso/kryonux-uki iso/kryonux-tpm2 iso/dracut-tpm2/module-setup.sh iso/dracut-tpm2/kryonux-tpm2-unlock.sh iso/sysctl-perf.conf stage3/kryonux-audit; do
   [ -f "$HERE/$f" ] || die "no $HERE/$f"
 done
 

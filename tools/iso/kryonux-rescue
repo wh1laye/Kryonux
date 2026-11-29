@@ -1,0 +1,300 @@
+#!/bin/bash
+# kryonux-rescue: find an installed Kryonux system, mount it and repair it from the live ISO.
+set -u
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+R=${KRYONUX_RESCUE_MNT:-/mnt/kryonux}
+LS=/usr/share/limine
+ROOTDEV=${KRYONUX_ROOT_DEV:-}
+ASSUME=0
+MOUNTED=0
+MAPPER=
+
+say() { printf '==> %s\n' "$*"; }
+warn() { printf 'warning: %s\n' "$*" >&2; }
+die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+usage() {
+  cat <<EOT
+kryonux-rescue [--root DEVICE] [--detect] [--yes] [--help]
+  finds the Kryonux root partition, mounts the btrfs subvolumes (@, @home, @snapshots) and the
+  EFI partition under $R and offers: kpkg rollback, kpkg doctor --fix, a Limine repair, a chroot.
+  --root DEVICE   use this partition instead of searching (also KRYONUX_ROOT_DEV)
+  --detect        only print the partition that was found and exit
+  --yes           pass -y to kpkg rollback
+EOT
+}
+
+cleanup() {
+  [ "$MOUNTED" = 1 ] || return 0
+  say "unmounting $R"
+  sync
+  umount -R "$R" 2>/dev/null || { sleep 1; umount -R -l "$R" 2>/dev/null || true; }
+  if [ -n "$MAPPER" ]; then cryptsetup close "$MAPPER" 2>/dev/null || true; fi
+  MOUNTED=0
+}
+trap cleanup EXIT
+
+is_kryonux() {
+  local d=$1 t rc=1
+  t=$(mktemp -d /run/kryonux-probe.XXXXXX) || return 1
+  if mount -o ro "$d" "$t" 2>/dev/null; then
+    [ -f "$t/etc/os-release" ] && grep -qiE '^ID="?kryonux' "$t/etc/os-release" && rc=0
+    if [ "$rc" != 0 ] && have btrfs; then
+      umount "$t" 2>/dev/null
+      mount -o ro,subvol=@ "$d" "$t" 2>/dev/null && [ -f "$t/etc/os-release" ] && grep -qiE '^ID="?kryonux' "$t/etc/os-release" && rc=0
+    fi
+    umount "$t" 2>/dev/null
+  fi
+  rmdir "$t" 2>/dev/null
+  return $rc
+}
+
+find_root() {
+  local name fst label cand=() d
+  while read -r name fst label; do
+    case $fst in btrfs|ext4) ;; *) continue ;; esac
+    if [ "$label" = kryonux ]; then cand=("$name" "${cand[@]}"); else cand+=("$name"); fi
+  done < <(lsblk -nrpo NAME,FSTYPE,LABEL 2>/dev/null)
+  for d in "${cand[@]}"; do
+    if is_kryonux "$d"; then ROOTDEV=$d; return 0; fi
+  done
+  return 1
+}
+
+unlock_luks() {
+  local p ans
+  have cryptsetup || return 1
+  for p in $(lsblk -nrpo NAME,FSTYPE | awk '$2=="crypto_LUKS"{print $1}'); do
+    printf 'encrypted partition %s found, unlock it? [y/N] ' "$p"
+    read -r ans
+    case $ans in y|Y)
+      MAPPER=kryonux-rescue
+      if cryptsetup open "$p" "$MAPPER"; then return 0; fi
+      MAPPER= ;;
+    esac
+  done
+  return 1
+}
+
+mount_root() {
+  local fst subs
+  fst=$(blkid -s TYPE -o value "$ROOTDEV")
+  mkdir -p "$R"
+  if [ "$fst" = btrfs ] && have btrfs; then
+    mount -o ro "$ROOTDEV" "$R" || die "cannot mount $ROOTDEV"
+    subs=$(btrfs subvolume list "$R" 2>/dev/null | awk '{print $NF}')
+    umount "$R"
+    if printf '%s\n' "$subs" | grep -qx '@'; then
+      mount -o noatime,subvol=@ "$ROOTDEV" "$R" || die "cannot mount subvolume @"
+      MOUNTED=1
+      if printf '%s\n' "$subs" | grep -qx '@home'; then
+        mkdir -p "$R/home"
+        mount -o noatime,subvol=@home "$ROOTDEV" "$R/home" || warn "cannot mount @home"
+      fi
+      if printf '%s\n' "$subs" | grep -qx '@snapshots'; then
+        mkdir -p "$R/.snapshots"
+        mount -o noatime,subvol=@snapshots "$ROOTDEV" "$R/.snapshots" || warn "cannot mount @snapshots"
+      fi
+      say "mounted $ROOTDEV with the subvolumes of the @ layout"
+      return 0
+    fi
+  fi
+  mount -o noatime "$ROOTDEV" "$R" || die "cannot mount $ROOTDEV"
+  MOUNTED=1
+  say "mounted $ROOTDEV (single volume layout)"
+}
+
+find_esp() {
+  local spec mp dev
+  while read -r spec mp; do
+    case $mp in /boot|/boot/efi) ;; *) continue ;; esac
+    case $spec in
+      UUID=*) dev=$(blkid -U "${spec#UUID=}") ;;
+      PARTUUID=*) dev=$(blkid -t "PARTUUID=${spec#PARTUUID=}" -o device | head -1) ;;
+      /dev/*) dev=$spec ;;
+      *) dev= ;;
+    esac
+    if [ -n "$dev" ] && [ -b "$dev" ]; then ESPDEV=$dev; ESPMP=$mp; return 0; fi
+  done < <(awk '!/^#/ && NF>=2 {print $1, $2}' "$R/etc/fstab" 2>/dev/null)
+  dev=$(lsblk -nrpo NAME,PARTTYPE | awk 'tolower($2)=="c12a7328-f81f-11d2-ba4b-00a0c93ec93b"{print $1; exit}')
+  if [ -n "$dev" ]; then ESPDEV=$dev; ESPMP=/boot; return 0; fi
+  return 1
+}
+
+mount_esp() {
+  ESPDEV=
+  ESPMP=/boot
+  if ! find_esp; then warn "no EFI/boot partition found, the bootloader steps are limited"; return 1; fi
+  mkdir -p "$R$ESPMP"
+  if mount -o umask=0077,noatime "$ESPDEV" "$R$ESPMP"; then
+    say "mounted $ESPDEV at $ESPMP"
+    return 0
+  fi
+  warn "cannot mount $ESPDEV at $ESPMP"
+  return 1
+}
+
+bind_all() {
+  local d
+  for d in dev proc sys run; do
+    mkdir -p "$R/$d"
+    case $d in
+      proc) mount -t proc proc "$R/proc" ;;
+      sys) mount --rbind /sys "$R/sys"; mount --make-rslave "$R/sys" ;;
+      dev) mount --rbind /dev "$R/dev"; mount --make-rslave "$R/dev" ;;
+      run) mount --bind /run "$R/run" ;;
+    esac
+  done
+  if [ -d /sys/firmware/efi/efivars ]; then mount -t efivarfs efivarfs "$R/sys/firmware/efi/efivars" 2>/dev/null || true; fi
+  [ -f /etc/resolv.conf ] && [ -d "$R/etc" ] && cp -L /etc/resolv.conf "$R/etc/resolv.conf.rescue" 2>/dev/null
+}
+
+incr() { chroot "$R" /usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root TERM="${TERM:-linux}" LANG=C.UTF-8 "$@"; }
+
+act_rollback() {
+  local name ans
+  have_kpkg || return 1
+  incr kpkg snapshots
+  printf 'snapshot name to roll back to (empty = the newest one, q = cancel): '
+  read -r name
+  [ "$name" = q ] && return 0
+  if [ "$ASSUME" = 1 ]; then
+    incr kpkg rollback -y ${name:+"$name"}
+  else
+    incr kpkg rollback ${name:+"$name"}
+  fi
+  printf 'rollback finished with code %s\n' "$?"
+}
+
+have_kpkg() {
+  [ -x "$R/usr/bin/kpkg" ] || [ -x "$R/usr/local/bin/kpkg" ] || { warn "kpkg is not installed in the system"; return 1; }
+}
+
+act_doctor() {
+  have_kpkg || return 1
+  incr kpkg doctor --fix
+  printf 'kpkg doctor --fix finished with code %s\n' "$?"
+}
+
+gen_limine_conf() {
+  local conf=$1 pu ru fst opts ver
+  ru=$(blkid -s UUID -o value "$ROOTDEV")
+  pu=$(blkid -s PARTUUID -o value "$ROOTDEV")
+  fst=$(blkid -s TYPE -o value "$ROOTDEV")
+  [ -n "$ru" ] || return 1
+  opts="root=${pu:+PARTUUID=$pu}"
+  [ -n "$pu" ] || opts="root=UUID=$ru"
+  if [ -n "$MAPPER" ]; then warn "encrypted root: add rd.luks.uuid by hand, the generated entry is a starting point"; fi
+  if findmnt -n -o OPTIONS "$R" | grep -q 'subvol=/@\(,\|$\)'; then opts="$opts rootflags=subvol=@"; fi
+  ver=$(sed -n 's/^VERSION_ID=\(.*\)/\1/p' "$R/etc/os-release" 2>/dev/null | tr -d '"')
+  mkdir -p "$(dirname "$conf")"
+  cat > "$conf" <<EOC
+timeout: 3
+
+/Kryonux ${ver:-rescue}
+    protocol: linux
+    path: boot():/vmlinuz
+    cmdline: $opts rootfstype=$fst rw quiet
+
+/Kryonux ${ver:-rescue} (verbose)
+    protocol: linux
+    path: boot():/vmlinuz
+    cmdline: $opts rootfstype=$fst rw
+EOC
+}
+
+act_limine() {
+  local conf="$R$ESPMP/limine/limine.conf" src disk fw
+  [ -d "$R$ESPMP" ] && mountpoint -q "$R$ESPMP" || { warn "the EFI/boot partition is not mounted"; return 1; }
+  src=$LS
+  [ -f "$src/BOOTX64.EFI" ] || src="$R/usr/share/limine"
+  [ -f "$src/BOOTX64.EFI" ] || { warn "no Limine files found in the live system or the installed one"; return 1; }
+  if [ ! -s "$R$ESPMP/vmlinuz" ]; then
+    warn "$ESPMP/vmlinuz is missing or empty: reinstall the kernel (kpkg install --force kryonk) from the chroot"
+  fi
+  if [ ! -s "$conf" ]; then
+    if [ -s "$conf.bak" ]; then
+      cp -p "$conf.bak" "$conf" && say "restored limine.conf from limine.conf.bak"
+    else
+      gen_limine_conf "$conf" && say "wrote a new $ESPMP/limine/limine.conf"
+    fi
+  else
+    say "limine.conf is present and not empty, left unchanged"
+  fi
+  if [ -d /sys/firmware/efi ]; then fw=uefi; else fw=bios; fi
+  if [ "$fw" = uefi ]; then
+    if [ -f "$R$ESPMP/EFI/BOOT/BOOTX64.EFI" ] && [ ! -e "$R$ESPMP/EFI/BOOT/BOOTX64.EFI.bak" ]; then
+      cp -p "$R$ESPMP/EFI/BOOT/BOOTX64.EFI" "$R$ESPMP/EFI/BOOT/BOOTX64.EFI.bak"
+    fi
+    install -D -m644 "$src/BOOTX64.EFI" "$R$ESPMP/EFI/BOOT/BOOTX64.EFI" || return 1
+    [ -f "$src/BOOTIA32.EFI" ] && install -D -m644 "$src/BOOTIA32.EFI" "$R$ESPMP/EFI/BOOT/BOOTIA32.EFI"
+    say "Limine EFI loader written to $ESPMP/EFI/BOOT"
+  else
+    have limine || { warn "limine is not available for the BIOS install"; return 1; }
+    disk=$(lsblk -no PKNAME "$ESPDEV" 2>/dev/null | head -1)
+    [ -n "$disk" ] || { warn "cannot find the disk of $ESPDEV"; return 1; }
+    install -m644 "$src/limine-bios.sys" "$R$ESPMP/limine/limine-bios.sys" || return 1
+    limine bios-install "/dev/$disk" || { warn "limine bios-install failed on /dev/$disk"; return 1; }
+    say "Limine installed on /dev/$disk"
+  fi
+  [ -s "$conf" ] && [ -s "$R$ESPMP/vmlinuz" ] && say "boot files look fine" || warn "boot files are still incomplete"
+}
+
+act_chroot() {
+  say "entering the system, type exit to come back"
+  incr /bin/bash -l 2>/dev/null || incr /bin/sh
+}
+
+if [ "${1:-}" = --help ] || [ "${1:-}" = -h ]; then usage; exit 0; fi
+DETECT=0
+while [ $# -gt 0 ]; do
+  case $1 in
+    --root) [ $# -ge 2 ] || die "--root needs a device"; ROOTDEV=$2; shift ;;
+    --detect) DETECT=1 ;;
+    --yes|-y) ASSUME=1 ;;
+    *) usage >&2; exit 1 ;;
+  esac
+  shift
+done
+
+[ "$(id -u)" = 0 ] || die "root is required: doas kryonux-rescue"
+for c in lsblk blkid mount umount findmnt chroot awk; do have "$c" || die "missing command: $c"; done
+
+if [ -z "$ROOTDEV" ]; then
+  say "looking for a Kryonux system"
+  find_root || { unlock_luks && find_root; } || die "no Kryonux partition found; use --root DEVICE"
+fi
+[ -b "$ROOTDEV" ] || die "$ROOTDEV is not a block device"
+say "Kryonux root: $ROOTDEV"
+[ "$DETECT" = 1 ] && exit 0
+
+mount_root
+[ -f "$R/etc/os-release" ] || die "$ROOTDEV has no /etc/os-release, it is not a Kryonux root"
+mount_esp
+bind_all
+
+while true; do
+  cat <<'EOM'
+
+ Kryonux Rescue
+  1) roll back to a snapshot       (kpkg rollback)
+  2) repair the system             (kpkg doctor --fix)
+  3) reinstall / repair Limine
+  4) open a shell in the system    (chroot)
+  q) unmount and leave
+EOM
+  printf 'choice: '
+  read -r ans || break
+  case $ans in
+    1) act_rollback ;;
+    2) act_doctor ;;
+    3) act_limine ;;
+    4) act_chroot ;;
+    q|Q) break ;;
+    *) echo "unknown choice" ;;
+  esac
+done
+exit 0

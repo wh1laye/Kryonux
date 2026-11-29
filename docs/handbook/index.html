@@ -173,6 +173,17 @@ doas kpkg clean
 df -h</code></pre>
 <p>Обновления самой системы выходят новыми версиями live iso: ставь заново или обновляй пакеты через kpkg. Резервная копия:</p>
 <pre><code>doas tar cpf /mnt/usb/kryonux-backup.tar.xz --xattrs-include='*.*' --numeric-owner --one-file-system -I xz /</code></pre>
+<h3 id="s7-1">7.1 Аварийное восстановление из Live ISO</h3>
+<p>Если система не загружается или обновление оборвалось, загрузись с флешки с live iso и выбери в меню Limine пункт «Kryonux Rescue / Recovery Mode». Откроется меню <code>kryonux-rescue</code> (в обычном live его можно запустить вручную: <code>doas kryonux-rescue</code>).</p>
+<pre><code>doas kryonux-rescue</code></pre>
+<p>Скрипт сам находит раздел Kryonux, монтирует его под <code>/mnt/kryonux</code> (subvolumes <code>@</code>, <code>@home</code>, <code>@snapshots</code>, если они есть) вместе с EFI-разделом и предлагает:</p>
+<ul>
+<li><code>1</code> откат к снимку: <code>kpkg rollback</code>, лучший выбор, если сбой начался после обновления;</li>
+<li><code>2</code> исправление: <code>kpkg doctor --fix</code> завершает прерванную транзакцию и проверяет базу, ядро, конфиг Limine и снимки;</li>
+<li><code>3</code> ремонт загрузчика: возвращает пустой <code>limine.conf</code> из <code>.bak</code> или создаёт новый и заново пишет Limine;</li>
+<li><code>4</code> вход в систему через chroot для ручной правки, например <code>kpkg install --force kryonk</code>.</li>
+</ul>
+<p>Выход (<code>q</code>) размонтирует всё; после этого убери флешку и выполни <code>reboot</code>. Если диск зашифрован, скрипт предложит ввести пароль. Нужный раздел можно указать вручную: <code>doas kryonux-rescue --root /dev/nvme0n1p2</code>.</p>
 <h2 id="errors">8. Ошибки и решения</h2>
 <div class="sc"><table><tr><th>Проблема</th><th>Что делать</th></tr>
 <tr><td>Установщик пишет «нет mkfs.btrfs»</td><td>В этом iso нет btrfs-progs, выбери ext4</td></tr>

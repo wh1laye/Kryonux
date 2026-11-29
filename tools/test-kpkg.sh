@@ -134,8 +134,8 @@ fi
 chmod 644 "$T/config.kpkg"
 check config-empty-loads 1 "$(run doctor)" "config.kpkg"
 printf 'JOBS=3\nCFLAGS="-O2 -pipe"\nBOGUS=1\nLDFLAGS="-wrapper evil"\n' > "$T/config.kpkg"
-check config-unknown-key 0 "$(run version)" "unknown option BOGUS"
-check config-bad-flags 0 "$(run version)" "LDFLAGS has unsupported"
+check config-unknown-key 0 "$(run list)" "unknown option BOGUS"
+check config-bad-flags 0 "$(run list)" "LDFLAGS has unsupported"
 check plan-shows-source 0 "$(run install -p "$T/rec/good-1.0.kpkg")" "source $T/src/hello-1.0.tar.gz"
 check plan-shows-description 0 "$(run install -p "$T/rec/good-1.0.kpkg")" "Good recipe"
 check plan-shows-sha256 0 "$(run install -p "$T/rec/good-1.0.kpkg")" "sha256 "
@@ -361,6 +361,15 @@ REC
   printf 'PACKAGE=nosum2\nVERSION=1.0\nDESCRIPTION="No checksum"\nLICENSE="MIT"\nSRC_URI="%s"\n' "$T/src/hello-1.0.tar.gz" > "$T/rec/nosum2-1.0.kpkg"
   check build-without-sha256-refused 1 "$(KPKG_FORCE=1 run install -y "$T/rec/nosum2-1.0.kpkg")" "a source without a checksum is never built"
   rm -f /etc/kpkg-e2e.conf /etc/kpkg-e2e.conf.kpkg-new /usr/local/bin/kpkg-e2e
+fi
+
+if [ "$(id -u)" = 0 ]; then
+  STRESS=$(bash "$HERE/kpkg-stress-test.sh" "$SRC" 2>&1) || true
+  printf '%s\n' "$STRESS" | grep -E '^(PASS|FAIL|SKIP|WARN)  ' || true
+  sp=$(printf '%s\n' "$STRESS" | grep -c '^PASS  ' || true)
+  sf=$(printf '%s\n' "$STRESS" | grep -c '^FAIL  ' || true)
+  pass=$((pass + sp)); fail=$((fail + sf))
+  if ! printf '%s\n' "$STRESS" | grep -q '^kpkg stress: '; then printf 'FAIL  stress-test-did-not-finish\n'; fail=$((fail+1)); fi
 fi
 
 printf '\nkpkg tests: %d passed, %d failed\n' "$pass" "$fail"

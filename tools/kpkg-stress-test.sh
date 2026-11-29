@@ -1,0 +1,279 @@
+#!/bin/bash
+# Destructive scenarios for kpkg. Everything runs in a private mount namespace: /usr/local and /etc are
+# overlays whose changes are thrown away, the database, journal and build tree live in a temporary
+# directory, so the host is not touched. Needs root; without it (or without unshare) the tests are skipped.
+set -u
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+SRC=${1:-$(dirname "$HERE")/kpkg}
+[ -f "$SRC/kpkg.c" ] || { printf 'no kpkg sources in %s\n' "$SRC" >&2; exit 1; }
+
+if [ -z "${KPKG_STRESS_INNER:-}" ]; then
+  if [ "$(id -u)" != 0 ] || ! unshare -m true >/dev/null 2>&1; then
+    printf 'SKIP  kpkg stress tests need root and a mount namespace\n'
+    printf '\nkpkg stress: 0 passed, 0 failed (skipped)\n'
+    exit 0
+  fi
+  KPKG_STRESS_INNER=1 exec unshare -m --propagation private bash "$0" "$@"
+fi
+
+T=$(mktemp -d /tmp/kpkg-stress.XXXXXX)
+P=$(mktemp -d /var/tmp/kpkg-stress-probe.XXXXXX)
+trap 'umount "$T/ov" 2>/dev/null; rm -rf "$T" "$P"' EXIT
+mkdir -p "$T/db" "$T/tree" "$T/src" "$T/work" "$T/dist" "$T/rec" "$T/ov" "$T/pkg/s-1.0"
+
+mount -t tmpfs tmpfs "$T/ov" || { printf 'SKIP  cannot mount a tmpfs\n\nkpkg stress: 0 passed, 0 failed (skipped)\n'; exit 0; }
+for d in /usr/local /etc; do
+  n=$(echo "$d" | tr / _)
+  mkdir -p "$d" "$T/ov/u$n" "$T/ov/w$n"
+  mount -t overlay overlay -o "lowerdir=$d,upperdir=$T/ov/u$n,workdir=$T/ov/w$n" "$d" || { printf 'SKIP  cannot mount an overlay on %s\n\nkpkg stress: 0 passed, 0 failed (skipped)\n' "$d"; exit 0; }
+done
+
+cat > "$T/kpkg.conf" <<CONF
+repo=$T/tree
+distdir=$T/dist
+workdir=$T/work
+jobs=2
+snapshots=0
+CONF
+: > "$T/config.kpkg"
+
+cp "$SRC"/*.c "$SRC"/*.h "$T/"
+gcc -O2 -std=gnu17 -Wall -Wextra -Wsign-conversion -Wformat=2 -Wno-format-truncation \
+  -fstack-protector-strong -fPIE -D_FORTIFY_SOURCE=3 ${KPKG_TEST_CFLAGS:-} \
+  -DCONF="\"$T/kpkg.conf\"" -DUSERCONF="\"$T/config.kpkg\"" -DDBDIR="\"$T/db\"" -DJOURNALDIR="\"$T/jr\"" -DLOCKFILE="\"$T/lock\"" -DHOLDFILE="\"$T/hold\"" \
+  -pie -Wl,-z,relro,-z,now -o "$T/kpkg" \
+  "$T"/kpkg.c "$T"/util.c "$T"/lock.c "$T"/recipe.c "$T"/db.c "$T"/build.c "$T"/cmds.c "$T"/snap.c "$T"/update.c "$T"/check.c || { echo "FAIL  stress-build"; exit 1; }
+
+K=$T/kpkg
+export KPKG_FORCE=1
+if ! id kpkg-build >/dev/null 2>&1; then export KPKG_ALLOW_ROOT_BUILD=1; fi
+SBX=""
+if ! unshare -n true >/dev/null 2>&1; then SBX=--no-strict-sandbox; fi
+
+mkdir -p "$T/tree/libs/stresslib/stresslib-1.0"
+printf 'PACKAGE=stresslib\nVERSION=1.0\nDESCRIPTION="Placeholder so the recipe tree is not empty"\nLICENSE="MIT"\n' > "$T/tree/libs/stresslib/stresslib-1.0/stresslib-1.0.kpkg"
+echo data > "$T/pkg/s-1.0/README"
+tar -czf "$T/src/s-1.0.tar.gz" -C "$T/pkg" s-1.0
+SUM=$(sha256sum "$T/src/s-1.0.tar.gz" | awk '{print $1}')
+
+pass=0; fail=0
+ok() { printf 'PASS  %s\n' "$1"; pass=$((pass+1)); }
+bad() { printf 'FAIL  %s\n' "$1"; fail=$((fail+1)); [ -f "$T/out" ] && sed -n '1,10p' "$T/out"; }
+cond() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+run() { "$K" $SBX "$@" >"$T/out" 2>&1; echo $?; }
+has() { grep -qF -- "$1" "$T/out"; }
+
+# mkrec name version "function definitions"
+mkrec() {
+  local body=${3//@T@/$T}; body=${body//@P@/$P}
+  cat > "$T/rec/$1-$2.kpkg" <<REC
+PACKAGE=$1
+VERSION=$2
+DESCRIPTION="Stress test package"
+LICENSE="MIT"
+SRC_URI="$T/src/s-1.0.tar.gz"
+SHA256="$SUM"
+REC
+  printf '%s\n' "$body" >> "$T/rec/$1-$2.kpkg"
+}
+dbsum() { (cd "$T/db" && find . -type f -print0 | sort -z | xargs -0 sha256sum 2>/dev/null | sha256sum); }
+wait_for() { local i; for i in $(seq 1 300); do [ -e "$1" ] && return 0; sleep 0.1; done; return 1; }
+
+# the state after every scenario: list works, the database is sound, no unfinished transaction
+consistent() {
+  local c
+  c=$(run list)
+  [ "$c" = 0 ] || { bad "$1: kpkg list works afterwards"; return; }
+  c=$(run doctor)
+  if grep -Eq 'package database +ok' "$T/out" && grep -Eq 'txn.journal +none' "$T/out" && ! grep -q 'unfinished transaction' "$T/out"; then
+    ok "$1: doctor and list are clean afterwards"
+  else
+    bad "$1: doctor reports a damaged database or a pending transaction"
+  fi
+}
+
+INSTALL_BODY='install() {
+  mkdir -p "$DESTDIR/usr/local/stress/@N@"
+  echo @V@ > "$DESTDIR/usr/local/stress/@N@/ver"
+  echo f2 > "$DESTDIR/usr/local/stress/@N@/f2"
+  echo f3 > "$DESTDIR/usr/local/stress/@N@/f3"
+}'
+simple() { mkrec "$1" "$2" "$(printf '%s' "$INSTALL_BODY" | sed "s/@N@/$1/g; s/@V@/$2/g")${3:+
+$3}"; }
+
+# 1) install killed while the files are being applied
+simple kill1 1.0 'post_install() {
+  touch @T@/marker1
+  sleep 120
+}'
+setsid "$K" $SBX install -y "$T/rec/kill1-1.0.kpkg" >"$T/out1" 2>&1 &
+KP=$!
+if wait_for "$T/marker1"; then
+  kill -KILL -- "-$KP" 2>/dev/null
+  wait "$KP" 2>/dev/null
+  cond "1 killed install: the files were already applied (the window was hit)" '[ -f /usr/local/stress/kill1/ver ] && grep -q "state=applying" "$T/jr/txn.journal"'
+  c=$(run clean -p)
+  cond "1 killed install: the next command recovers the transaction" '[ "$c" = 0 ] && has "recovering the interrupted transaction"'
+  cond "1 killed install: new files are gone, journal removed" '[ ! -e /usr/local/stress/kill1/ver ] && [ ! -e "$T/jr/txn.journal" ]'
+  c=$(run list)
+  cond "1 killed install: the package is not recorded" '! has kill1'
+else
+  kill -KILL -- "-$KP" 2>/dev/null; wait "$KP" 2>/dev/null
+  bad "1 killed install: the install never reached pkg_postinst"; sed -n '1,10p' "$T/out1"
+fi
+consistent "1"
+
+# 2) not enough free space on /var/tmp
+simple space1 1.0
+mkdir -p /var/tmp
+B=$(dbsum)
+if mount -t tmpfs -o size=2m tmpfs /var/tmp 2>/dev/null; then
+  c=$(run install -y "$T/rec/space1-1.0.kpkg")
+  umount /var/tmp
+  cond "2 low disk space: a clear error and a failed exit code" '[ "$c" != 0 ] && has "not enough free space"'
+  cond "2 low disk space: nothing installed, database untouched" '[ ! -e /usr/local/stress/space1/ver ] && [ "$(dbsum)" = "$B" ]'
+else
+  printf 'SKIP  2 low disk space: cannot mount a small tmpfs on /var/tmp\n'
+fi
+consistent "2"
+
+# 3) the same file in two packages
+mkrec conf-a 1.0 'install() {
+  mkdir -p "$DESTDIR/usr/local/stress"
+  echo A > "$DESTDIR/usr/local/stress/shared.txt"
+}'
+mkrec conf-b 1.0 'install() {
+  mkdir -p "$DESTDIR/usr/local/stress"
+  echo B > "$DESTDIR/usr/local/stress/shared.txt"
+}'
+c=$(run install -y "$T/rec/conf-a-1.0.kpkg")
+cond "3 file conflict: the first package installs" '[ "$c" = 0 ] && [ "$(cat /usr/local/stress/shared.txt)" = A ]'
+c=$(run install -y "$T/rec/conf-b-1.0.kpkg")
+cond "3 file conflict: the second package is refused" '[ "$c" != 0 ] && has "file conflicts detected"'
+cond "3 file conflict: the file was not overwritten" '[ "$(cat /usr/local/stress/shared.txt)" = A ]'
+c=$(run list)
+cond "3 file conflict: only the first package is recorded" 'has conf-a && ! has conf-b'
+consistent "3"
+
+# 4) damaged database metadata
+simple meta1 1.0
+c=$(run install -y "$T/rec/meta1-1.0.kpkg")
+M=$T/db/installed/local/meta1/1.0/meta
+if [ "$c" = 0 ] && [ -f "$M" ]; then
+  cp -p "$M" "$T/meta.good"
+  printf 'garbage\n' > "$M"
+  c=$(run doctor)
+  cond "4 damaged meta: doctor finds it" '[ "$c" != 0 ] && has "meta file" && grep -Eq "package database +PROBLEMS" "$T/out"'
+  cp -p "$T/meta.good" "$M"
+else
+  bad "4 damaged meta: the test package did not install"
+fi
+consistent "4"
+run remove -y meta1 >/dev/null
+
+# 5) failed build
+mkrec buildfail 1.0 'src_compile() {
+  return 1
+}
+src_install() {
+  mkdir -p "$DESTDIR/usr/local/stress/buildfail"
+  echo x > "$DESTDIR/usr/local/stress/buildfail/ver"
+}'
+c=$(run install -y "$T/rec/buildfail-1.0.kpkg")
+cond "5 failed build: a failed exit code and a message" '[ "$c" != 0 ] && has "build failed"'
+c=$(run list)
+cond "5 failed build: not in kpkg list, no files installed" '! has buildfail && [ ! -e /usr/local/stress/buildfail/ver ]'
+cond "5 failed build: no journal or transaction left" '[ ! -e "$T/jr/txn.journal" ] && [ ! -e "$T/db/.transaction" ]'
+c=$(run clean -y)
+cond "5 failed build: kpkg clean empties the build tree" '[ -z "$(find "$T/work" -mindepth 1 2>/dev/null | head -1)" ]'
+consistent "5"
+
+# 6) the file system refuses to delete a file during remove
+simple rm1 1.0
+c=$(run install -y "$T/rec/rm1-1.0.kpkg")
+if [ "$c" = 0 ]; then
+  rm -f /usr/local/stress/rm1/f3
+  mkdir -p /usr/local/stress/rm1/f3
+  echo keep > /usr/local/stress/rm1/f3/inner
+  c=$(run remove -y rm1)
+  cond "6 failed removal: reported, the database record is kept" '[ "$c" != 0 ] && has "could not be removed" && has "record of local/rm1-1.0 is kept"'
+  c=$(run list)
+  cond "6 failed removal: the package is still listed" 'has rm1'
+  rm -rf /usr/local/stress/rm1/f3
+  echo f3 > /usr/local/stress/rm1/f3
+  c=$(run remove -y rm1)
+  cond "6 failed removal: after the fix remove finishes, files and record are gone" '[ "$c" = 0 ] && [ ! -e /usr/local/stress/rm1/ver ] && [ ! -d "$T/db/installed/local/rm1" ]'
+else
+  bad "6 failed removal: the test package did not install"
+fi
+consistent "6"
+
+# 7) upgrade killed while the new files are being applied
+mkrec up1 1.0 'install() {
+  mkdir -p "$DESTDIR/usr/local/stress/up1"
+  echo old > "$DESTDIR/usr/local/stress/up1/ver"
+}'
+mkrec up1 2.0 'install() {
+  mkdir -p "$DESTDIR/usr/local/stress/up1"
+  echo new > "$DESTDIR/usr/local/stress/up1/ver"
+  echo new > "$DESTDIR/usr/local/stress/up1/only2"
+}
+post_install() {
+  touch @T@/marker7
+  sleep 120
+}'
+c=$(run install -y "$T/rec/up1-1.0.kpkg")
+setsid "$K" $SBX install -y "$T/rec/up1-2.0.kpkg" >"$T/out7" 2>&1 &
+KP=$!
+if [ "$c" = 0 ] && wait_for "$T/marker7"; then
+  kill -KILL -- "-$KP" 2>/dev/null
+  wait "$KP" 2>/dev/null
+  cond "7 killed upgrade: the new files were already applied (the window was hit)" '[ "$(cat /usr/local/stress/up1/ver)" = new ]'
+  c=$(run clean -p)
+  cond "7 killed upgrade: the next command recovers" '[ "$c" = 0 ] && has "recovering the interrupted transaction"'
+  cond "7 killed upgrade: the previous version is back, no partial files" '[ "$(cat /usr/local/stress/up1/ver)" = old ] && [ ! -e /usr/local/stress/up1/only2 ] && [ ! -e "$T/jr/txn.journal" ]'
+  c=$(run list)
+  cond "7 killed upgrade: the database still has version 1.0 only" 'has "up1" && has "1.0" && ! has "2.0"'
+else
+  kill -KILL -- "-$KP" 2>/dev/null; wait "$KP" 2>/dev/null
+  bad "7 killed upgrade: the upgrade never reached pkg_postinst"; sed -n '1,10p' "$T/out7"
+fi
+consistent "7"
+run remove -y up1 >/dev/null
+
+# 8) a build phase cannot write outside its work directory
+mkrec esc1 1.0 'build() {
+  echo x > @P@/escape
+}
+install() {
+  mkdir -p "$DESTDIR/usr/local/stress/esc1"
+  echo x > "$DESTDIR/usr/local/stress/esc1/ver"
+}'
+mkrec esc2 1.0 'build() {
+  echo x > /usr/local/stress-escape
+  echo x > /etc/stress-escape
+}
+install() {
+  mkdir -p "$DESTDIR/usr/local/stress/esc2"
+  echo x > "$DESTDIR/usr/local/stress/esc2/ver"
+}'
+if [ -n "$SBX" ]; then
+  printf 'SKIP  8 read-only namespace: the namespace sandbox is unavailable here\n'
+else
+  c=$(run install -y "$T/rec/esc1-1.0.kpkg")
+  cond "8 read-only namespace: a write outside the work directory fails the build" '[ "$c" != 0 ] && [ ! -e "$P/escape" ]'
+  c=$(run list)
+  cond "8 read-only namespace: the package is not recorded" '! has esc1'
+  run install -y "$T/rec/esc2-1.0.kpkg" >/dev/null
+  if [ -e /usr/local/stress-escape ] || [ -e /etc/stress-escape ]; then
+    printf 'WARN  8 read-only namespace: separately mounted file systems stay writable during a build (known gap)\n'
+  else
+    ok "8 read-only namespace: separately mounted file systems are read-only too"
+  fi
+  run remove -y esc2 >/dev/null
+fi
+consistent "8"
+
+printf '\nkpkg stress: %d passed, %d failed\n' "$pass" "$fail"
+[ "$fail" = 0 ]

@@ -21,7 +21,7 @@ while read -r f; do
   check "file exists: $f" "[ -f '$HERE/$f' ]"
 done < <(sed -n 's/.*for f in \(iso\/[^;]*\); do.*/\1/p' "$MK" | tr ' ' '\n')
 
-for f in "$HERE"/iso/init "$HERE"/iso/mkiso-inside.sh "$HERE"/iso/kryonux-install "$HERE"/iso/kryonux-secureboot "$HERE"/iso/kryonux-uki "$HERE"/iso/kryonux-tpm2 "$MK" "$HERE"/build-stage3.sh; do
+for f in "$HERE"/iso/init "$HERE"/iso/mkiso-inside.sh "$HERE"/iso/kryonux-install "$HERE"/iso/kryonux-rescue "$HERE"/iso/kryonux-secureboot "$HERE"/iso/kryonux-uki "$HERE"/iso/kryonux-tpm2 "$MK" "$HERE"/build-stage3.sh; do
   check "syntax: ${f#"$HERE"/}" "bash -n '$f'"
 done
 
@@ -45,6 +45,12 @@ check "live init builds an overlay" "grep -q 'overlay' '$HERE/iso/init'"
 check "installer uses limine" "grep -q 'limine' '$INS'"
 check "installer can format ext4" "grep -q 'mkfs.ext4' '$INS'"
 check "installer can format btrfs" "grep -q 'mkfs.btrfs' '$INS'"
+RES=$HERE/iso/kryonux-rescue
+check "rescue script mounts the @, @home and @snapshots subvolumes" "grep -q 'subvol=@home' '$RES' && grep -q 'subvol=@snapshots' '$RES' && grep -q 'subvol=@' '$RES'"
+check "rescue script offers rollback, doctor --fix, limine and chroot" "grep -q 'kpkg rollback' '$RES' && grep -q 'kpkg doctor --fix' '$RES' && grep -q 'act_limine' '$RES' && grep -q 'act_chroot' '$RES'"
+check "live iso menu has the rescue entry" "grep -q '^/Kryonux Rescue / Recovery Mode' '$HERE/iso/mkiso-inside.sh' && grep -q 'kryonux.rescue' '$HERE/iso/mkiso-inside.sh'"
+check "live image gets kryonux-rescue" "grep -q 'kryonux-rescue' '$HERE/iso/mkiso-inside.sh'"
+check "live init starts the rescue menu on kryonux.rescue" "grep -q 'kryonux.rescue' '$HERE/iso/init'"
 check "installer reads the squashfs from the ISO" "grep -q 'rootfs.squashfs' '$INS'"
 
 for p in toolchain/gcc toolchain/binutils system/glibc system/linux-headers init/openrc boot/limine system/kmod system/eudev system/util-linux fs/e2fsprogs fs/dosfstools fs/btrfs-progs network/dhcpcd network/openssh network/nftables admin/doas tools/minisign tools/fastfetch tools/squashfs-tools tools/libisoburn fs/cryptsetup libs/zstd tools/cpio; do

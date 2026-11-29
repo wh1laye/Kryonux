@@ -60,6 +60,10 @@ doas kryonux-install
 
 The [handbook](https://wh1laye.github.io/Kryonux/handbook/en/) also covers manual installation step by step.
 
+### 🛟 Emergency recovery
+
+If the system does not boot or an update was interrupted, boot the live ISO and choose **Kryonux Rescue / Recovery Mode** in the Limine menu (or run `doas kryonux-rescue` in a normal live session). It finds the Kryonux partition, mounts the `@`, `@home` and `@snapshots` subvolumes and the EFI partition under `/mnt/kryonux`, then offers `kpkg rollback`, `kpkg doctor --fix`, a Limine repair and a chroot. Quit with `q` to unmount, then `reboot`. After a bad `kpkg update`, `kpkg self-rollback` restores the previous `kpkg` binary.
+
 ## 📦 kpkg
 
 ```sh

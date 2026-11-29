@@ -96,7 +96,7 @@ jobs:
           if [ "$PUBLISH" = true ] && { [ "$SMOKE" != true ] || [ "$ITEST" != true ]; }; then echo "::error::публикация без smoke и install_test запрещена"; exit 1; fi
       - name: проверка скриптов
         run: |
-          for f in tools/mkiso.sh tools/iso/mkiso-inside.sh tools/iso/init tools/iso/kryonux-install tools/iso/kryonux-secureboot tools/iso/kryonux-uki tools/iso/kryonux-tpm2 tools/iso/dracut-tpm2/*.sh tools/kernel/*.sh tools/stage3/kryonux-firewall tools/stage3/kryonux-audit; do bash -n "$f"; done
+          for f in tools/mkiso.sh tools/iso/mkiso-inside.sh tools/iso/init tools/iso/kryonux-install tools/iso/kryonux-rescue tools/iso/kryonux-secureboot tools/iso/kryonux-uki tools/iso/kryonux-tpm2 tools/iso/dracut-tpm2/*.sh tools/kernel/*.sh tools/stage3/kryonux-firewall tools/stage3/kryonux-audit; do bash -n "$f"; done
 
       - name: место на диске
         run: |

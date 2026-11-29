@@ -173,6 +173,17 @@ doas kpkg clean
 df -h</code></pre>
 <p>System updates ship as new live iso versions: reinstall or update packages with kpkg. Backup:</p>
 <pre><code>doas tar cpf /mnt/usb/kryonux-backup.tar.xz --xattrs-include='*.*' --numeric-owner --one-file-system -I xz /</code></pre>
+<h3 id="s7-1">7.1 Emergency recovery from the live ISO</h3>
+<p>If the system does not boot or an update was interrupted, boot the live iso and pick the Limine entry "Kryonux Rescue / Recovery Mode". The <code>kryonux-rescue</code> menu opens (in a normal live session start it by hand: <code>doas kryonux-rescue</code>).</p>
+<pre><code>doas kryonux-rescue</code></pre>
+<p>The script finds the Kryonux partition, mounts it under <code>/mnt/kryonux</code> (the <code>@</code>, <code>@home</code> and <code>@snapshots</code> subvolumes when they exist) together with the EFI partition, and offers:</p>
+<ul>
+<li><code>1</code> roll back to a snapshot with <code>kpkg rollback</code>, the best choice when the failure began after an update;</li>
+<li><code>2</code> repair with <code>kpkg doctor --fix</code>, which finishes an interrupted transaction and checks the database, the kernel, the Limine config and the snapshots;</li>
+<li><code>3</code> repair the bootloader: restores an empty <code>limine.conf</code> from <code>.bak</code> or writes a new one, and writes Limine again;</li>
+<li><code>4</code> a chroot into the system for manual fixes, for example <code>kpkg install --force kryonk</code>.</li>
+</ul>
+<p>Quit (<code>q</code>) unmounts everything; then remove the stick and run <code>reboot</code>. For an encrypted disk the script asks for the passphrase. You can name the partition yourself: <code>doas kryonux-rescue --root /dev/nvme0n1p2</code>.</p>
 <h2 id="errors">8. Errors and fixes</h2>
 <div class="sc"><table><tr><th>Problem</th><th>What to do</th></tr>
 <tr><td>Installer says mkfs.btrfs is missing</td><td>This iso has no btrfs-progs, choose ext4</td></tr>

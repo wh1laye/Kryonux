@@ -61,5 +61,17 @@ mkdir -p /mnt/new/dev /mnt/new/proc /mnt/new/sys /mnt/new/run /mnt/new/tmp /mnt/
 chmod 1777 /mnt/new/tmp /mnt/new/var/tmp
 mount --move /mnt/iso /mnt/new/media/cdrom 2>/dev/null
 
+case " $CMDLINE " in
+  *" kryonux.rescue "*)
+    mkdir -p /mnt/new/etc/profile.d
+    cat > /mnt/new/etc/profile.d/99-kryonux-rescue.sh <<'EOP'
+if [ -t 0 ] && [ -z "${KRYONUX_RESCUE_DONE:-}" ] && grep -qw kryonux.rescue /proc/cmdline; then
+  KRYONUX_RESCUE_DONE=1; export KRYONUX_RESCUE_DONE
+  if [ "$(id -u)" = 0 ]; then kryonux-rescue; else doas kryonux-rescue; fi
+fi
+EOP
+    ;;
+esac
+
 say "switch_root"
 exec switch_root /mnt/new /sbin/init
