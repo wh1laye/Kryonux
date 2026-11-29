@@ -5,9 +5,8 @@ html{scrollbar-gutter:stable}
 ::-webkit-scrollbar-thumb:hover{background:var(--mute);background-clip:padding-box}
 ::selection{background:color-mix(in srgb,var(--ac) 26%,transparent)}
 
-.top{background:color-mix(in srgb,var(--surf) 88%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 @property --pw{syntax:"<percentage>";inherits:true;initial-value:0%}
-:root:not([data-mrn="1"]) .top::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border-bottom:2px solid var(--ac);pointer-events:none;clip-path:inset(0 calc(100% - var(--pw)) 0 0)}
+:root:not([data-mrn="1"]) .top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--abg,var(--ac));pointer-events:none;clip-path:inset(0 calc(100% - var(--pw)) 0 0)}
 @supports (animation-timeline:scroll()){
   :root:not([data-mrn="1"]) .top::after{animation:uip linear both;animation-timeline:scroll(root block)}
   @keyframes uip{from{--pw:0%}to{--pw:100%}}

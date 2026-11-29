@@ -18,7 +18,6 @@ var R='.btn,.feat,.card,.links a,.flow a,.term,pre,.sps,.sgm button,.zsg button,
 var st=d.createElement('style');
 st.textContent='html[data-crt] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.38));animation:fcrt 5s infinite}'
 +'@keyframes fcrt{0%,100%{opacity:.92}50%{opacity:1}93%{opacity:.78}}'
-+'html[data-mono] body,html[data-mono] button,html[data-mono] input{font-family:var(--mono,monospace)!important}'
 +'html[data-rad="0"] :is('+R+'){border-radius:0!important}'
 +'html[data-rad="2"] :is('+R+'){border-radius:22px!important}'
 +'html[data-rbw]{animation:frbw 14s linear infinite}'
@@ -109,7 +108,7 @@ d.addEventListener('keydown',function(e){
 });
 function apply(){
   if(S.crt)h.setAttribute('data-crt','1');else h.removeAttribute('data-crt');
-  if(S.mono)h.setAttribute('data-mono','1');else h.removeAttribute('data-mono');
+  h.removeAttribute('data-mono');
   if(S.rb)h.setAttribute('data-rbw','1');else h.removeAttribute('data-rbw');
   h.removeAttribute('data-rad');
   if(S.bar&&d.body){
@@ -117,7 +116,7 @@ function apply(){
     prog();
   }else if(bar){bar.remove();bar=null}
 }
-var ROWS=[['trail','след за курсором'],['pop','конфетти по клику'],['crt','crt-экран'],['mono','моно-шрифт везде'],['bar','полоса прокрутки сверху'],['snd','звук кликов'],['rb','радужный режим']];
+var ROWS=[['trail','след за курсором'],['pop','конфетти по клику'],['crt','crt-экран'],['bar','полоса прокрутки сверху'],['snd','звук кликов'],['rb','радужный режим']];
 var RAD=[[0,'острые'],[1,'обычные'],[2,'круглые']];
 function mark(){
   [].forEach.call(d.querySelectorAll('[data-fn]'),function(b){b.checked=!!S[b.getAttribute('data-fn')]});

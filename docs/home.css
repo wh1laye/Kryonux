@@ -22,7 +22,7 @@
 .hm .cb svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
 .hm .tm{border:1px solid var(--line);border-radius:var(--r);background:var(--code);overflow:hidden}
-.hm .tt{display:flex;align-items:center;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line);background:var(--side)}
+.hm .tt{display:flex;align-items:center;gap:6px;padding:11px 16px;border:0;background:var(--side)}
 .hm .tt i{flex:none;width:12px;height:12px;border-radius:50%;background:#ff5f57}
 .hm .tt i:nth-child(2){background:#febc2e}
 .hm .tt i:nth-child(3){background:#28c840}
@@ -129,3 +129,5 @@
   .hm .fin{padding:40px 18px}
   .hm .cmd{max-width:none}
 }
+
+.hm .tm,.hm .tt,.hm .tb{box-shadow:none!important}.hm .tt{border:0!important}.hm .tb{border:0!important}

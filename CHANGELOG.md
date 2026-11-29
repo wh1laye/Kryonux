@@ -8,6 +8,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 🌐 Website
 #### Changed
+- Settings: the "Стекло" tab and all `backdrop-filter` blur effects were removed, remaining options are grouped into Вид / Цвета / Чтение / Эффекты / Оформление, the font choice was removed and Comfortaa Bold is the only site font; the logo divider, the handbook search input frame, the extra terminal lines on the home page and the doubled header progress line were fixed; turning the accent gradient off now fully resets it to the theme accent
 - The interface was rebuilt on a flat, calm layer: `home.css` and `ui.css` were rewritten, and the stacked gradients, diagonal grid background, shine sweeps, diamond decorations, gradient headings and hard-coded light chips were removed from `style.css` and `theme.css`
 - The home page lost the chips row, the duplicated "Проверка защиты" card and the "Дальше" link grid; the stats are one strip and the feature grid is three columns
 - The scroll progress line is now a rounded bottom edge that follows the corners of the floating header, with a JS fallback for browsers without scroll timelines
