@@ -89,6 +89,8 @@ esac
 
 if [ "${RESUME:-0}" = 1 ] && [ -d "$ROOT/var/tmp/s3stamp" ]; then
   say "RESUME=1: continuing in $ROOT"
+  rm -rf "$ROOT"/var/tmp/kpkg-build/* "$ROOT"/var/tmp/kpkg-build/.[!.]* 2>/dev/null
+  rm -f "$ROOT/var/db/kpkg/.transaction" "$ROOT/run/kpkg.lock"
   [ -d "$ROOT/var/lib/dpkg" ] && SEEDED=1
 elif [ -z "$BASEFILE" ]; then
   seed_root
@@ -115,6 +117,7 @@ enter() {
   unshare -m sh -c '
 R=$1; shift
 mount --make-rprivate / || exit 1
+if grep -qE " $R/(usr|lib|lib64|bin|sbin)( |/)" /proc/self/mountinfo; then echo "error: host mounts inside $R/usr, the chroot must not see host headers" >&2; exit 1; fi
 mount --rbind /dev "$R/dev" && mount -t proc proc "$R/proc" && mount --rbind /sys "$R/sys" && mount -t tmpfs tmpfs "$R/run" || exit 1
 rm -f "$R/etc/resolv.conf"; cat /etc/resolv.conf > "$R/etc/resolv.conf" 2>/dev/null || echo "nameserver 1.1.1.1" > "$R/etc/resolv.conf"
 for ca in /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt /etc/ssl/ca-bundle.pem; do

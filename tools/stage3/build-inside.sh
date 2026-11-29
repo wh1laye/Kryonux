@@ -12,8 +12,12 @@ PKG=/var/tmp/kpkg-src
 L=/var/tmp/s3log
 REPORT=/var/tmp/kryonux-report.txt
 
+unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH OBJC_INCLUDE_PATH CPPFLAGS LIBRARY_PATH PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
+
 mkdir -p "$ST" "$L"
 rm -f "$REPORT"
+rm -rf /var/tmp/kpkg-build/* /var/tmp/kpkg-build/.[!.]* 2>/dev/null
+rm -f /var/db/kpkg/.transaction /run/kpkg.lock
 
 step() {
   local name=$1; shift
@@ -65,14 +69,26 @@ fetch_recipes() {
   fi
 }
 
+isolate_headers() {
+  local mh=/usr/include/x86_64-linux-gnu
+  [ -d "$mh" ] || return 0
+  [ -d /var/db/kpkg/installed/system/glibc ] || return 0
+  [ -d /var/db/kpkg/installed/system/linux-headers ] || return 0
+  [ -f /usr/include/bits/types.h ] || return 0
+  rm -rf "$mh"
+  say "removed the seed multiarch headers $mh"
+}
+
 install_set() {
   local ok=0 fail=0 line log broken last=
+  isolate_headers
   while read -r line; do
     case $line in ''|\#*) continue ;; esac
     say "install: $line"
     log=$L/$(printf '%s' "$line" | tr / -).log
     if kpkg install -y --force "$line" > "$log" 2>&1; then
       ok=$((ok+1))
+      isolate_headers
     else
       fail=$((fail+1))
       echo "$line" >> "$REPORT"
@@ -95,6 +111,7 @@ install_extra() {
   while read -r line; do
     case $line in ''|\#*) continue ;; esac
     log=$L/extra-$(printf '%s' "$line" | tr / -).log
+    isolate_headers
     if kpkg install -y --force "$line" > "$log" 2>&1; then
       say "extra: $line installed"
     else
