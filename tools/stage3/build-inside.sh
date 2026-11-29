@@ -79,9 +79,25 @@ isolate_headers() {
   say "removed the seed multiarch headers $mh"
 }
 
+bootstrap_base() {
+  local p log
+  for p in system/linux-headers system/glibc; do
+    [ -d "/var/db/kpkg/installed/$p" ] && continue
+    say "bootstrap: $p"
+    log=$L/bootstrap-$(printf '%s' "$p" | tr / -).log
+    if ! kpkg install -y --force "$p" > "$log" 2>&1; then
+      tail -20 "$log" >&2 || true
+      echo "$p" >> "$REPORT"
+      return 1
+    fi
+  done
+  isolate_headers
+}
+
 install_set() {
   local ok=0 fail=0 line log broken last=
   isolate_headers
+  bootstrap_base || return 1
   while read -r line; do
     case $line in ''|\#*) continue ;; esac
     say "install: $line"
