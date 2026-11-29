@@ -6,6 +6,7 @@ char recipes_url[512] = RECIPES_URL;
 int jobs; int keep_workdir; int allow_host; int sn_keep = 5;
 char cfg_cflags[512]; char cfg_cxxflags[512]; char cfg_ldflags[512];
 char cfg_build_user[64] = "kpkg-build"; int cfg_allow_root_build;
+int cfg_network_sandbox = 1; int cfg_install_root_fallback = 1;
 int cfg_nice; int cfg_ask = 1; int cfg_min_battery = 10; int cfg_config_loaded;
 void *xcalloc(size_t n, size_t m)
 {
@@ -237,6 +238,8 @@ void loadconf(void)
 			else if (!strcmp(k, "allow_host")) allow_host = !strcmp(v, "yes") || !strcmp(v, "1");
 			else if (!strcmp(k, "build_user")) snprintf(cfg_build_user, sizeof cfg_build_user, "%s", v);
 			else if (!strcmp(k, "allow_root_build")) { if (!strcmp(v, "yes") || !strcmp(v, "1")) cfg_allow_root_build = 1; }
+			else if (!strcmp(k, "network_sandbox")) { if (!strcmp(v, "no") || !strcmp(v, "0")) cfg_network_sandbox = 0; }
+			else if (!strcmp(k, "install_root_fallback")) { if (!strcmp(v, "no") || !strcmp(v, "0")) cfg_install_root_fallback = 0; }
 		}
 		fclose(f);
 	}

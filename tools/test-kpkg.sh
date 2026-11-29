@@ -247,6 +247,43 @@ REC
   if [ "$(cat /usr/local/share/kpkg-who-test 2>/dev/null)" = "$WANTUSER" ]; then printf 'PASS  build-phase-runs-as-%s\n' "$WANTUSER"; pass=$((pass+1)); else printf 'FAIL  build-phase-runs-as-%s\n' "$WANTUSER"; fail=$((fail+1)); fi
   KPKG_FORCE=1 run remove -y who >/dev/null
   rm -f /usr/local/share/kpkg-who-test
+  mkpk() {
+    mkdir -p "$T/$1/$1-1.0"
+    echo data > "$T/$1/$1-1.0/README"
+    tar -czf "$T/src/$1-1.0.tar.gz" -C "$T/$1" "$1-1.0"
+    MKSUM=$(sha256sum "$T/src/$1-1.0.tar.gz" | awk '{print $1}')
+  }
+  mkpk netbox
+  cat > "$T/rec/netbox-1.0.kpkg" <<REC
+PACKAGE=netbox
+VERSION=1.0
+DESCRIPTION="Network sandbox test package"
+LICENSE="MIT"
+SRC_URI="$T/src/netbox-1.0.tar.gz"
+SHA256="$MKSUM"
+configure() {
+  true
+}
+build() {
+  grep -c ':' /proc/net/dev > nets
+}
+install() {
+  mkdir -p "\$DESTDIR/usr/local/share"
+  cp nets "\$DESTDIR/usr/local/share/kpkg-net-test"
+  echo data > "\$DESTDIR/usr/local/share/kpkg-own-test"
+}
+REC
+  check sandbox-build-runs 0 "$(KPKG_FORCE=1 run install -y "$T/rec/netbox-1.0.kpkg")" "installed local/netbox-1.0"
+  NETS=$(cat /usr/local/share/kpkg-net-test 2>/dev/null)
+  if [ "$NETS" = 1 ] || grep -qF "network sandbox unavailable" "$T/out"; then printf 'PASS  network-sandbox-or-clear-fallback\n'; pass=$((pass+1)); else printf 'FAIL  network-sandbox-or-clear-fallback (interfaces: %s)\n' "$NETS"; fail=$((fail+1)); fi
+  if [ "$(stat -c %U /usr/local/share/kpkg-own-test 2>/dev/null)" = root ]; then printf 'PASS  staged-image-owned-by-root\n'; pass=$((pass+1)); else printf 'FAIL  staged-image-owned-by-root\n'; fail=$((fail+1)); fi
+  KPKG_FORCE=1 run remove -y netbox >/dev/null
+  rm -f /usr/local/share/kpkg-net-test /usr/local/share/kpkg-own-test
+  check sandbox-off-flag 0 "$(KPKG_FORCE=1 run --no-network-sandbox install -y "$T/rec/netbox-1.0.kpkg")" "installed local/netbox-1.0"
+  HOSTNETS=$(grep -c ':' /proc/net/dev)
+  if [ "$(cat /usr/local/share/kpkg-net-test 2>/dev/null)" = "$HOSTNETS" ]; then printf 'PASS  sandbox-off-keeps-host-network\n'; pass=$((pass+1)); else printf 'FAIL  sandbox-off-keeps-host-network\n'; fail=$((fail+1)); fi
+  KPKG_FORCE=1 run remove -y netbox >/dev/null
+  rm -f /usr/local/share/kpkg-net-test /usr/local/share/kpkg-own-test
   : > "$T/config.kpkg"
   mkdir -p "$T/cfg/cfg-1.0"
   echo data > "$T/cfg/cfg-1.0/README"

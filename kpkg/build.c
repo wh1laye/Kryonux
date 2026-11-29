@@ -1,6 +1,10 @@
 #include "kpkg.h"
 #include <pwd.h>
 #include <grp.h>
+#include <sched.h>
+#include <sys/socket.h>
+#include <sys/ioctl.h>
+#include <net/if.h>
 struct build_ctx {
 	struct recipe r;
 	char base[BUF]; char srcdir[BUF]; char image[BUF]; char log[BUF];
@@ -287,6 +291,41 @@ static int hand_over(const struct build_ctx *c)
 	fflush(stdout);
 	return 1;
 }
+static int install_unpriv;
+static void loopback_up(void)
+{
+	struct ifreq ifr;
+	int s = socket(AF_INET, SOCK_DGRAM, 0);
+	if (s < 0) return;
+	memset(&ifr, 0, sizeof ifr);
+	snprintf(ifr.ifr_name, sizeof ifr.ifr_name, "lo");
+	if (ioctl(s, SIOCGIFFLAGS, &ifr) == 0) {
+		ifr.ifr_flags = (short)(ifr.ifr_flags | IFF_UP);
+		ioctl(s, SIOCSIFFLAGS, &ifr);
+	}
+	close(s);
+}
+static void isolate_namespaces(void)
+{
+	pid_t q;
+	int s;
+	if (geteuid() != 0) {
+		fputs("kpkg: warning: network sandbox unavailable (not running as root), the build keeps network access\n", stderr);
+		return;
+	}
+	if (unshare(CLONE_NEWNET | CLONE_NEWIPC) != 0 && unshare(CLONE_NEWNET) != 0) {
+		fprintf(stderr, "kpkg: warning: network sandbox unavailable (%s), the build keeps network access\n", strerror(errno));
+		return;
+	}
+	loopback_up();
+	if (unshare(CLONE_NEWPID) != 0) return;
+	q = fork();
+	if (q < 0) _exit(126);
+	if (q > 0) {
+		if (waitpid(q, &s, 0) < 0) _exit(126);
+		_exit(WIFEXITED(s) ? WEXITSTATUS(s) : 128 + WTERMSIG(s));
+	}
+}
 static int run_phase(struct build_ctx *c, const char *name, const char *body, const char *dest)
 {
 	int fd[2], st, code;
@@ -334,12 +373,15 @@ static int run_phase(struct build_ctx *c, const char *name, const char *body, co
 		setenv("PREFIX", "/usr", 1);
 		setenv("HOME", c->base, 1);
 		setenv("LC_ALL", "C", 1);
-		if (bu_on && (!strcmp(name, "src_prepare") || !strcmp(name, "src_configure") || !strcmp(name, "src_compile"))) {
+		const int pre = !strcmp(name, "src_prepare") || !strcmp(name, "src_configure") || !strcmp(name, "src_compile");
+		if (pre && cfg_network_sandbox) isolate_namespaces();
+		if (bu_on && (pre || (install_unpriv && !strcmp(name, "src_install")))) {
 			setenv("USER", bu_name, 1);
 			setenv("LOGNAME", bu_name, 1);
 			if (setgroups(0, NULL) != 0 || setgid(bu_gid) != 0 || setuid(bu_uid) != 0 || setuid(0) == 0) _exit(126);
 		}
 		if (chdir(c->srcdir) < 0) _exit(126);
+		if (install_unpriv && !strcmp(name, "src_install") && have("fakeroot")) execlp("fakeroot", "fakeroot", "--", "bash", "-e", "-c", body, (char *)NULL);
 		execlp("bash", "bash", "-e", "-c", body, (char *)NULL);
 		_exit(127);
 	}
@@ -392,6 +434,32 @@ static int run_named_phase(struct build_ctx *c, const char *name)
 		else return 0;
 	}
 	return run_phase(c, name, body, c->image);
+}
+static int install_image(struct build_ctx *c)
+{
+	char *a[5];
+	install_unpriv = 0;
+	if (bu_on) {
+		install_unpriv = 1;
+		if (chown(c->image, bu_uid, bu_gid) != 0) {
+			fputs("kpkg: cannot hand the staged image to the build user\n", stderr);
+			return 0;
+		}
+		if (run_named_phase(c, "src_install") == 0) {
+			a[0] = "chown"; a[1] = "-hR"; a[2] = "0:0"; a[3] = c->image; a[4] = NULL;
+			if (run(a) != 0) {
+				fputs("kpkg: cannot give the staged image to root\n", stderr);
+				return 0;
+			}
+			return 1;
+		}
+		if (!cfg_install_root_fallback) return 0;
+		fputs("kpkg: warning: src_install failed as the build user, retrying as root (install_root_fallback=yes)\n", stderr);
+		install_unpriv = 0;
+		rm_tree(c->image);
+		if (!mkdirs(c->image)) return 0;
+	}
+	return run_named_phase(c, "src_install") == 0;
 }
 static int scan_tree(const char *root, const char *rel, char ***files, int *nf, char ***dirs, int *nd)
 {
@@ -540,7 +608,7 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 	}
 	if (run_named_phase(&c, "src_compile") != 0) goto fail;
 	if (run_named_phase(&c, "pkg_preinst") != 0) goto fail;
-	if (run_named_phase(&c, "src_install") != 0) goto fail;
+	if (!install_image(&c)) goto fail;
 	if (!scan_tree(c.image, "", &files, &nf, &dirs, &nd)) {
 		fprintf(stderr, "kpkg: cannot scan the staged image %s\n", c.image);
 		goto fail;
