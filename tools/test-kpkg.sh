@@ -21,7 +21,7 @@ make -C "$SRC" clean >/dev/null
 cp "$SRC"/*.c "$SRC"/*.h "$T/"
 gcc -O2 -std=gnu17 -Wall -Wextra -Wsign-conversion -Wformat=2 -Wno-format-truncation \
   -fstack-protector-strong -fPIE -D_FORTIFY_SOURCE=3 ${KPKG_TEST_CFLAGS:-} \
-  -DCONF="\"$T/kpkg.conf\"" -DUSERCONF="\"$T/config.kpkg\"" -DDBDIR="\"$T/db\"" -DLOCKFILE="\"$T/lock\"" -DHOLDFILE="\"$T/hold\"" \
+  -DCONF="\"$T/kpkg.conf\"" -DUSERCONF="\"$T/config.kpkg\"" -DDBDIR="\"$T/db\"" -DJOURNALDIR="\"$T/jr\"" -DLOCKFILE="\"$T/lock\"" -DHOLDFILE="\"$T/hold\"" \
   -pie -Wl,-z,relro,-z,now -o "$T/kpkg" \
   "$T"/kpkg.c "$T"/util.c "$T"/lock.c "$T"/recipe.c "$T"/db.c "$T"/build.c "$T"/cmds.c "$T"/snap.c "$T"/update.c "$T"/check.c
 
@@ -304,6 +304,31 @@ REC
   if grep -q 'maintainer-script pkg_postinst local/netbox-1.0 as uid=0 end exit=0' /var/log/kpkg/audit.log 2>/dev/null; then printf 'PASS  maintainer-script-audit-logged\n'; pass=$((pass+1)); else printf 'FAIL  maintainer-script-audit-logged\n'; fail=$((fail+1)); fi
   KPKG_FORCE=1 run remove -y netbox >/dev/null
   rm -f /usr/local/share/kpkg-net-test /usr/local/share/kpkg-own-test
+  mkdir -p /usr/local/share
+  echo mine > /usr/local/share/kpkg-own-test
+  code=$(KPKG_FORCE=1 run install -y "$T/rec/netbox-1.0.kpkg")
+  if [ "$code" != 0 ] && grep -qF -- "--overwrite" "$T/out" && [ "$(cat /usr/local/share/kpkg-own-test)" = mine ]; then printf 'PASS  conflict-blocks-without-overwrite\n'; pass=$((pass+1)); else printf 'FAIL  conflict-blocks-without-overwrite (exit %s)\n' "$code"; fail=$((fail+1)); sed -n '1,8p' "$T/out"; fi
+  check conflict-allowed-with-overwrite 0 "$(KPKG_FORCE=1 run install -y --overwrite "$T/rec/netbox-1.0.kpkg")" "installed local/netbox-1.0"
+  head -n -3 "$T/rec/netbox-1.0.kpkg" | sed 's/^VERSION=1.0/VERSION=2.0/; s/echo data >/echo v2 >/' > "$T/rec/netbox-2.0.kpkg"
+  printf 'post_install() {\n  false\n}\n' >> "$T/rec/netbox-2.0.kpkg"
+  code=$(KPKG_FORCE=1 run install -y --overwrite "$T/rec/netbox-2.0.kpkg")
+  if [ "$code" != 0 ] && [ "$(cat /usr/local/share/kpkg-own-test)" = data ] && [ -d "$T/db/installed/local/netbox/1.0" ] && [ ! -d "$T/db/installed/local/netbox/2.0" ] && [ ! -e "$T/jr/txn.journal" ]; then printf 'PASS  failed-postinst-restores-old-version\n'; pass=$((pass+1)); else printf 'FAIL  failed-postinst-restores-old-version (exit %s)\n' "$code"; fail=$((fail+1)); sed -n '1,12p' "$T/out"; fi
+  rm -f "$T/db/installed/local/netbox/1.0/files"
+  code=$(KPKG_FORCE=1 run remove -y netbox)
+  if [ "$code" != 0 ] && [ -d "$T/db/installed/local/netbox/1.0" ]; then printf 'PASS  remove-keeps-record-on-error\n'; pass=$((pass+1)); else printf 'FAIL  remove-keeps-record-on-error (exit %s)\n' "$code"; fail=$((fail+1)); fi
+  check remove-force-drops-record 0 "$(KPKG_FORCE=1 run remove -y --force netbox)" "removed local/netbox-1.0"
+  rm -f /usr/local/share/kpkg-net-test /usr/local/share/kpkg-own-test
+  BK="$T/jr/backup/local-recpkg-1.0"
+  mkdir -p "$BK"
+  echo old > /usr/local/share/kpkg-rec-test
+  tar -C / -cpf "$BK/files.tar" usr/local/share/kpkg-rec-test
+  printf 'usr/local/share/kpkg-rec-new\n' > "$BK/created.list"
+  echo new > /usr/local/share/kpkg-rec-test
+  echo new > /usr/local/share/kpkg-rec-new
+  printf 'state=applying\ncat=local\nname=recpkg\nnewver=1.0\noldver=\ndir=%s\n' "$BK" > "$T/jr/txn.journal"
+  check journal-recovery-runs 0 "$(KPKG_FORCE=1 run clean -p)" "rolled back"
+  if [ "$(cat /usr/local/share/kpkg-rec-test)" = old ] && [ ! -e /usr/local/share/kpkg-rec-new ] && [ ! -e "$T/jr/txn.journal" ] && [ ! -d "$BK" ]; then printf 'PASS  journal-recovery-restores-files\n'; pass=$((pass+1)); else printf 'FAIL  journal-recovery-restores-files\n'; fail=$((fail+1)); fi
+  rm -f /usr/local/share/kpkg-rec-test /usr/local/share/kpkg-rec-new
   : > "$T/config.kpkg"
   mkdir -p "$T/cfg/cfg-1.0"
   echo data > "$T/cfg/cfg-1.0/README"

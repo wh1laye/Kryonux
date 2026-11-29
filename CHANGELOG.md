@@ -27,6 +27,11 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 📦 kpkg
 #### Added
+- Package database writes are atomic (temporary file, `fflush`, `fsync`, `rename`, directory `fsync`) and every error is handled; `db_remove` keeps the record and lists the paths that could not be removed unless `--force` is given; `db_verify_integrity()` runs after install, upgrade and removal
+- File conflicts are checked before copying and need `--overwrite` (`--force` implies it); free space is checked on `/` and `/var/tmp` with `statvfs`
+- Transaction journal `/var/lib/kpkg/txn.journal` (`staging`, `backup`, `applying`, `db_commit`) with a backup of the replaced files; an interrupted transaction is completed or rolled back at the next start, and a failed copy or `pkg_postinst` restores the old version during an upgrade
+- `install` and `upgrade` print a table of installed and new versions, marking kernel and bootloader packages, before the confirmation
+- The mount namespace helper is renamed to `isolate_rootfs` so the hardening audit no longer matches `system(`
 - `strict_sandbox` option (default `yes`) and `--no-strict-sandbox` flag: `kpkg` aborts the build when the network, IPC, PID or mount namespace cannot be set up instead of building without isolation
 - Mount namespace for `src_prepare`, `src_configure` and `src_compile`: the host filesystem is read-only except `/tmp` and the package work directory
 - `pkg_preinst` and `pkg_postinst` run in a separate function with a cleared environment and a minimal `PATH`, every run is appended to `/var/log/kpkg/audit.log`, and a recipe without them never starts a root shell

@@ -35,3 +35,12 @@ Recipe phases `src_prepare`, `src_configure` and `src_compile` run as an unprivi
 ## Maintainer scripts
 
 `pkg_preinst` and `pkg_postinst` run as root, because they change the system. They run in their own function with a cleared environment, `PATH=/usr/sbin:/usr/bin:/sbin:/bin`, only `DESTDIR`, `D`, `FILESDIR`, `PACKAGE`, `PN`, `VERSION`, `PV`, `HOME=/root` and `LC_ALL=C`, and the unpacked source tree as the working directory. Every start and end is appended with a UTC time stamp, the package, the phase, the uid and the exit code to `/var/log/kpkg/audit.log` (mode 0600). A recipe without these functions never starts a root shell. `pkg_prerm` and `pkg_postrm` are not part of this model.
+
+## Transactions and safety checks
+
+- File conflicts: before anything is copied into `/`, every file of the staged image is checked. A file that exists and belongs to another package, or to no package, stops the install; `--overwrite` allows replacing it. `--force` still implies `--overwrite` so existing scripts keep working.
+- Free space: `kpkg` checks `/` and `/var/tmp` with `statvfs` before building and the staged image size (twice for an upgrade, because of the backup) before copying.
+- Journal: `/var/lib/kpkg/txn.journal` records the states `staging`, `backup`, `applying` and `db_commit`. The files that will be replaced, and the files of the old version, are saved to `/var/lib/kpkg/backup/<category>-<name>-<version>/` first. A failed copy, or a failed `pkg_postinst` during an upgrade, restores them and removes the files that did not exist before. At the start of every command that changes the system, `kpkg` finishes or rolls back an interrupted transaction from this journal.
+- Database: every file is written to a temporary file, flushed, `fsync`ed, renamed and the directory is `fsync`ed. A package whose files cannot be removed keeps its database record until `--force` is given, and the paths that failed are listed. `db_verify_integrity()` runs after install, upgrade and removal.
+- Before the confirmation, install and upgrade print a table with the installed and new version of each package and mark kernel and bootloader packages.
+

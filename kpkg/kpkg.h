@@ -33,6 +33,11 @@
 #ifndef PUBKEY
 #define PUBKEY "/etc/kpkg/kryonux.pub"
 #endif
+#ifndef JOURNALDIR
+#define JOURNALDIR "/var/lib/kpkg"
+#endif
+#define JOURNAL JOURNALDIR "/txn.journal"
+#define BACKUPDIR JOURNALDIR "/backup"
 #define INSTALLED DBDIR "/installed"
 #define WORLD DBDIR "/world"
 #define UPD_REPO "wh1laye/Kryonux"
@@ -50,6 +55,7 @@ struct recipe {
 	char src_uri[2048]; char sha256[1024]; char depend[1024]; char rdepend[1024]; char build_flags[512]; char unknown[64];
 	char dir[BUF]; struct phase phases[8]; int nphases;
 };
+struct jr { char state[16]; char cat[128]; char name[128]; char newver[64]; char oldver[64]; char dir[BUF]; };
 struct db_pkg { char category[128]; char name[128]; char version[64]; int explicit; };
 extern const char *cp_version;
 extern char repo[256]; extern char distdir[256]; extern char workdir[256]; extern char recipes_url[512];
@@ -82,7 +88,14 @@ int db_installed_version(const char *cat, const char *name, char *ver, size_t n)
 int db_find_installed(const char *name, char *cat, size_t cn, char *ver, size_t vn);
 int db_all(struct db_pkg **out);
 int db_record(const struct recipe *r, char **files, int nf, char **dirs, int nd, int explicit);
-int db_remove(const char *cat, const char *name, const char *ver, char **keep, int nkeep);
+int db_remove(const char *cat, const char *name, const char *ver, char **keep, int nkeep, int force);
+int db_verify_integrity(void);
+FILE *atomic_open(const char *path, char *tmp, size_t n);
+int atomic_commit(FILE *f, const char *tmp, const char *path);
+int fsync_dir(const char *path);
+int jr_write(const struct jr *j); int jr_read(struct jr *j); void jr_clear(void);
+int txn_recover(void); int check_free_space(unsigned long long root_need, unsigned long long tmp_need);
+extern int opt_overwrite;
 int db_reverse_deps(const char *name, char ***out);
 char **db_read_list(const char *path, int *n);
 int db_explicit(const char *cat, const char *name, const char *ver);

@@ -8,7 +8,7 @@ void usage(void)
 	     "  sync [--file tree.tar.gz]      download and verify the recipe tree (minisign is required)\n"
 	     "  update [--force]               update kpkg itself from signed GitHub releases\n"
 	     "  fix                            recreate directories, fetch recipes, run doctor\n"
-	     "  install [-p] [-y] [-o] [--jobs N] [--force] package|file.kpkg...\n"
+	     "  install [-p] [-y] [-o] [--jobs N] [--force] [--overwrite] package|file.kpkg...\n"
 	     "  lint    file.kpkg...\n"
 	     "  check   [tree]                 lint every recipe in the tree and check its layout and dependencies\n"
 	     "  hold    [package...]            keep packages at the installed version\n"
@@ -30,7 +30,7 @@ void usage(void)
 	     "  version, help\n\n"
 	     "package forms: name, category/name, name@version\n"
 	     "-p dry run, -y do not ask, -o keep the package out of the world set,\n"
-	     "--jobs N parallel build jobs, --force overwrite conflicts and ignore reverse dependencies.\n"
+	     "--jobs N parallel build jobs, --force ignore reverse dependencies and failed file removals, --overwrite replace files owned by other packages or untracked (--force implies it).\n"
 	     "--allow-root-build build as root when the build user does not exist (stage 3 chroot bootstrap only).\n"
 	     "--no-network-sandbox keep network access during prepare, configure and compile (for debugging).\n"
 	     "--no-strict-sandbox build with a warning instead of failing when the namespace sandbox cannot be set up.\n"
@@ -43,14 +43,16 @@ static int mutating(const char *c)
 {
 	return !strcmp(c, "install") || !strcmp(c, "remove") || !strcmp(c, "upgrade") || !strcmp(c, "clean") || !strcmp(c, "fix") || !strcmp(c, "sync");
 }
-static void warn_interrupted(const char *c)
+static int warn_interrupted(const char *c)
 {
 	char what[256];
+	if (mutating(c) && txn_recover() < 0) return 0;
 	if (mutating(c) && txn_interrupted(what, sizeof what)) {
 		fprintf(stderr, "kpkg: warning: the last change of %s did not finish, probably a power loss or a crash\n", what);
 		fputs("kpkg: reinstall it with: kpkg install --force <package>\n", stderr);
 		txn_end();
 	}
+	return 1;
 }
 static int args_pretend(int argc, char **argv)
 {
@@ -91,7 +93,7 @@ int main(int argc, char **argv)
 	loadconf();
 	if (!acquire_lock()) return 1;
 	lock_signals();
-	warn_interrupted(c);
+	if (!warn_interrupted(c)) return 1;
 	if (!strcmp(c, "version") || !strcmp(c, "--version")) {
 		puts("kpkg " VERSION);
 		r = 0;

@@ -6,7 +6,7 @@ char recipes_url[512] = RECIPES_URL;
 int jobs; int keep_workdir; int allow_host; int sn_keep = 5;
 char cfg_cflags[512]; char cfg_cxxflags[512]; char cfg_ldflags[512];
 char cfg_build_user[64] = "kpkg-build"; int cfg_allow_root_build;
-int cfg_network_sandbox = 1; int cfg_strict_sandbox = 1; int cfg_install_root_fallback = 1;
+int cfg_network_sandbox = 1; int cfg_strict_sandbox = 1; int opt_overwrite; int cfg_install_root_fallback = 1;
 int cfg_nice; int cfg_ask = 1; int cfg_min_battery = 10; int cfg_config_loaded;
 void *xcalloc(size_t n, size_t m)
 {

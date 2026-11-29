@@ -119,45 +119,75 @@ char **db_read_list(const char *path, int *n)
 	fclose(f);
 	return v;
 }
-static void write_list(const char *path, char **v, int n)
+int fsync_dir(const char *path)
 {
-	char tmp[BUF + 64];
+	int fd = open(path, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+	int r;
+	if (fd < 0) return -1;
+	r = fsync(fd);
+	close(fd);
+	return r;
+}
+FILE *atomic_open(const char *path, char *tmp, size_t n)
+{
 	FILE *f;
-	int i;
-	if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) {
+	if (snprintf(tmp, n, "%s.tmp", path) >= (int)n) {
 		fprintf(stderr, "kpkg: path too long: %s\n", path);
-		return;
+		return NULL;
 	}
 	f = fopen(tmp, "w");
-	if (!f) {
-		fprintf(stderr, "kpkg: cannot write %s: %s\n", tmp, strerror(errno));
-		return;
-	}
-	for (i = 0; i < n; i++) fprintf(f, "%s\n", v[i]);
-	if (fclose(f) != 0 || rename(tmp, path) != 0) {
-		fprintf(stderr, "kpkg: cannot commit %s: %s\n", path, strerror(errno));
+	if (!f) fprintf(stderr, "kpkg: cannot write %s: %s\n", tmp, strerror(errno));
+	return f;
+}
+int atomic_commit(FILE *f, const char *tmp, const char *path)
+{
+	char dir[BUF + 64], *slash;
+	int err = 0;
+	if (fflush(f) != 0 || ferror(f)) err = errno ? errno : EIO;
+	else if (fsync(fileno(f)) != 0) err = errno;
+	if (fclose(f) != 0 && !err) err = errno;
+	if (!err && rename(tmp, path) != 0) err = errno;
+	if (err) {
+		fprintf(stderr, "kpkg: cannot commit %s: %s\n", path, strerror(err));
 		unlink(tmp);
+		return 0;
 	}
+	snprintf(dir, sizeof dir, "%s", path);
+	slash = strrchr(dir, '/');
+	if (slash) *slash = 0;
+	if (slash && fsync_dir(dir[0] ? dir : "/") != 0) {
+		fprintf(stderr, "kpkg: cannot sync directory %s: %s\n", dir, strerror(errno));
+		return 0;
+	}
+	return 1;
+}
+static int write_list(const char *path, char **v, int n)
+{
+	char tmp[BUF + 64];
+	FILE *f = atomic_open(path, tmp, sizeof tmp);
+	int i;
+	if (!f) return 0;
+	for (i = 0; i < n; i++) fprintf(f, "%s\n", v[i]);
+	return atomic_commit(f, tmp, path);
 }
 int db_record(const struct recipe *r, char **files, int nf, char **dirs, int nd, int explicit)
 {
-	char dir[BUF], path[BUF + 32], meta[BUF + 40];
+	char dir[BUF], path[BUF + 32], meta[BUF + 64];
 	FILE *f;
+	int existed;
 	snprintf(dir, sizeof dir, "%s/%s/%s/%s", INSTALLED, r->category, r->name, r->version);
+	existed = is_dir(dir);
 	if (!mkdirs(dir)) {
 		fprintf(stderr, "kpkg: cannot create database entry %s\n", dir);
 		return 0;
 	}
 	snprintf(path, sizeof path, "%s/files", dir);
-	write_list(path, files, nf);
+	if (!write_list(path, files, nf)) goto fail;
 	snprintf(path, sizeof path, "%s/dirs", dir);
-	write_list(path, dirs, nd);
-	snprintf(meta, sizeof meta, "%s/meta.tmp", dir);
-	f = fopen(meta, "w");
-	if (!f) {
-		fprintf(stderr, "kpkg: cannot write %s: %s\n", meta, strerror(errno));
-		return 0;
-	}
+	if (!write_list(path, dirs, nd)) goto fail;
+	snprintf(path, sizeof path, "%s/meta", dir);
+	f = atomic_open(path, meta, sizeof meta);
+	if (!f) goto fail;
 	fprintf(f, "category=%s\n", r->category);
 	fprintf(f, "name=%s\n", r->name);
 	fprintf(f, "version=%s\n", r->version);
@@ -169,18 +199,11 @@ int db_record(const struct recipe *r, char **files, int nf, char **dirs, int nd,
 	fprintf(f, "rdepend=%s\n", r->rdepend);
 	fprintf(f, "explicit=%d\n", explicit);
 	fprintf(f, "build_time=%ld\n", (long)time(NULL));
-	if (fclose(f) != 0) {
-		fprintf(stderr, "kpkg: cannot finish %s: %s\n", meta, strerror(errno));
-		unlink(meta);
-		return 0;
-	}
-	snprintf(path, sizeof path, "%s/meta", dir);
-	if (rename(meta, path) != 0) {
-		fprintf(stderr, "kpkg: cannot commit %s: %s\n", path, strerror(errno));
-		unlink(meta);
-		return 0;
-	}
+	if (!atomic_commit(f, meta, path)) goto fail;
 	return 1;
+fail:
+	if (!existed) rm_tree(dir);
+	return 0;
 }
 static int depth_cmp(const void *a, const void *b)
 {
@@ -200,13 +223,17 @@ static int rel_path_ok(const char *s)
 	if (!*s || *s == '/' || strstr(s, "..")) return 0;
 	return 1;
 }
-int db_remove(const char *cat, const char *name, const char *ver, char **keep, int nkeep)
+int db_remove(const char *cat, const char *name, const char *ver, char **keep, int nkeep, int force)
 {
-	char dir[BUF], path[BUF + 32], full[BUF + 256];
-	char **files, **dirs;
-	int nf, nd, i, removed = 0;
+	char dir[BUF], path[BUF + 32], full[BUF + 256], parent[BUF];
+	char **files, **dirs, **failed = NULL;
+	int nf, nd, i, removed = 0, nfail = 0;
 	snprintf(dir, sizeof dir, "%s/%s/%s/%s", INSTALLED, cat, name, ver);
 	snprintf(path, sizeof path, "%s/files", dir);
+	if (!exists(path) && !force) {
+		fprintf(stderr, "kpkg: the file list of %s/%s-%s is missing in the database, rerun with --force to drop the record\n", cat, name, ver);
+		return 0;
+	}
 	files = db_read_list(path, &nf);
 	snprintf(path, sizeof path, "%s/dirs", dir);
 	dirs = db_read_list(path, &nd);
@@ -215,20 +242,93 @@ int db_remove(const char *cat, const char *name, const char *ver, char **keep, i
 		if (!rel_path_ok(files[i])) continue;
 		if (snprintf(full, sizeof full, "/%s", files[i]) >= (int)sizeof full) continue;
 		if (unlink(full) == 0) removed++;
+		else if (errno != ENOENT) {
+			list_add(&failed, &nfail, full);
+			fprintf(stderr, "kpkg: cannot remove %s: %s\n", full, strerror(errno));
+		}
 	}
 	if (nd > 0) {
 		qsort(dirs, (size_t)nd, sizeof *dirs, depth_cmp);
 		for (i = 0; i < nd; i++) {
 			if (!rel_path_ok(dirs[i])) continue;
 			if (snprintf(full, sizeof full, "/%s", dirs[i]) >= (int)sizeof full) continue;
-			rmdir(full);
+			if (rmdir(full) != 0 && errno != ENOENT && errno != ENOTEMPTY && errno != EBUSY)
+				fprintf(stderr, "kpkg: warning: cannot remove directory %s: %s\n", full, strerror(errno));
 		}
 	}
 	list_free(files, nf);
 	list_free(dirs, nd);
+	if (nfail) {
+		fprintf(stderr, "kpkg: %d file(s) of %s/%s-%s could not be removed:\n", nfail, cat, name, ver);
+		for (i = 0; i < nfail; i++) fprintf(stderr, "  %s\n", failed[i]);
+		list_free(failed, nfail);
+		if (!force) {
+			fprintf(stderr, "kpkg: the database record of %s/%s-%s is kept, fix the files and rerun, or use --force to drop the record\n", cat, name, ver);
+			return 0;
+		}
+		fputs("kpkg: dropping the record anyway (--force)\n", stderr);
+	}
 	rm_tree(dir);
+	if (exists(dir)) {
+		fprintf(stderr, "kpkg: cannot delete the database entry %s\n", dir);
+		return 0;
+	}
+	snprintf(parent, sizeof parent, "%s/%s/%s", INSTALLED, cat, name);
+	if (rmdir(parent) != 0 && errno != ENOTEMPTY && errno != ENOENT)
+		fprintf(stderr, "kpkg: warning: cannot remove %s: %s\n", parent, strerror(errno));
+	if (fsync_dir(INSTALLED) != 0 && errno != ENOENT) fprintf(stderr, "kpkg: warning: cannot sync %s: %s\n", INSTALLED, strerror(errno));
 	printf("kpkg: removed %s/%s-%s (%d files)\n", cat, name, ver, removed);
 	return 1;
+}
+int db_verify_integrity(void)
+{
+	struct db_pkg *all;
+	int n, i, k, nf, errs = 0, warned = 0;
+	char dir[BUF], path[BUF + 32], val[256], full[BUF + 256], **files, **w;
+	DIR *d;
+	struct dirent *e;
+	struct stat st;
+	n = db_all(&all);
+	for (i = 0; i < n; i++) {
+		snprintf(dir, sizeof dir, "%s/%s/%s/%s", INSTALLED, all[i].category, all[i].name, all[i].version);
+		if (!meta_get(dir, "name", val, sizeof val) || strcmp(val, all[i].name) || !meta_get(dir, "version", val, sizeof val) || strcmp(val, all[i].version)) {
+			fprintf(stderr, "kpkg: database: %s/%s-%s has a missing or mismatched meta file\n", all[i].category, all[i].name, all[i].version);
+			errs++;
+			continue;
+		}
+		snprintf(path, sizeof path, "%s/files", dir);
+		if (!exists(path)) {
+			fprintf(stderr, "kpkg: database: %s/%s-%s has no file list\n", all[i].category, all[i].name, all[i].version);
+			errs++;
+			continue;
+		}
+		d = opendir(dir);
+		while (d && (e = readdir(d))) {
+			if (strlen(e->d_name) > 4 && !strcmp(e->d_name + strlen(e->d_name) - 4, ".tmp")) {
+				fprintf(stderr, "kpkg: warning: stray file %s/%s\n", dir, e->d_name);
+				warned++;
+			}
+		}
+		if (d) closedir(d);
+		files = db_read_list(path, &nf);
+		for (k = 0; k < nf && warned < 20; k++) {
+			if (!rel_path_ok(files[k]) || snprintf(full, sizeof full, "/%s", files[k]) >= (int)sizeof full) continue;
+			if (lstat(full, &st) != 0 && errno == ENOENT && strncmp(files[k], "etc/", 4)) {
+				fprintf(stderr, "kpkg: warning: %s/%s-%s lists %s, which is missing\n", all[i].category, all[i].name, all[i].version, full);
+				warned++;
+			}
+		}
+		list_free(files, nf);
+	}
+	free(all);
+	w = db_read_list(WORLD, &nf);
+	for (k = 0; k < nf; k++) {
+		snprintf(dir, sizeof dir, "%s/%s", INSTALLED, w[k]);
+		if (!is_dir(dir)) fprintf(stderr, "kpkg: warning: world lists %s, which is not installed\n", w[k]);
+	}
+	list_free(w, nf);
+	if (errs) fprintf(stderr, "kpkg: database integrity check found %d problem(s), run kpkg doctor\n", errs);
+	return errs;
 }
 int db_reverse_deps(const char *name, char ***out)
 {
@@ -264,7 +364,7 @@ static char **world_read(int *n)
 }
 static void world_write(char **v, int n)
 {
-	write_list(WORLD, v, n);
+	if (!write_list(WORLD, v, n)) fprintf(stderr, "kpkg: warning: the world file %s was not updated\n", WORLD);
 }
 int world_has(const char *cat, const char *name)
 {

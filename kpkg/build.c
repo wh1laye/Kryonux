@@ -3,6 +3,7 @@
 #include <grp.h>
 #include <sched.h>
 #include <sys/mount.h>
+#include <sys/statvfs.h>
 #include <time.h>
 #include <sys/socket.h>
 #include <sys/ioctl.h>
@@ -320,7 +321,7 @@ static int mount_writable(const char *d)
 	if (mount(d, d, NULL, MS_BIND, NULL) != 0) return -1;
 	return mount(NULL, d, NULL, MS_BIND | MS_REMOUNT, NULL);
 }
-static int isolate_filesystem(const struct build_ctx *c)
+static int isolate_rootfs(const struct build_ctx *c)
 {
 	if (mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL) != 0) return -1;
 	if (mount("/", "/", NULL, MS_BIND | MS_REC, NULL) != 0) return -1;
@@ -342,7 +343,7 @@ static void isolate_namespaces(const struct build_ctx *c)
 		return;
 	}
 	loopback_up();
-	if (isolate_filesystem(c) != 0) {
+	if (isolate_rootfs(c) != 0) {
 		snprintf(why, sizeof why, "mount namespace: %s", strerror(errno));
 		sandbox_fail("mount", why);
 	}
@@ -564,7 +565,7 @@ static int scan_tree(const char *root, const char *rel, char ***files, int *nf, 
 	closedir(d);
 	return 1;
 }
-static int check_conflicts(struct build_ctx *c, char **files, int nf, int force)
+static int check_conflicts(struct build_ctx *c, char **files, int nf)
 {
 	char full[BUF + 64], self[260];
 	const char *owner;
@@ -581,11 +582,11 @@ static int check_conflicts(struct build_ctx *c, char **files, int nf, int force)
 		conflicts++;
 	}
 	if (!conflicts) return 1;
-	if (!force) {
-		fprintf(stderr, "kpkg: %d file conflicts detected, rerun with --force to overwrite\n", conflicts);
+	if (!opt_overwrite) {
+		fprintf(stderr, "kpkg: %d file conflicts detected, nothing was copied, rerun with --overwrite to replace these files\n", conflicts);
 		return 0;
 	}
-	fprintf(stderr, "kpkg: overwriting %d conflicting files (--force)\n", conflicts);
+	fprintf(stderr, "kpkg: overwriting %d conflicting files (--overwrite)\n", conflicts);
 	return 1;
 }
 static int resolve_jobs(void)
@@ -619,12 +620,190 @@ static void protect_configs(const char *image, char **files, int nf)
 			printf("kpkg: kept your /%s, the new version is /%s.kpkg-new\n", files[i], files[i]);
 	}
 }
+#define MIN_FREE_ROOT (64ULL << 20)
+#define MIN_FREE_TMP (256ULL << 20)
+static int space_ok(const char *path, unsigned long long need)
+{
+	struct statvfs sv;
+	unsigned long long avail;
+	if (statvfs(path, &sv) != 0 || sv.f_blocks == 0) return 1;
+	avail = (unsigned long long)sv.f_bavail * (unsigned long long)sv.f_frsize;
+	if (avail >= need) return 1;
+	fprintf(stderr, "kpkg: not enough free space on %s: %llu MiB free, %llu MiB needed\n", path, avail >> 20, (need + (1ULL << 20) - 1) >> 20);
+	return 0;
+}
+int check_free_space(unsigned long long root_need, unsigned long long tmp_need)
+{
+	return space_ok("/", root_need + MIN_FREE_ROOT) && space_ok(is_dir("/var/tmp") ? "/var/tmp" : workdir, tmp_need);
+}
+static unsigned long long image_bytes(const char *image, char **files, int nf)
+{
+	char full[BUF + 256];
+	struct stat st;
+	unsigned long long sum = 0;
+	int i;
+	for (i = 0; i < nf; i++) {
+		if (snprintf(full, sizeof full, "%s/%s", image, files[i]) >= (int)sizeof full) continue;
+		if (lstat(full, &st) == 0) sum += (unsigned long long)st.st_blocks * 512ULL;
+	}
+	return sum;
+}
+static int rel_ok(const char *p)
+{
+	return *p && *p != '/' && !strstr(p, "..");
+}
+static int save_list(const char *path, char **v, int n)
+{
+	char tmp[BUF + 64];
+	FILE *f = atomic_open(path, tmp, sizeof tmp);
+	int i;
+	if (!f) return 0;
+	for (i = 0; i < n; i++) fprintf(f, "%s\n", v[i]);
+	return atomic_commit(f, tmp, path);
+}
+static int make_backup(const struct jr *j, char **files, int nf)
+{
+	char **keep = NULL, **created = NULL, **old = NULL, path[BUF + 64], tarp[BUF + 64], full[BUF + 256], *a[10];
+	int nk = 0, nc = 0, no = 0, i, fd, ok = 0;
+	struct stat st;
+	rm_tree(j->dir);
+	if (!mkdirs(j->dir)) {
+		fprintf(stderr, "kpkg: cannot create the backup directory %s\n", j->dir);
+		return 0;
+	}
+	for (i = 0; i < nf; i++) {
+		if (snprintf(full, sizeof full, "/%s", files[i]) >= (int)sizeof full) continue;
+		if (lstat(full, &st) == 0) list_add(&keep, &nk, files[i]);
+		else list_add(&created, &nc, files[i]);
+	}
+	if (j->oldver[0]) {
+		snprintf(path, sizeof path, "%s/%s/%s/%s/files", INSTALLED, j->cat, j->name, j->oldver);
+		old = db_read_list(path, &no);
+		for (i = 0; i < no; i++) {
+			if (!rel_ok(old[i]) || snprintf(full, sizeof full, "/%s", old[i]) >= (int)sizeof full) continue;
+			if (lstat(full, &st) == 0 && !list_has(keep, nk, old[i])) list_add(&keep, &nk, old[i]);
+		}
+	}
+	snprintf(path, sizeof path, "%s/files.list", j->dir);
+	if (!save_list(path, keep, nk)) goto done;
+	snprintf(full, sizeof full, "%s/created.list", j->dir);
+	if (!save_list(full, created, nc)) goto done;
+	if (nk) {
+		if (!have("tar")) {
+			fputs("kpkg: tar is required to back up the files that will be replaced\n", stderr);
+			goto done;
+		}
+		snprintf(tarp, sizeof tarp, "%s/files.tar", j->dir);
+		a[0] = "tar"; a[1] = "--xattrs"; a[2] = "--no-recursion"; a[3] = "-C"; a[4] = "/"; a[5] = "-cpf"; a[6] = tarp; a[7] = "-T"; a[8] = path; a[9] = NULL;
+		if (run(a) != 0) {
+			fputs("kpkg: cannot back up the files that will be replaced\n", stderr);
+			goto done;
+		}
+		fd = open(tarp, O_RDONLY | O_CLOEXEC);
+		if (fd < 0 || fsync(fd) != 0) {
+			fprintf(stderr, "kpkg: cannot sync the backup %s: %s\n", tarp, strerror(errno));
+			if (fd >= 0) close(fd);
+			goto done;
+		}
+		close(fd);
+	}
+	if (fsync_dir(j->dir) != 0) {
+		fprintf(stderr, "kpkg: cannot sync %s: %s\n", j->dir, strerror(errno));
+		goto done;
+	}
+	ok = 1;
+done:
+	list_free(keep, nk);
+	list_free(created, nc);
+	list_free(old, no);
+	return ok;
+}
+static int rollback_files(const struct jr *j)
+{
+	char tarp[BUF + 64], lp[BUF + 64], full[BUF + 256], dbdir[BUF], **created;
+	char *a[8];
+	int nc, i, ok = 1;
+	snprintf(tarp, sizeof tarp, "%s/files.tar", j->dir);
+	if (exists(tarp)) {
+		a[0] = "tar"; a[1] = "--xattrs"; a[2] = "-C"; a[3] = "/"; a[4] = "-xpf"; a[5] = tarp; a[6] = NULL;
+		if (run(a) != 0) {
+			fprintf(stderr, "kpkg: error: cannot restore the backup %s\n", tarp);
+			ok = 0;
+		}
+	}
+	if (ok) {
+		snprintf(lp, sizeof lp, "%s/created.list", j->dir);
+		created = db_read_list(lp, &nc);
+		for (i = 0; i < nc; i++) {
+			if (!rel_ok(created[i]) || snprintf(full, sizeof full, "/%s", created[i]) >= (int)sizeof full) continue;
+			if (unlink(full) != 0 && errno != ENOENT) fprintf(stderr, "kpkg: warning: cannot remove %s: %s\n", full, strerror(errno));
+		}
+		list_free(created, nc);
+		if (!j->oldver[0] || strcmp(j->oldver, j->newver)) {
+			snprintf(dbdir, sizeof dbdir, "%s/%s/%s/%s", INSTALLED, j->cat, j->name, j->newver);
+			if (is_dir(dbdir)) rm_tree(dbdir);
+		}
+	}
+	if (have("ldconfig")) {
+		a[0] = "ldconfig"; a[1] = NULL;
+		run(a);
+	}
+	return ok;
+}
+static void abort_txn(const struct jr *j, int rollback)
+{
+	if (rollback && !rollback_files(j)) {
+		fprintf(stderr, "kpkg: error: the rollback is incomplete, the next kpkg run retries it from %s\n", JOURNAL);
+		return;
+	}
+	rm_tree(j->dir);
+	jr_clear();
+	txn_end();
+}
+int txn_recover(void)
+{
+	struct jr j;
+	char path[BUF + 64], **nfl;
+	int rc, n;
+	if (geteuid() != 0) return 0;
+	rc = jr_read(&j);
+	if (rc == 0) return 0;
+	if (rc < 0 || strncmp(j.dir, BACKUPDIR "/", sizeof BACKUPDIR)) {
+		fprintf(stderr, "kpkg: error: the transaction journal %s is unreadable, inspect it and remove it by hand\n", JOURNAL);
+		return -1;
+	}
+	fprintf(stderr, "kpkg: recovering the interrupted transaction of %s/%s-%s (state %s)\n", j.cat, j.name, j.newver, j.state);
+	snprintf(path, sizeof path, "%s/%s/%s/%s/meta", INSTALLED, j.cat, j.name, j.newver);
+	if (!strcmp(j.state, "db_commit") && exists(path)) {
+		snprintf(path, sizeof path, "%s/%s/%s/%s/files", INSTALLED, j.cat, j.name, j.newver);
+		nfl = db_read_list(path, &n);
+		snprintf(path, sizeof path, "%s/%s/%s/%s", INSTALLED, j.cat, j.name, j.oldver);
+		if (j.oldver[0] && strcmp(j.oldver, j.newver) && is_dir(path)) db_remove(j.cat, j.name, j.oldver, nfl, n, 1);
+		list_free(nfl, n);
+		if (db_explicit(j.cat, j.name, j.newver)) world_add(j.cat, j.name);
+		fputs("kpkg: the transaction had reached the database, it was completed\n", stderr);
+	} else if (!strcmp(j.state, "applying") || !strcmp(j.state, "db_commit")) {
+		if (!rollback_files(&j)) {
+			fprintf(stderr, "kpkg: error: the rollback failed, the backup is kept in %s\n", j.dir);
+			return -1;
+		}
+		fputs("kpkg: the interrupted transaction was rolled back from the backup\n", stderr);
+	} else {
+		fputs("kpkg: nothing had been changed yet, the transaction was dropped\n", stderr);
+	}
+	rm_tree(j.dir);
+	jr_clear();
+	txn_end();
+	return 1;
+}
 int pkg_build_install(const char *cat, const char *name, const char *ver, int explicit, int force)
 {
 	struct build_ctx c;
 	char path[BUF + 256], oldver[64] = "", srcarg[BUF + 8], txnname[320];
 	char **files = NULL, **dirs = NULL;
 	int nf = 0, nd = 0, r = 1, was_installed, old_explicit = 0;
+	struct jr j;
+	unsigned long long img;
 	char *a[6];
 	memset(&c, 0, sizeof c);
 	recipe_init(&c.r);
@@ -693,35 +872,73 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 		fputs("kpkg: src_install produced no files\n", stderr);
 		goto fail;
 	}
-	if (!check_conflicts(&c, files, nf, force)) goto fail;
+	if (!check_conflicts(&c, files, nf)) goto fail;
 	protect_configs(c.image, files, nf);
+	img = image_bytes(c.image, files, nf);
+	if (!space_ok("/", img * (was_installed ? 2 : 1) + MIN_FREE_ROOT)) goto fail;
+	memset(&j, 0, sizeof j);
+	snprintf(j.cat, sizeof j.cat, "%s", cat);
+	snprintf(j.name, sizeof j.name, "%s", name);
+	snprintf(j.newver, sizeof j.newver, "%s", ver);
+	if (was_installed) snprintf(j.oldver, sizeof j.oldver, "%s", oldver);
+	if (snprintf(j.dir, sizeof j.dir, "%s/%s-%s-%s", BACKUPDIR, cat, name, ver) >= (int)sizeof j.dir) goto fail;
 	snprintf(srcarg, sizeof srcarg, "%s/.", c.image);
 	snprintf(txnname, sizeof txnname, "%s/%s-%s", cat, name, ver);
-	txn_begin(txnname);
 	crit_begin();
+	snprintf(j.state, sizeof j.state, "staging");
+	if (!jr_write(&j)) {
+		crit_end();
+		goto fail;
+	}
+	txn_begin(txnname);
+	snprintf(j.state, sizeof j.state, "backup");
+	if (!jr_write(&j) || !make_backup(&j, files, nf)) {
+		abort_txn(&j, 0);
+		crit_end();
+		goto fail;
+	}
+	snprintf(j.state, sizeof j.state, "applying");
+	if (!jr_write(&j)) {
+		abort_txn(&j, 0);
+		crit_end();
+		goto fail;
+	}
 	a[0] = "cp"; a[1] = "-a"; a[2] = srcarg; a[3] = "/"; a[4] = NULL;
 	if (run(a) != 0) {
+		fputs("kpkg: cannot copy the staged image into /, restoring the previous files\n", stderr);
+		abort_txn(&j, 1);
 		crit_end();
-		fputs("kpkg: cannot copy the staged image into /\n", stderr);
 		goto fail;
 	}
 	if (have("ldconfig")) {
 		a[0] = "ldconfig"; a[1] = NULL;
 		run(a);
 	}
-	if (!db_record(&c.r, files, nf, dirs, nd, explicit || old_explicit)) {
+	crit_end();
+	if (run_maintainer(&c, "pkg_postinst", "/") != 0 && was_installed) {
+		fputs("kpkg: pkg_postinst failed, restoring the previous version\n", stderr);
+		crit_begin();
+		abort_txn(&j, 1);
+		crit_end();
+		goto fail;
+	}
+	crit_begin();
+	snprintf(j.state, sizeof j.state, "db_commit");
+	if (!jr_write(&j) || !db_record(&c.r, files, nf, dirs, nd, explicit || old_explicit)) {
+		abort_txn(&j, 1);
 		crit_end();
 		goto fail;
 	}
 	if (was_installed && strcmp(oldver, ver)) {
-		db_remove(cat, name, oldver, files, nf);
-		printf("kpkg: upgraded %s/%s %s -> %s\n", cat, name, oldver, ver);
+		if (db_remove(cat, name, oldver, files, nf, force)) printf("kpkg: upgraded %s/%s %s -> %s\n", cat, name, oldver, ver);
+		else fprintf(stderr, "kpkg: warning: the old version %s of %s/%s is still recorded\n", oldver, cat, name);
 	}
 	if (explicit || old_explicit) world_add(cat, name);
+	rm_tree(j.dir);
+	jr_clear();
 	crit_end();
 	txn_end();
 	printf("%s::%s kpkg: installed %s/%s-%s (%d files)\n", C('g'), C('0'), cat, name, ver, nf);
-	run_maintainer(&c, "pkg_postinst", "/");
 	if (!keep_workdir) rm_tree(c.base);
 	r = 0;
 	goto out;

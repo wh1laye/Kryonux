@@ -34,7 +34,10 @@ static int parse_opts(int argc, char **argv, struct opts *o, char ***pkgs, int *
 		else if (!strcmp(argv[i], "-a") || !strcmp(argv[i], "--ask")) o->ask = 1;
 		else if (!strcmp(argv[i], "-y") || !strcmp(argv[i], "--yes")) o->yes = 1;
 		else if (!strcmp(argv[i], "-o") || !strcmp(argv[i], "--oneshot")) o->oneshot = 1;
-		else if (!strcmp(argv[i], "--force") || !strcmp(argv[i], "-f")) o->force = 1;
+		else if (!strcmp(argv[i], "--force") || !strcmp(argv[i], "-f")) {
+			o->force = 1;
+			opt_overwrite = 1;
+		} else if (!strcmp(argv[i], "--overwrite")) opt_overwrite = 1;
 		else if (!strcmp(argv[i], "--no-snapshot")) o->no_snapshot = 1;
 		else if (!strcmp(argv[i], "--jobs") && i + 1 < argc) {
 			jobs = atoi(argv[++i]);
@@ -264,9 +267,29 @@ static void print_plan(void)
 	}
 	printf("\n%d package(s), every source is checked against its SHA256 before it is built\n", nplan);
 }
+static const char *crit_kind(const char *cat, const char *name)
+{
+	if (strstr(name, "kernel") || !strncmp(name, "kryonk", 6)) return "kernel";
+	if (!strcmp(cat, "boot") || !strcmp(name, "limine") || strstr(name, "grub") || strstr(name, "efibootmgr")) return "bootloader";
+	return "";
+}
+static void print_changes(void)
+{
+	char old[64];
+	int i;
+	if (!nplan) return;
+	printf("\nChanges:\n  %-34s %-18s %-18s %s\n", "package", "installed", "new", "note");
+	for (i = 0; i < nplan; i++) {
+		char pk[300];
+		snprintf(pk, sizeof pk, "%s/%s", plan[i].cat, plan[i].name);
+		if (!db_installed_version(plan[i].cat, plan[i].name, old, sizeof old)) snprintf(old, sizeof old, "-");
+		printf("  %-34s %-18s %-18s %s\n", pk, old, plan[i].ver, crit_kind(plan[i].cat, plan[i].name));
+	}
+}
 static int execute_plan(int force)
 {
 	int i, r = 0;
+	if (!check_free_space(0, 256ULL << 20)) return 1;
 	for (i = 0; i < nplan; i++) {
 		if (pkg_build_install(plan[i].cat, plan[i].name, plan[i].ver, plan[i].explicit, force)) {
 			r = 1;
@@ -274,6 +297,7 @@ static int execute_plan(int force)
 		}
 	}
 	ownership_free();
+	if (!r && db_verify_integrity() != 0) r = 1;
 	if (!r) printf("kpkg: transaction finished: %d package(s)\n", nplan);
 	return r;
 }
@@ -445,6 +469,7 @@ int cmd_install(int argc, char **argv)
 		goto out;
 	}
 	print_plan();
+	print_changes();
 	if (o.pretend) {
 		r = 0;
 		goto out;
@@ -519,10 +544,10 @@ int cmd_remove(int argc, char **argv)
 	}
 	if (o.ask && !confirm("Remove these packages?")) goto out;
 	for (i = 0; i < nplan; i++) {
-		db_remove(plan[i].cat, plan[i].name, plan[i].ver, NULL, 0);
+		if (!db_remove(plan[i].cat, plan[i].name, plan[i].ver, NULL, 0, o.force)) goto out;
 		world_del(plan[i].cat, plan[i].name);
 	}
-	r = 0;
+	r = db_verify_integrity() ? 1 : 0;
 out:
 	list_free(pkgs, npk);
 	plan_reset();
@@ -560,6 +585,7 @@ int cmd_upgrade(int argc, char **argv)
 		goto out;
 	}
 	print_plan();
+	print_changes();
 	if (o.pretend) {
 		r = 0;
 		goto out;
@@ -603,7 +629,10 @@ int cmd_clean(int argc, char **argv)
 			nrd = db_reverse_deps(all[i].name, &rd);
 			list_free(rd, nrd);
 			if (nrd) continue;
-			db_remove(all[i].category, all[i].name, all[i].version, NULL, 0);
+			if (!db_remove(all[i].category, all[i].name, all[i].version, NULL, 0, 0)) {
+				free(all);
+				return 1;
+			}
 			world_del(all[i].category, all[i].name);
 			any = 1;
 			total++;

@@ -200,3 +200,43 @@ int power_ok(void)
 	}
 	return 1;
 }
+int jr_write(const struct jr *j)
+{
+	char tmp[BUF + 64];
+	FILE *f;
+	if (!mkdirs(JOURNALDIR)) {
+		fprintf(stderr, "kpkg: cannot create %s\n", JOURNALDIR);
+		return 0;
+	}
+	f = atomic_open(JOURNAL, tmp, sizeof tmp);
+	if (!f) return 0;
+	fprintf(f, "state=%s\ncat=%s\nname=%s\nnewver=%s\noldver=%s\ndir=%s\n", j->state, j->cat, j->name, j->newver, j->oldver, j->dir);
+	return atomic_commit(f, tmp, JOURNAL);
+}
+int jr_read(struct jr *j)
+{
+	char line[BUF + 16], *v;
+	FILE *f = fopen(JOURNAL, "r");
+	int n = 0;
+	memset(j, 0, sizeof *j);
+	if (!f) return errno == ENOENT ? 0 : -1;
+	while (fgets(line, sizeof line, f)) {
+		line[strcspn(line, "\n")] = 0;
+		v = strchr(line, '=');
+		if (!v) continue;
+		*v++ = 0;
+		if (!strcmp(line, "state")) { snprintf(j->state, sizeof j->state, "%s", v); n++; }
+		else if (!strcmp(line, "cat")) { snprintf(j->cat, sizeof j->cat, "%s", v); n++; }
+		else if (!strcmp(line, "name")) { snprintf(j->name, sizeof j->name, "%s", v); n++; }
+		else if (!strcmp(line, "newver")) { snprintf(j->newver, sizeof j->newver, "%s", v); n++; }
+		else if (!strcmp(line, "oldver")) snprintf(j->oldver, sizeof j->oldver, "%s", v);
+		else if (!strcmp(line, "dir")) { snprintf(j->dir, sizeof j->dir, "%s", v); n++; }
+	}
+	fclose(f);
+	return n >= 5 && j->name[0] && !strchr(j->name, '/') && !strchr(j->cat, '/') && !strstr(j->dir, "..") ? 1 : -1;
+}
+void jr_clear(void)
+{
+	if (unlink(JOURNAL) != 0 && errno != ENOENT) fprintf(stderr, "kpkg: cannot remove %s: %s\n", JOURNAL, strerror(errno));
+	if (fsync_dir(JOURNALDIR) != 0 && errno != ENOENT) fprintf(stderr, "kpkg: warning: cannot sync %s: %s\n", JOURNALDIR, strerror(errno));
+}
