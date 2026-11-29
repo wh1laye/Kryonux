@@ -97,12 +97,24 @@ bootstrap_base() {
     say "bootstrap: $p"
     log=$L/bootstrap-$(printf '%s' "$p" | tr / -).log
     if ! kpkg install -y --force "$p" > "$log" 2>&1; then
-      tail -20 "$log" >&2 || true
+      show_build_log "$log"
       echo "$p" >> "$REPORT"
       return 1
     fi
   done
   isolate_headers
+}
+
+show_build_log() {
+  local log=$1 pkg bl
+  tail -20 "$log" >&2 || true
+  pkg=$(sed -n 's/^kpkg: build failed for \([^,]*\),.*/\1/p' "$log" | head -1)
+  for bl in $(sed -n 's/.*full log: \(\/[^ ,]*build\.log\).*/\1/p' "$log" | sort -u) ${pkg:+/var/tmp/kpkg-build/$(printf '%s' "$pkg" | tr / -)/build.log}; do
+    [ -f "$bl" ] || continue
+    echo "----- last 50 lines of $bl -----" >&2
+    tail -50 "$bl" >&2 || true
+    echo "----- end of $bl -----" >&2
+  done
 }
 
 install_set() {
@@ -119,7 +131,7 @@ install_set() {
     else
       fail=$((fail+1))
       echo "$line" >> "$REPORT"
-      tail -20 "$log" >&2 || true
+      show_build_log "$log"
       broken=$(sed -n 's/^kpkg: build failed for \([^,]*\),.*/\1/p' "$log" | head -1)
       if [ -n "$broken" ] && [ "$broken" = "$last" ]; then
         echo "dependency $broken cannot be built, stopping instead of repeating the same failure" | tee -a "$REPORT" >&2
