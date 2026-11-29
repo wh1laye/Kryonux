@@ -158,6 +158,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - `dracut`, `sbsigntools` and `tpm2-tools` still have no recipes, so the optional Secure Boot and TPM2 installer features cannot be built yet
 
 ### 🧪 Tests (workflow)
+#### Fixed
+- `tools/test-kpkg.sh` uses `KPKG_ALLOW_ROOT_BUILD=1` when the `kpkg-build` user does not exist, checks that a missing build user is refused with a clear message, that `--allow-root-build` and `KPKG_ALLOW_ROOT_BUILD=1` allow the build, and that the build phases run as `kpkg-build` when it exists; the tests workflow creates that user
+
 #### Added
 - `tests.yml` workflow: run it from the Actions tab with **Run workflow**. It builds `kpkg` and runs the kpkg tests, the ISO and stage 3 checks, the website checks and the shell script checks. Tick the option to also test the kernel patches on the latest 6.18 kernel
 

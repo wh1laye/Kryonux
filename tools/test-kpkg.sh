@@ -54,7 +54,7 @@ pass=0; fail=0
 run() { "$T/kpkg" "$@" >"$T/out" 2>&1; echo $?; }
 check() {
   local name=$1 want=$2 code=$3 text=$4
-  if [ "$code" = "$want" ] && grep -qF "$text" "$T/out"; then
+  if [ "$code" = "$want" ] && grep -qF -- "$text" "$T/out"; then
     printf 'PASS  %s\n' "$name"; pass=$((pass+1))
   else
     printf 'FAIL  %s (exit %s, wanted %s, text "%s")\n' "$name" "$code" "$want" "$text"; fail=$((fail+1))
@@ -121,6 +121,8 @@ check checksum-then-lint 0 "$(run lint "$T/rec/fill-1.0.kpkg")" "ok:"
 run checksum "$T/rec/fill-1.0.kpkg" >/dev/null
 if [ "$(grep -c '^SHA256=' "$T/rec/fill-1.0.kpkg")" = 1 ]; then printf 'PASS  checksum-idempotent\n'; pass=$((pass+1)); else printf 'FAIL  checksum-idempotent\n'; fail=$((fail+1)); fi
 check checksum-missing-source 1 "$(run checksum "$T/rec/dupfunc-1.0.kpkg")" "dupfunc"
+chmod 755 "$T"
+if [ "$(id -u)" = 0 ] && ! id kpkg-build >/dev/null 2>&1; then export KPKG_ALLOW_ROOT_BUILD=1; fi
 if [ "$(id -u)" = 0 ]; then
   check install-asks-without-yes 1 "$(KPKG_FORCE=1 run install badsum)" "pass -y"
   check checksum-mismatch-blocks-install 1 "$(KPKG_FORCE=1 run install -y badsum)" "SHA256 mismatch"
@@ -208,6 +210,43 @@ REC
   run unhold e2e >/dev/null
   check e2e-remove 0 "$(KPKG_FORCE=1 run remove -y e2e)" "e2e"
   if [ ! -e /usr/local/bin/kpkg-e2e ]; then printf 'PASS  e2e-removed\n'; pass=$((pass+1)); else printf 'FAIL  e2e-removed\n'; fail=$((fail+1)); fi
+  rm -f /etc/kpkg-e2e.conf /etc/kpkg-e2e.conf.kpkg-new /usr/local/bin/kpkg-e2e
+  check build-user-missing-refused 1 "$(unset KPKG_ALLOW_ROOT_BUILD; KPKG_BUILD_USER=kpkg-missing-user KPKG_FORCE=1 run install -y "$T/rec/e2e-1.0.kpkg")" "build user kpkg-missing-user does not exist"
+  check build-user-missing-hint 1 "$(unset KPKG_ALLOW_ROOT_BUILD; KPKG_BUILD_USER=kpkg-missing-user KPKG_FORCE=1 run install -y "$T/rec/e2e-1.0.kpkg")" "--allow-root-build"
+  if [ ! -e /usr/local/bin/kpkg-e2e ]; then printf 'PASS  build-user-missing-nothing-installed\n'; pass=$((pass+1)); else printf 'FAIL  build-user-missing-nothing-installed\n'; fail=$((fail+1)); fi
+  check allow-root-build-flag 0 "$(unset KPKG_ALLOW_ROOT_BUILD; KPKG_BUILD_USER=kpkg-missing-user KPKG_FORCE=1 run --allow-root-build install -y "$T/rec/e2e-1.0.kpkg")" "installed local/e2e-1.0"
+  KPKG_FORCE=1 run remove -y e2e >/dev/null
+  check allow-root-build-env 0 "$(unset KPKG_ALLOW_ROOT_BUILD; KPKG_ALLOW_ROOT_BUILD=1 KPKG_BUILD_USER=kpkg-missing-user KPKG_FORCE=1 run install -y "$T/rec/e2e-1.0.kpkg")" "installed local/e2e-1.0"
+  KPKG_FORCE=1 run remove -y e2e >/dev/null
+  rm -f /etc/kpkg-e2e.conf /etc/kpkg-e2e.conf.kpkg-new /usr/local/bin/kpkg-e2e
+  mkdir -p "$T/who/who-1.0"
+  echo data > "$T/who/who-1.0/README"
+  tar -czf "$T/src/who-1.0.tar.gz" -C "$T/who" who-1.0
+  WHOSUM=$(sha256sum "$T/src/who-1.0.tar.gz" | awk '{print $1}')
+  cat > "$T/rec/who-1.0.kpkg" <<REC
+PACKAGE=who
+VERSION=1.0
+DESCRIPTION="Build user test package"
+LICENSE="MIT"
+SRC_URI="$T/src/who-1.0.tar.gz"
+SHA256="$WHOSUM"
+configure() {
+  true
+}
+build() {
+  id -un > who-build
+}
+install() {
+  mkdir -p "\$DESTDIR/usr/local/share"
+  cp who-build "\$DESTDIR/usr/local/share/kpkg-who-test"
+}
+REC
+  WANTUSER=root
+  if id kpkg-build >/dev/null 2>&1; then WANTUSER=kpkg-build; fi
+  check build-phase-user 0 "$(KPKG_FORCE=1 run install -y "$T/rec/who-1.0.kpkg")" "installed local/who-1.0"
+  if [ "$(cat /usr/local/share/kpkg-who-test 2>/dev/null)" = "$WANTUSER" ]; then printf 'PASS  build-phase-runs-as-%s\n' "$WANTUSER"; pass=$((pass+1)); else printf 'FAIL  build-phase-runs-as-%s\n' "$WANTUSER"; fail=$((fail+1)); fi
+  KPKG_FORCE=1 run remove -y who >/dev/null
+  rm -f /usr/local/share/kpkg-who-test
   : > "$T/config.kpkg"
   mkdir -p "$T/cfg/cfg-1.0"
   echo data > "$T/cfg/cfg-1.0/README"

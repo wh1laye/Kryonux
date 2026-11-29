@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Build kpkg with warnings as errors
         run: make -C kpkg
+      - name: Create the kpkg build user
+        run: sudo useradd -r -M -d /nonexistent -s /usr/sbin/nologin -U kpkg-build
       - name: Run the kpkg tests
         run: sudo env "PATH=$PATH" bash tools/test-kpkg.sh
 
