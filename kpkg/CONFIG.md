@@ -24,9 +24,14 @@ Recipe phases `src_prepare`, `src_configure` and `src_compile` run as an unprivi
 | :--- | :--- | :--- |
 | `build_user` | `kpkg-build` | User for the unprivileged phases; `root` turns the drop off and prints a warning |
 | `allow_root_build` | no | Build as root when the build user does not exist; meant for the stage 3 chroot only |
-| `network_sandbox` | yes | Run prepare, configure and compile in new network, IPC and PID namespaces: no network except an empty loopback. Needs root; where namespaces are unavailable (a restricted container) `kpkg` prints a warning and continues with the privilege drop only |
+| `network_sandbox` | yes | Run prepare, configure and compile in new network, IPC, PID and mount namespaces: no network except an empty loopback, and the host filesystem is read-only except `/tmp` and the work directory `/var/tmp/kpkg-build/<category>-<name>-<version>`. Needs root and `CAP_SYS_ADMIN` |
+| `strict_sandbox` | yes | With `network_sandbox=yes`, abort the build when a namespace or mount cannot be set up (not root, no `CAP_SYS_ADMIN`, a restricted container, a chroot that is not a mount point). `no` prints a warning and builds with weaker isolation; use it only where the sandbox cannot exist, such as CI without `CAP_SYS_ADMIN` or the stage 3 chroot |
 | `install_root_fallback` | yes | If `src_install` fails as the build user (for example a recipe that needs `mknod` or `chown` to another owner without `fakeroot`), retry it once as root and print a warning; `no` makes such a build fail |
 
 `kpkg --allow-root-build ...` and `KPKG_ALLOW_ROOT_BUILD=1` do the same as `allow_root_build=yes` for one run. Without the user and without one of these, `kpkg` refuses to build.
 
-`kpkg --no-network-sandbox ...` turns the namespaces off for one run. Files owned by anyone other than root in a staged image are reset to `root:root` after an unprivileged `src_install`; a recipe that must install files with another owner needs the root fallback.
+`kpkg --no-network-sandbox ...` turns the namespaces off for one run. `kpkg --no-strict-sandbox ...` is `strict_sandbox=no` for one run. Files owned by anyone other than root in a staged image are reset to `root:root` after an unprivileged `src_install`; a recipe that must install files with another owner needs the root fallback.
+
+## Maintainer scripts
+
+`pkg_preinst` and `pkg_postinst` run as root, because they change the system. They run in their own function with a cleared environment, `PATH=/usr/sbin:/usr/bin:/sbin:/bin`, only `DESTDIR`, `D`, `FILESDIR`, `PACKAGE`, `PN`, `VERSION`, `PV`, `HOME=/root` and `LC_ALL=C`, and the unpacked source tree as the working directory. Every start and end is appended with a UTC time stamp, the package, the phase, the uid and the exit code to `/var/log/kpkg/audit.log` (mode 0600). A recipe without these functions never starts a root shell. `pkg_prerm` and `pkg_postrm` are not part of this model.

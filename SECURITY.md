@@ -44,6 +44,14 @@ This limits what a malicious or buggy source tree can do while it is configured 
 
 If the build user does not exist, `kpkg` refuses to build. `--allow-root-build`, `KPKG_ALLOW_ROOT_BUILD=1` or `allow_root_build=yes` selects root builds and is meant only for the stage 3 chroot bootstrap. `tools/stage3/build-inside.sh` creates the user when it can and falls back to root builds only when it cannot.
 
+### Build sandbox
+
+With `network_sandbox=yes` (the default) the `src_prepare`, `src_configure` and `src_compile` phases run in new network, IPC, PID and mount namespaces: only an empty loopback, no access to host processes, and a read-only host filesystem with write access to `/tmp` and the package work directory only. `strict_sandbox=yes` (the default) makes `kpkg` abort the build when this cannot be set up instead of building without isolation. `strict_sandbox=no` or `--no-strict-sandbox` is for environments without `CAP_SYS_ADMIN` and prints a warning. See `kpkg/CONFIG.md`.
+
+### Maintainer scripts
+
+`pkg_preinst` and `pkg_postinst` are the only recipe code that runs as root outside `src_install`. They run in a separate function with a cleared environment and a minimal `PATH`, and each start and end is written to `/var/log/kpkg/audit.log`. A recipe without these functions never starts a root shell. Review them like any other root code before accepting a recipe.
+
 ### The kryonk kernel
 
 `kryonk` is the Linux 6.18 LTS kernel with a hardened configuration based on the KSPP recommendations and a small patch series: integrity checks at boot reported through `/proc/kryonk` and the one-way `kernel.kryonk.lock` sysctl. It has not been independently audited. These measures reduce attack surface; they are not a guarantee, and the project does not claim that `kryonk` is more secure than the kernels of other distributions.

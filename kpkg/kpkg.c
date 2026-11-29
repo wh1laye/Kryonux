@@ -33,6 +33,7 @@ void usage(void)
 	     "--jobs N parallel build jobs, --force overwrite conflicts and ignore reverse dependencies.\n"
 	     "--allow-root-build build as root when the build user does not exist (stage 3 chroot bootstrap only).\n"
 	     "--no-network-sandbox keep network access during prepare, configure and compile (for debugging).\n"
+	     "--no-strict-sandbox build with a warning instead of failing when the namespace sandbox cannot be set up.\n"
 	     "every source is verified by SHA256 and the recipe tree by minisign, there is no way to turn it off.\n"
 	     "optional settings (JOBS, CFLAGS, ...) live in " USERCONF "; an empty file means defaults.\n"
 	     "packages are built from source and tracked in " DBDIR ".\n"
@@ -72,6 +73,10 @@ int main(int argc, char **argv)
 		for (k = 1; k < argc; ) {
 			if (!strcmp(argv[k], "--allow-root-build")) {
 				cfg_allow_root_build = 1;
+				for (j = k; j < argc; j++) argv[j] = argv[j + 1];
+				argc--;
+			} else if (!strcmp(argv[k], "--no-strict-sandbox")) {
+				cfg_strict_sandbox = 0;
 				for (j = k; j < argc; j++) argv[j] = argv[j + 1];
 				argc--;
 			} else if (!strcmp(argv[k], "--no-network-sandbox")) {

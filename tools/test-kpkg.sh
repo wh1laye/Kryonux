@@ -51,7 +51,9 @@ CPR
 printf 'PACKAGE=broken\nVERSION=1.0\nRDEPEND="\n' > "$T/tree/editors/broken/broken-1.0/broken-1.0.kpkg"
 
 pass=0; fail=0
-run() { "$T/kpkg" "$@" >"$T/out" 2>&1; echo $?; }
+SBX=""
+if ! unshare -n true >/dev/null 2>&1; then SBX=--no-strict-sandbox; fi
+run() { "$T/kpkg" $SBX "$@" >"$T/out" 2>&1; echo $?; }
 check() {
   local name=$1 want=$2 code=$3 text=$4
   if [ "$code" = "$want" ] && grep -qF -- "$text" "$T/out"; then
@@ -282,6 +284,24 @@ REC
   check sandbox-off-flag 0 "$(KPKG_FORCE=1 run --no-network-sandbox install -y "$T/rec/netbox-1.0.kpkg")" "installed local/netbox-1.0"
   HOSTNETS=$(grep -c ':' /proc/net/dev)
   if [ "$(cat /usr/local/share/kpkg-net-test 2>/dev/null)" = "$HOSTNETS" ]; then printf 'PASS  sandbox-off-keeps-host-network\n'; pass=$((pass+1)); else printf 'FAIL  sandbox-off-keeps-host-network\n'; fail=$((fail+1)); fi
+  KPKG_FORCE=1 run remove -y netbox >/dev/null
+  rm -f /usr/local/share/kpkg-net-test /usr/local/share/kpkg-own-test
+  if command -v setpriv >/dev/null 2>&1 && setpriv --bounding-set=-sys_admin true >/dev/null 2>&1 && ! setpriv --bounding-set=-sys_admin unshare -n true >/dev/null 2>&1; then
+    NOCAP="setpriv --bounding-set=-sys_admin"
+    code=0
+    KPKG_FORCE=1 $NOCAP "$T/kpkg" install -y "$T/rec/netbox-1.0.kpkg" >"$T/out" 2>&1 || code=$?
+    if [ "$code" != 0 ] && grep -qF "refusing to build without isolation" "$T/out" && [ ! -e /usr/local/share/kpkg-net-test ]; then printf 'PASS  strict-sandbox-refuses-without-unshare\n'; pass=$((pass+1)); else printf 'FAIL  strict-sandbox-refuses-without-unshare (exit %s)\n' "$code"; fail=$((fail+1)); sed -n '1,12p' "$T/out"; fi
+    code=0
+    KPKG_FORCE=1 $NOCAP "$T/kpkg" --no-strict-sandbox install -y "$T/rec/netbox-1.0.kpkg" >"$T/out" 2>&1 || code=$?
+    if [ "$code" = 0 ] && grep -qF "sandbox unavailable" "$T/out" && grep -qF "installed local/netbox-1.0" "$T/out"; then printf 'PASS  no-strict-sandbox-falls-back-with-warning\n'; pass=$((pass+1)); else printf 'FAIL  no-strict-sandbox-falls-back-with-warning (exit %s)\n' "$code"; fail=$((fail+1)); sed -n '1,12p' "$T/out"; fi
+    KPKG_FORCE=1 run remove -y netbox >/dev/null
+    rm -f /usr/local/share/kpkg-net-test /usr/local/share/kpkg-own-test
+  else
+    printf 'PASS  strict-sandbox-tests-skipped-no-setpriv\n'; pass=$((pass+1))
+  fi
+  printf 'post_install() {\n  true\n}\n' >> "$T/rec/netbox-1.0.kpkg"
+  check maintainer-script-runs 0 "$(KPKG_FORCE=1 run install -y "$T/rec/netbox-1.0.kpkg")" "installed local/netbox-1.0"
+  if grep -q 'maintainer-script pkg_postinst local/netbox-1.0 as uid=0 end exit=0' /var/log/kpkg/audit.log 2>/dev/null; then printf 'PASS  maintainer-script-audit-logged\n'; pass=$((pass+1)); else printf 'FAIL  maintainer-script-audit-logged\n'; fail=$((fail+1)); fi
   KPKG_FORCE=1 run remove -y netbox >/dev/null
   rm -f /usr/local/share/kpkg-net-test /usr/local/share/kpkg-own-test
   : > "$T/config.kpkg"

@@ -2,6 +2,8 @@
 #include <pwd.h>
 #include <grp.h>
 #include <sched.h>
+#include <sys/mount.h>
+#include <time.h>
 #include <sys/socket.h>
 #include <sys/ioctl.h>
 #include <net/if.h>
@@ -305,20 +307,49 @@ static void loopback_up(void)
 	}
 	close(s);
 }
-static void isolate_namespaces(void)
+static void sandbox_fail(const char *kind, const char *why)
+{
+	if (cfg_strict_sandbox) {
+		fprintf(stderr, "kpkg: error: %s sandbox unavailable (%s), refusing to build without isolation; set strict_sandbox=no or pass --no-strict-sandbox to continue with weaker isolation\n", kind, why);
+		_exit(126);
+	}
+	fprintf(stderr, "kpkg: warning: %s sandbox unavailable (%s), the build runs with weaker isolation\n", kind, why);
+}
+static int mount_writable(const char *d)
+{
+	if (mount(d, d, NULL, MS_BIND, NULL) != 0) return -1;
+	return mount(NULL, d, NULL, MS_BIND | MS_REMOUNT, NULL);
+}
+static int isolate_filesystem(const struct build_ctx *c)
+{
+	if (mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL) != 0) return -1;
+	if (mount("/", "/", NULL, MS_BIND | MS_REC, NULL) != 0) return -1;
+	if (mount(NULL, "/", NULL, MS_BIND | MS_REMOUNT | MS_RDONLY | MS_REC, NULL) != 0) return -1;
+	if (mount_writable("/tmp") != 0) return -1;
+	return mount_writable(c->base);
+}
+static void isolate_namespaces(const struct build_ctx *c)
 {
 	pid_t q;
 	int s;
+	char why[160];
 	if (geteuid() != 0) {
-		fputs("kpkg: warning: network sandbox unavailable (not running as root), the build keeps network access\n", stderr);
+		sandbox_fail("network", "not running as root");
 		return;
 	}
-	if (unshare(CLONE_NEWNET | CLONE_NEWIPC) != 0 && unshare(CLONE_NEWNET) != 0) {
-		fprintf(stderr, "kpkg: warning: network sandbox unavailable (%s), the build keeps network access\n", strerror(errno));
+	if (unshare(CLONE_NEWNET | CLONE_NEWIPC | CLONE_NEWNS) != 0 && unshare(CLONE_NEWNET | CLONE_NEWNS) != 0) {
+		sandbox_fail("network", strerror(errno));
 		return;
 	}
 	loopback_up();
-	if (unshare(CLONE_NEWPID) != 0) return;
+	if (isolate_filesystem(c) != 0) {
+		snprintf(why, sizeof why, "mount namespace: %s", strerror(errno));
+		sandbox_fail("mount", why);
+	}
+	if (unshare(CLONE_NEWPID) != 0) {
+		sandbox_fail("pid", strerror(errno));
+		return;
+	}
 	q = fork();
 	if (q < 0) _exit(126);
 	if (q > 0) {
@@ -326,7 +357,7 @@ static void isolate_namespaces(void)
 		_exit(WIFEXITED(s) ? WEXITSTATUS(s) : 128 + WTERMSIG(s));
 	}
 }
-static int run_phase(struct build_ctx *c, const char *name, const char *body, const char *dest)
+static int run_phase(struct build_ctx *c, const char *name, const char *body, const char *dest, int maint)
 {
 	int fd[2], st, code;
 	pid_t p;
@@ -349,8 +380,23 @@ static int run_phase(struct build_ctx *c, const char *name, const char *body, co
 		close(fd[1]);
 		umask(022);
 		clearenv();
-		setenv("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", 1);
+		setenv("PATH", maint ? "/usr/sbin:/usr/bin:/sbin:/bin" : "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", 1);
 		setenv("TERM", "dumb", 1);
+		if (maint) {
+			snprintf(filesdir, sizeof filesdir, "%s/files", c->r.dir);
+			setenv("FILESDIR", filesdir, 1);
+			setenv("D", dest, 1);
+			setenv("DESTDIR", dest, 1);
+			setenv("PACKAGE", c->r.name, 1);
+			setenv("PN", c->r.name, 1);
+			setenv("VERSION", c->r.version, 1);
+			setenv("PV", c->r.version, 1);
+			setenv("HOME", "/root", 1);
+			setenv("LC_ALL", "C", 1);
+			if (chdir(c->srcdir) < 0 && chdir("/") < 0) _exit(126);
+			execlp("bash", "bash", "-e", "-c", body, (char *)NULL);
+			_exit(127);
+		}
 		if (cfg_nice > 0 && nice(cfg_nice) < 0) {}
 		if (cfg_cflags[0]) setenv("CFLAGS", cfg_cflags, 1);
 		if (cfg_cxxflags[0]) setenv("CXXFLAGS", cfg_cxxflags, 1);
@@ -374,7 +420,7 @@ static int run_phase(struct build_ctx *c, const char *name, const char *body, co
 		setenv("HOME", c->base, 1);
 		setenv("LC_ALL", "C", 1);
 		const int pre = !strcmp(name, "src_prepare") || !strcmp(name, "src_configure") || !strcmp(name, "src_compile");
-		if (pre && cfg_network_sandbox) isolate_namespaces();
+		if (pre && cfg_network_sandbox) isolate_namespaces(c);
 		if (bu_on && (pre || (install_unpriv && !strcmp(name, "src_install")))) {
 			setenv("USER", bu_name, 1);
 			setenv("LOGNAME", bu_name, 1);
@@ -433,7 +479,37 @@ static int run_named_phase(struct build_ctx *c, const char *name)
 		else if (!strcmp(name, "src_install")) body = install_default;
 		else return 0;
 	}
-	return run_phase(c, name, body, c->image);
+	return run_phase(c, name, body, c->image, 0);
+}
+static void audit_log(const struct build_ctx *c, const char *phase, const char *event, int code)
+{
+	char ts[32];
+	time_t t = time(NULL);
+	struct tm tm;
+	FILE *f;
+	int fd;
+	if (mkdir("/var/log/kpkg", 0750) != 0 && errno != EEXIST) return;
+	fd = open("/var/log/kpkg/audit.log", O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0600);
+	if (fd < 0) return;
+	f = fdopen(fd, "a");
+	if (!f) {
+		close(fd);
+		return;
+	}
+	gmtime_r(&t, &tm);
+	strftime(ts, sizeof ts, "%Y-%m-%dT%H:%M:%SZ", &tm);
+	fprintf(f, "%s maintainer-script %s %s/%s-%s as uid=%u %s exit=%d\n", ts, phase, c->r.category, c->r.name, c->r.version, (unsigned)geteuid(), event, code);
+	fclose(f);
+}
+static int run_maintainer(struct build_ctx *c, const char *name, const char *dest)
+{
+	const char *body = recipe_phase(&c->r, name);
+	int rc;
+	if (!body) return 0;
+	audit_log(c, name, "start", 0);
+	rc = run_phase(c, name, body, dest, 1);
+	audit_log(c, name, "end", rc);
+	return rc;
 }
 static int install_image(struct build_ctx *c)
 {
@@ -607,7 +683,7 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 		goto fail;
 	}
 	if (run_named_phase(&c, "src_compile") != 0) goto fail;
-	if (run_named_phase(&c, "pkg_preinst") != 0) goto fail;
+	if (run_maintainer(&c, "pkg_preinst", c.image) != 0) goto fail;
 	if (!install_image(&c)) goto fail;
 	if (!scan_tree(c.image, "", &files, &nf, &dirs, &nd)) {
 		fprintf(stderr, "kpkg: cannot scan the staged image %s\n", c.image);
@@ -645,7 +721,7 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 	crit_end();
 	txn_end();
 	printf("%s::%s kpkg: installed %s/%s-%s (%d files)\n", C('g'), C('0'), cat, name, ver, nf);
-	if (recipe_phase(&c.r, "pkg_postinst")) run_phase(&c, "pkg_postinst", recipe_phase(&c.r, "pkg_postinst"), "/");
+	run_maintainer(&c, "pkg_postinst", "/");
 	if (!keep_workdir) rm_tree(c.base);
 	r = 0;
 	goto out;

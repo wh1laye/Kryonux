@@ -27,6 +27,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 📦 kpkg
 #### Added
+- `strict_sandbox` option (default `yes`) and `--no-strict-sandbox` flag: `kpkg` aborts the build when the network, IPC, PID or mount namespace cannot be set up instead of building without isolation
+- Mount namespace for `src_prepare`, `src_configure` and `src_compile`: the host filesystem is read-only except `/tmp` and the package work directory
+- `pkg_preinst` and `pkg_postinst` run in a separate function with a cleared environment and a minimal `PATH`, every run is appended to `/var/log/kpkg/audit.log`, and a recipe without them never starts a root shell
+- `tools/test-kpkg.sh` checks the strict refusal without `CAP_SYS_ADMIN`, `--no-strict-sandbox` and the audit log; `SECURITY.md` and `kpkg/CONFIG.md` describe the sandbox and the maintainer script model
 - `kpkg` runs `src_prepare`, `src_configure` and `src_compile` as the unprivileged `kpkg-build` user (`build_user` in `kpkg.conf`); `src_install` and the copy into `/` stay with root; `--allow-root-build`, `KPKG_ALLOW_ROOT_BUILD=1` or `allow_root_build=yes` is the fallback for the stage 3 chroot, which creates the user when it can
 - When `src_configure` fails, `kpkg` prints the last error lines of `config.log` so the real cause shows in the CI log
 
