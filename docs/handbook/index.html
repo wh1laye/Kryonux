@@ -24,7 +24,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="stylesheet" href="../fonts.css?v=1">
 <link rel="stylesheet" href="../style.css?v=19">
-<link rel="stylesheet" href="handbook.css?v=10">
+<link rel="stylesheet" href="handbook.css?v=11">
 <link rel="stylesheet" href="../theme.css?v=12">
 <link rel="stylesheet" href="../settings.css?v=8">
 <link rel="stylesheet" href="../ui.css?v=5">
@@ -40,10 +40,17 @@
 <nav class="hl"><a class="gh" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Главная</span></a><a class="gh on" aria-current="page" href="../handbook/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg><span>Справочник</span></a><div class="ddw"><button type="button" class="gh" id="ob" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg><span>Другие</span></button><div class="ddm" id="om" hidden><div class="ddh">Сборки</div><a class="ddi" href="../status/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Статус сборок</a><div class="ddh">Проект</div><a class="ddi" href="../news/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 5.6 6 .6-4.5 4 1.4 6-5.3-3.2L6.7 19.2l1.4-6-4.5-4 6-.6z"/></svg>Новое</a><a class="ddi" href="../hardware/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>Железо</a><a class="ddi" href="../compare/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 20h14M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/></svg>Сравнение</a><a class="ddi" href="../security/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Безопасность</a></div></div><a class="gh" href="../forum/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Форум</span></a><a class="gh" href="../releases/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Релизы</span></a></nav>
 </header>
 <div class="layout">
-<nav class="toc" aria-label="Содержание">
-<button type="button" class="tsr" id="tsr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Поиск</span><kbd>ctrl k</kbd></button>
+<nav class="toc" data-doc="kryonux" aria-label="Содержание">
+<div class="hbm seg2" role="group" aria-label="Режим справочника"><button type="button" data-m="kryonux" class="on" aria-pressed="true">Kryonux</button><button type="button" data-m="linux" aria-pressed="false">Linux</button></div>
+<button type="button" class="tsr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Поиск</span><kbd>ctrl k</kbd></button>
 <details open><summary>Содержание</summary>
-<ol><li><a href="#about">1. О Kryonux</a><ol><li><a href="#s1-1">1.1 Что нужно</a></li><li><a href="#s1-2">1.2 Что внутри</a></li><li><a href="#s1-3">1.3 Что настроено на скорость и защиту</a></li><li><a href="#s1-4">1.4 Чего пока нет</a></li></ol></li><li><a href="#prep">2. Подготовка</a><ol><li><a href="#s2-1">2.1 Запись iso на флешку</a></li><li><a href="#s2-2">2.2 Вход в live</a></li><li><a href="#s2-3">2.3 Сеть</a></li></ol></li><li><a href="#quick">3. Установка одной командой</a><ol></ol></li><li><a href="#after">4. После установки</a><ol><li><a href="#s4-1">4.1 Вход и права</a></li><li><a href="#s4-2">4.2 Часовой пояс и имя</a></li><li><a href="#s4-3">4.3 Сеть</a></li><li><a href="#s4-4">4.4 Службы и фаервол</a></li><li><a href="#s4-5">4.5 Swap и zram</a></li><li><a href="#s4-6">4.6 Защита: apparmor, uki, tpm2, cis</a></li></ol></li><li><a href="#cpkg">5. Пакеты и kpkg</a><ol></ol></li><li><a href="#kernel">6. Своё ядро (по желанию)</a><ol></ol></li><li><a href="#maint">7. Обслуживание</a><ol></ol></li><li><a href="#errors">8. Ошибки и решения</a><ol></ol></li><li><a href="#cheat">9. Шпаргалка</a><ol></ol></li><li><a href="#faq">10. Вопросы и ответы</a><ol><li><a href="#s10-1">Можно ли ставить на сервер</a></li><li><a href="#s10-2">Где скачать образ</a></li><li><a href="#s10-3">Есть ли secure boot</a></li></ol></li></ol></details>
+<ol><li class="tg">Установка и использование</li><li><a href="#about">1. О Kryonux</a><ol><li><a href="#s1-1">1.1 Что нужно</a></li><li><a href="#s1-2">1.2 Что внутри</a></li><li><a href="#s1-3">1.3 Что настроено на скорость и защиту</a></li><li><a href="#s1-4">1.4 Чего пока нет</a></li></ol></li><li><a href="#prep">2. Подготовка</a><ol><li><a href="#s2-1">2.1 Запись iso на флешку</a></li><li><a href="#s2-2">2.2 Вход в live</a></li><li><a href="#s2-3">2.3 Сеть</a></li></ol></li><li><a href="#quick">3. Установка одной командой</a><ol></ol></li><li><a href="#after">4. После установки</a><ol><li><a href="#s4-1">4.1 Вход и права</a></li><li><a href="#s4-2">4.2 Часовой пояс и имя</a></li><li><a href="#s4-3">4.3 Сеть</a></li><li><a href="#s4-4">4.4 Службы и фаервол</a></li><li><a href="#s4-5">4.5 Swap и zram</a></li><li><a href="#s4-6">4.6 Защита: apparmor, uki, tpm2, cis</a></li></ol></li><li><a href="#cpkg">5. Пакеты и kpkg</a><ol></ol></li><li><a href="#kernel">6. Своё ядро (по желанию)</a><ol></ol></li><li><a href="#maint">7. Обслуживание</a><ol></ol></li><li><a href="#errors">8. Ошибки и решения</a><ol></ol></li><li><a href="#cheat">9. Шпаргалка</a><ol></ol></li><li class="tg">Как устроен Kryonux</li><li><a href="#arch">10. Архитектура проекта</a><ol><li><a href="#k10-1">10.1 Слои системы</a></li><li><a href="#k10-2">10.2 Цепочка сборки</a></li><li><a href="#k10-3">10.3 Особенности архитектуры</a></li></ol></li><li><a href="#kpkgin">11. kpkg изнутри</a><ol><li><a href="#k11-1">11.1 Из чего состоит</a></li><li><a href="#k11-2">11.2 Что происходит при install</a></li><li><a href="#k11-3">11.3 Пути и база данных</a></li><li><a href="#k11-4">11.4 Защита от сбоев</a></li><li><a href="#k11-5">11.5 Настройки config.kpkg</a></li><li><a href="#k11-6">11.6 Команды kpkg</a></li></ol></li><li><a href="#recipe">12. Рецепты и структура файлов</a><ol><li><a href="#k12-1">12.1 Где лежит рецепт</a></li><li><a href="#k12-2">12.2 Поля заголовка</a></li><li><a href="#k12-3">12.3 Функции сборки</a></li><li><a href="#k12-4">12.4 Пример рецепта</a></li><li><a href="#k12-5">12.5 Проверка и установка своего рецепта</a></li></ol></li><li><a href="#buildsys">13. Сборка системы</a><ol><li><a href="#k13-1">13.1 Ядро kryonk</a></li><li><a href="#k13-2">13.2 Stage 3</a></li><li><a href="#k13-3">13.3 Live iso и подписи</a></li><li><a href="#k13-4">13.4 Проверки проекта</a></li></ol></li><li><a href="#utils">14. Утилиты и настройка системы</a><ol><li><a href="#k14-1">14.1 Ключевые утилиты</a></li><li><a href="#k14-2">14.2 Файлы настройки stage 3</a></li><li><a href="#k14-3">14.3 Параметры sysctl</a></li><li><a href="#k14-4">14.4 Службы OpenRC</a></li></ol></li><li class="tg">Вопросы</li><li><a href="#faq">15. Вопросы и ответы</a><ol><li><a href="#s10-1">Можно ли ставить на сервер</a></li><li><a href="#s10-2">Где скачать образ</a></li><li><a href="#s10-3">Есть ли secure boot</a></li></ol></li></ol></details>
+</nav>
+<nav class="toc" data-doc="linux" hidden aria-label="Содержание Linux">
+<div class="hbm seg2" role="group" aria-label="Режим справочника"><button type="button" data-m="kryonux" aria-pressed="false">Kryonux</button><button type="button" data-m="linux" class="on" aria-pressed="true">Linux</button></div>
+<button type="button" class="tsr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Поиск</span><kbd>ctrl k</kbd></button>
+<details open><summary>Содержание</summary>
+<ol><li><a href="#l-fhs">1. Иерархия файловой системы (FHS)</a><ol><li><a href="#l1-1">1.1 Всё есть файл</a></li><li><a href="#l1-2">1.2 Корневые каталоги</a></li><li><a href="#l1-3">1.3 Слияние /usr</a></li><li><a href="#l1-4">1.4 Виртуальные файловые системы</a></li><li><a href="#l1-5">1.5 Пути и навигация</a></li></ol></li><li><a href="#l-boot">2. Загрузка системы и ядро</a><ol><li><a href="#l2-1">2.1 Этапы загрузки</a></li><li><a href="#l2-2">2.2 BIOS и UEFI</a></li><li><a href="#l2-3">2.3 Загрузчик и initramfs</a></li><li><a href="#l2-4">2.4 Параметры ядра</a></li><li><a href="#l2-5">2.5 Init и службы</a></li><li><a href="#l2-6">2.6 Модули ядра</a></li><li><a href="#l2-7">2.7 Устройства и сообщения ядра</a></li></ol></li><li><a href="#l-perms">3. Права доступа и пользователи</a><ol><li><a href="#l3-1">3.1 Владелец, группа, остальные</a></li><li><a href="#l3-2">3.2 Биты rwx</a></li><li><a href="#l3-3">3.3 chmod, chown, chgrp и umask</a></li><li><a href="#l3-4">3.4 SUID, SGID и sticky bit</a></li><li><a href="#l3-5">3.5 /etc/passwd, /etc/shadow и /etc/group</a></li><li><a href="#l3-6">3.6 Управление пользователями и повышение прав</a></li></ol></li><li><a href="#l-proc">4. Процессы, службы и терминал</a><ol><li><a href="#l4-1">4.1 Что такое процесс</a></li><li><a href="#l4-2">4.2 Сигналы</a></li><li><a href="#l4-3">4.3 Демоны, службы и фоновая работа</a></li><li><a href="#l4-4">4.4 Потоки ввода и вывода</a></li><li><a href="#l4-5">4.5 Работа с текстом</a></li><li><a href="#l4-6">4.6 Мониторинг системы</a></li></ol></li><li><a href="#l-disk">5. Файловые системы, диски и сеть</a><ol><li><a href="#l5-1">5.1 Блочные устройства и разметка</a></li><li><a href="#l5-2">5.2 Файловые системы</a></li><li><a href="#l5-3">5.3 Монтирование и fstab</a></li><li><a href="#l5-4">5.4 Жёсткие и символические ссылки</a></li><li><a href="#l5-5">5.5 Сеть: интерфейсы и адреса</a></li><li><a href="#l5-6">5.6 Порты и сокеты</a></li><li><a href="#l5-7">5.7 DNS и имена</a></li></ol></li></ol></details>
 </nav>
 <main id="kryonux">
 <h1>Kryonux справочник</h1>
@@ -188,7 +195,216 @@ df -h</code></pre>
 <tr><td><code>iwctl</code></td><td>Wifi</td></tr>
 <tr><td><code>lsblk -f</code></td><td>Диски и файловые системы</td></tr>
 </table></div>
-<h2 id="faq">10. Вопросы и ответы</h2>
+<h2 id="arch" data-x>10. Архитектура проекта</h2>
+<p>Kryonux состоит из частей, которые собираются одна из другой: ядро kryonk, пакетный менеджер kpkg, stage 3 и live iso. Рецепты пакетов лежат в отдельном репозитории.</p>
+<h3 id="k10-1">10.1 Слои системы</h3>
+<div class="sc"><table><tr><th>Слой</th><th>Что это</th><th>Где лежит</th></tr>
+<tr><td>kryonk</td><td>Linux 6.18 LTS с серией патчей и жёстким конфигом</td><td><code>tools/kernel/</code></td></tr>
+<tr><td>kpkg</td><td>Менеджер пакетов на C, собирает из исходников</td><td><code>kpkg/</code></td></tr>
+<tr><td>Рецепты</td><td>Дерево файлов <code>.kpkg</code>, отдельный репозиторий</td><td><code>wh1laye/kpkg-recipes</code></td></tr>
+<tr><td>Stage 3</td><td>Минимальная база: тулчейн, базовые утилиты, сеть и kpkg</td><td><code>tools/stage3/</code>, <code>tools/build-stage3.sh</code></td></tr>
+<tr><td>Live iso</td><td>Образ squashfs, Limine и установщик <code>kryonux-install</code></td><td><code>tools/iso/</code>, <code>tools/mkiso.sh</code></td></tr>
+<tr><td>Сайт</td><td>Статические страницы и этот справочник</td><td><code>docs/</code></td></tr>
+</table></div>
+<h3 id="k10-2">10.2 Цепочка сборки</h3>
+<ol class="steps"><li><code>build-kryonk.sh</code> собирает ядро из исходников kernel.org и проверяет PGP-подпись архива</li><li><code>build-stage3.sh</code> запускает chroot и <code>build-inside.sh</code>, который ставит пакеты через kpkg по списку <code>kryonux-packages.list</code></li><li>У первого stage 3 нет предыдущей базы: его строят из временного seed на debootstrap, а <code>apt</code> и <code>dpkg</code> перед упаковкой удаляются</li><li><code>mkiso.sh</code> распаковывает stage 3 и ядро, <code>mkiso-inside.sh</code> собирает squashfs и загрузку Limine</li><li>С live iso <code>kryonux-install</code> ставит систему на диск. Каждый артефакт имеет <code>.sha256</code> и подпись minisign, ключ лежит в <code>docs/kryonux.pub</code></li></ol>
+<h3 id="k10-3">10.3 Особенности архитектуры</h3>
+<ul><li><b>Без systemd.</b> glibc и OpenRC: службы это обычные скрипты, <code>opendoas</code> вместо <code>sudo</code></li><li><b>Только исходники.</b> Готовых бинарных пакетов нет, всё собирает kpkg по рецептам</li><li><b>Проверку нельзя выключить.</b> SHA256 каждого источника, minisign для дерева рецептов и самообновления kpkg</li><li><b>Ядро это патчи.</b> kryonk это серия патчей и скриптовые правки поверх kernel.org, сторонние наборы патчей не добавляются</li><li><b>Минимальный stage 3.</b> Пакет попадает в список, только если без него система не работает</li><li><b>Целостность изменений.</b> Блокировка, отметка незавершённой транзакции и снимки btrfs перед обновлением</li><li><b>Цель.</b> x86_64, UEFI и BIOS, ext4 и btrfs, по желанию LUKS2 с TPM2 и свой Secure Boot с UKI</li></ul>
+<h2 id="kpkgin" data-x>11. kpkg изнутри</h2>
+<p>kpkg это одна программа на C, не обёртка над другим менеджером. Исходники в <code>kpkg/</code>, сборка командой <code>make -C kpkg</code> с флагом <code>-Werror</code>.</p>
+<h3 id="k11-1">11.1 Из чего состоит</h3>
+<div class="sc"><table><tr><th>Файл</th><th>За что отвечает</th></tr>
+<tr><td><code>kpkg.c</code></td><td>разбор команды, справка, предупреждение о незавершённой транзакции, пробный запуск <code>-p</code></td></tr>
+<tr><td><code>cmds.c</code></td><td>команды менеджера: install, remove, upgrade, clean, search, info, list и другие</td></tr>
+<tr><td><code>recipe.c</code></td><td>разбор <code>.kpkg</code> без запуска шелла, проверка (lint), поиск рецептов и версий</td></tr>
+<tr><td><code>build.c</code></td><td>загрузка источников, фазы сборки, установка в образ, защита файлов в <code>/etc</code></td></tr>
+<tr><td><code>db.c</code></td><td>база установленных пакетов и список world</td></tr>
+<tr><td><code>lock.c</code></td><td>блокировка, журнал транзакции, проверка заряда батареи</td></tr>
+<tr><td><code>snap.c</code></td><td>снимки btrfs и откат</td></tr>
+<tr><td><code>update.c</code></td><td>самообновление kpkg и проверка подписи minisign</td></tr>
+<tr><td><code>check.c</code></td><td>проверка всего дерева рецептов</td></tr>
+<tr><td><code>util.c</code></td><td>запуск процессов, загрузка файлов, сравнение версий, чтение настроек</td></tr>
+</table></div>
+<h3 id="k11-2">11.2 Что происходит при install</h3>
+<ol class="steps"><li>Имя разбирается: <code>name</code>, <code>category/name</code> или <code>name@version</code>. Вместо имени можно дать путь к файлу <code>.kpkg</code></li><li>Рецепт ищется в дереве, берётся лучшая версия, из <code>DEPEND</code> и <code>RDEPEND</code> строится план установки</li><li>kpkg показывает план и просит подтверждение. <code>-y</code> пропускает вопрос, <code>-p</code> только показывает план</li><li>Источники скачиваются в <code>distdir</code> только по https и сверяются с <code>SHA256</code> рецепта. Без совпадения сборка не начинается</li><li>Архив распаковывается в <code>workdir</code>, по очереди идут <code>prepare</code>, <code>configure</code>, <code>build</code>, <code>install</code>. Файлы устанавливаются во временный каталог <code>DESTDIR</code></li><li>Выполняется <code>pre_install</code>, файлы переносятся в систему (изменённые вами файлы в <code>/etc</code> сохраняются), затем <code>post_install</code></li><li>В базу записываются списки файлов и каталогов. Если пакет ставили явно (без <code>-o</code>), он попадает в world</li></ol>
+<h3 id="k11-3">11.3 Пути и база данных</h3>
+<div class="sc"><table><tr><th>Путь</th><th>Назначение</th></tr>
+<tr><td><code>/etc/kpkg/kpkg.conf</code></td><td>основные пути, число задач, число снимков</td></tr>
+<tr><td><code>/etc/kpkg/config.kpkg</code></td><td>пользовательские настройки, по умолчанию пустой</td></tr>
+<tr><td><code>/etc/kpkg/kryonux.pub</code>, <code>recipes.pub</code></td><td>ключи minisign для самообновления и для дерева рецептов</td></tr>
+<tr><td><code>/var/db/repos/kpkg-recipes</code></td><td>локальное дерево рецептов</td></tr>
+<tr><td><code>/var/cache/kpkg/distfiles</code></td><td>скачанные исходники</td></tr>
+<tr><td><code>/var/tmp/kpkg-build</code></td><td>рабочий каталог сборки</td></tr>
+<tr><td><code>/var/db/kpkg/installed/категория/имя/версия</code></td><td>запись об установленном пакете: метаданные и списки файлов</td></tr>
+<tr><td><code>/var/db/kpkg/world</code></td><td>пакеты, поставленные вручную</td></tr>
+<tr><td><code>/run/kpkg.lock</code></td><td>блокировка, одновременно работает один kpkg</td></tr>
+<tr><td><code>/var/db/kpkg/.transaction</code></td><td>отметка о незавершённом изменении системы</td></tr>
+</table></div>
+<pre><code>repo=/var/db/repos/kpkg-recipes
+distdir=/var/cache/kpkg/distfiles
+workdir=/var/tmp/kpkg-build
+jobs=0
+snapshots=5
+keep_workdir=no
+allow_host=no</code></pre>
+<h3 id="k11-4">11.4 Защита от сбоев</h3>
+<ul><li>Блокировка <code>flock</code> не даёт запустить два kpkg сразу</li><li>Перед изменением системы создаётся отметка <code>.transaction</code>. Если питание пропало, следующий запуск предупредит и посоветует <code>kpkg install --force пакет</code></li><li><code>MIN_BATTERY</code> отказывает в изменениях при разряженной батарее</li><li>На btrfs <code>kpkg upgrade</code> сам делает снимок, <code>kpkg rollback</code> возвращает систему</li><li><code>kpkg remove</code> проверяет обратные зависимости, <code>--force</code> отключает проверку</li><li><code>kpkg hold</code> фиксирует версию, <code>kpkg doctor</code> и <code>kpkg fix</code> диагностируют и чинят окружение</li></ul>
+<h3 id="k11-5">11.5 Настройки config.kpkg</h3>
+<p>Формат: одна строка <code>KEY=value</code>, <code>#</code> начинает комментарий, значения можно брать в кавычки. Файл принадлежит root и недоступен другим на запись. Неизвестные ключи и плохие значения выводятся и игнорируются.</p>
+<div class="sc"><table><tr><th>Ключ</th><th>По умолчанию</th><th>Значение</th></tr>
+<tr><td><code>JOBS</code></td><td>все ядра</td><td>число параллельных задач, от 0 до 256</td></tr>
+<tr><td><code>CFLAGS</code>, <code>CXXFLAGS</code>, <code>LDFLAGS</code></td><td>не заданы</td><td>передаются в сборку, <code>-wrapper</code>, <code>-fplugin</code>, <code>-specs</code> и <code>-B</code> запрещены</td></tr>
+<tr><td><code>NICE</code></td><td>0</td><td>приоритет сборки от 0 до 19</td></tr>
+<tr><td><code>ASK</code></td><td>yes</td><td>спрашивать перед установкой</td></tr>
+<tr><td><code>SNAPSHOTS</code></td><td>5</td><td>сколько снимков btrfs хранить</td></tr>
+<tr><td><code>MIN_BATTERY</code></td><td>10</td><td>порог заряда в процентах, 0 отключает проверку</td></tr>
+<tr><td><code>KEEP_WORKDIR</code></td><td>no</td><td>не удалять каталоги сборки</td></tr>
+</table></div>
+<div class="note"><b>Заметка</b> Проверка SHA256 и подписи minisign настройками не отключается.</div>
+<h3 id="k11-6">11.6 Команды kpkg</h3>
+<div class="sc"><table><tr><th>Команда</th><th>Что делает</th></tr>
+<tr><td><code>sync [--file tree.tar.gz]</code></td><td>скачивает и проверяет дерево рецептов</td></tr>
+<tr><td><code>install [-p] [-y] [-o] [--jobs N] [--force]</code></td><td>ставит пакеты по имени или из файла <code>.kpkg</code></td></tr>
+<tr><td><code>remove [-p] [-a] [--force]</code></td><td>удаляет пакеты</td></tr>
+<tr><td><code>upgrade [-p] [-a] [--jobs N] [--no-snapshot]</code></td><td>обновляет установленные пакеты</td></tr>
+<tr><td><code>clean [-p] [-a]</code></td><td>убирает лишнее</td></tr>
+<tr><td><code>search</code>, <code>info</code>, <code>list</code></td><td>поиск рецептов, сведения о пакете, список установленных</td></tr>
+<tr><td><code>files</code>, <code>owns</code></td><td>файлы пакета и пакет, которому принадлежит путь</td></tr>
+<tr><td><code>hold</code>, <code>unhold</code></td><td>зафиксировать версию и снять фиксацию</td></tr>
+<tr><td><code>lint</code>, <code>check</code>, <code>checksum</code></td><td>проверка рецептов, проверка дерева, запись SHA256</td></tr>
+<tr><td><code>snapshot</code>, <code>snapshots</code>, <code>snapshot-rm</code>, <code>rollback</code></td><td>снимки btrfs и откат</td></tr>
+<tr><td><code>update [--force]</code></td><td>обновляет сам kpkg по подписанным релизам</td></tr>
+<tr><td><code>doctor</code>, <code>fix</code></td><td>диагностика и починка окружения</td></tr>
+</table></div>
+<p>Пакет можно указать как <code>name</code>, <code>category/name</code> или <code>name@version</code>.</p>
+<h2 id="recipe" data-x>12. Рецепты и структура файлов</h2>
+<p>Рецепт это текстовый файл <code>.kpkg</code>. kpkg разбирает заголовок сам и никогда не выполняет его как код шелла. В шелле запускаются только функции сборки.</p>
+<h3 id="k12-1">12.1 Где лежит рецепт</h3>
+<pre><code>категория/имя/имя-версия/имя-версия.kpkg</code></pre>
+<ul><li>Имя в нижнем регистре: буквы, цифры, <code>-</code>, <code>+</code> и <code>.</code></li><li>Каталог и файл должны совпадать с <code>PACKAGE</code> и <code>VERSION</code></li><li>Категории: <code>system</code>, <code>fs</code>, <code>network</code>, <code>toolchain</code>, <code>build</code>, <code>tools</code>, <code>libs</code>, <code>boot</code>, <code>init</code>, <code>admin</code></li><li>Рядом может лежать каталог <code>files/</code>, он доступен в функциях как <code>FILESDIR</code></li></ul>
+<h3 id="k12-2">12.2 Поля заголовка</h3>
+<div class="sc"><table><tr><th>Поле</th><th>Обязательно</th><th>Значение</th></tr>
+<tr><td><code>PACKAGE</code>, <code>VERSION</code></td><td>да</td><td>имя и версия пакета</td></tr>
+<tr><td><code>DESCRIPTION</code>, <code>LICENSE</code></td><td>да</td><td>описание в одну строку и лицензия программы</td></tr>
+<tr><td><code>SRC_URI</code></td><td>да</td><td>адреса источников через пробел, только https; <code>url -&gt; файл</code> переименовывает загрузку</td></tr>
+<tr><td><code>SHA256</code></td><td>да, всегда</td><td>по одной сумме на источник в том же порядке</td></tr>
+<tr><td><code>DEPEND</code>, <code>RDEPEND</code></td><td>нет</td><td>зависимости сборки и запуска в виде <code>category/name</code></td></tr>
+<tr><td><code>SLOT</code></td><td>нет</td><td>слот для параллельных версий</td></tr>
+<tr><td><code>BUILD_FLAGS</code></td><td>нет</td><td>ключи для шага configure по умолчанию</td></tr>
+<tr><td><code>HOMEPAGE</code></td><td>нет</td><td>сайт проекта</td></tr>
+</table></div>
+<p>Неизвестное поле в заголовке считается ошибкой, поэтому рецепт не может добавить переключатель, отключающий проверку.</p>
+<h3 id="k12-3">12.3 Функции сборки</h3>
+<div class="sc"><table><tr><th>Функция</th><th>Когда запускается</th></tr>
+<tr><td><code>prepare</code></td><td>после распаковки, до настройки</td></tr>
+<tr><td><code>configure</code></td><td>настраивает сборку</td></tr>
+<tr><td><code>build</code></td><td>компилирует</td></tr>
+<tr><td><code>install</code></td><td>устанавливает в <code>$DESTDIR</code></td></tr>
+<tr><td><code>pre_install</code>, <code>post_install</code></td><td>до и после попадания файлов в систему</td></tr>
+<tr><td><code>pre_remove</code>, <code>post_remove</code></td><td>до и после удаления</td></tr>
+</table></div>
+<p>Все функции необязательны. По умолчанию kpkg выбирает <code>./configure --prefix=/usr</code>, CMake или Meson по дереву исходников и параллельную сборку, а установка идёт через cmake, ninja или make с <code>DESTDIR</code>. Доступны переменные <code>DESTDIR</code>, <code>JOBS</code>, <code>BUILD_FLAGS</code>, <code>FILESDIR</code>, а также <code>CFLAGS</code>, <code>CXXFLAGS</code>, <code>LDFLAGS</code>, если они заданы в <code>config.kpkg</code>.</p>
+<h3 id="k12-4">12.4 Пример рецепта</h3>
+<pre><code>PACKAGE="hello"
+VERSION="2.12.1"
+DESCRIPTION="Prints a greeting"
+LICENSE="GPL-3"
+HOMEPAGE="https://www.gnu.org/software/hello/"
+SRC_URI="https://ftp.gnu.org/gnu/hello/hello-2.12.1.tar.gz"
+SHA256="0000000000000000000000000000000000000000000000000000000000000000"
+DEPEND="toolchain/make"
+BUILD_FLAGS="--disable-nls"
+
+post_install() {
+    echo "hello installed"
+}</code></pre>
+<div class="note"><b>Заметка</b> Сумма в примере условная. Настоящую даёт <code>kpkg checksum</code>, она считается по файлу, который скачивает <code>SRC_URI</code> после переименования.</div>
+<h3 id="k12-5">12.5 Проверка и установка своего рецепта</h3>
+<pre><code>kpkg checksum путь/к/hello-2.12.1.kpkg
+kpkg lint путь/к/hello-2.12.1.kpkg
+doas kpkg install ./путь/к/hello-2.12.1.kpkg
+kpkg check путь/к/дереву</code></pre>
+<p>Полное описание формата лежит в <code>kpkg/RECIPES.md</code>, рабочие образцы в репозитории <code>kpkg-recipes</code>: библиотека на CMake (<code>json-c</code>) и приложение со всеми функциями (<code>fastfetch</code>).</p>
+<h2 id="buildsys" data-x>13. Сборка системы</h2>
+<h3 id="k13-1">13.1 Ядро kryonk</h3>
+<p>kryonk это форк серии Linux 6.18 LTS. Сборка скачивает свежий <code>linux-6.18.y</code> с kernel.org, проверяет PGP-подпись, применяет патчи из <code>tools/kernel/patches/</code> в порядке файла <code>series</code> и собирает ядро с конфигом <code>kryonk.config</code>.</p>
+<div class="sc"><table><tr><th>Патч</th><th>Что делает</th></tr>
+<tr><td><code>0001-security-add-kryonk-guard</code></td><td>добавляет <code>security/kryonk</code>: при загрузке ставит <code>kptr_restrict=2</code>, <code>dmesg_restrict=1</code>, <code>panic_on_oops=1</code> и создаёт <code>/proc/kryonk</code>; параметр <code>kryonk.guard=0</code> отключает защиту</td></tr>
+<tr><td><code>0002-security-kryonk-add-lock-sysctl</code></td><td>односторонний sysctl <code>kernel.kryonk.lock</code>: запись <code>1</code> закрепляет значения, вернуть назад нельзя</td></tr>
+<tr><td><code>0003-security-kryonk-report-lock-state</code></td><td>показывает состояние блокировки и загрузки модулей в <code>/proc/kryonk</code></td></tr>
+</table></div>
+<p>Кроме патчей, <code>kryonk-source.sh</code> подключает <code>security/kryonk</code> к сборке и меняет несколько значений по умолчанию (<code>kptr_restrict</code>, доли грязных страниц, swappiness). При <code>STRICT=1</code> сборка падает, если какая-то правка не применилась. <code>kryonk.config</code> накладывается на <code>x86_64_defconfig</code>: включает защиту в духе KSPP, подписанные модули, Landlock, Yama и AppArmor, выключает <code>kexec</code>, гибернацию, <code>/proc/kcore</code> и <code>TIOCSTI</code>.</p>
+<pre><code>bash tools/kernel/build-kryonk.sh
+sysctl -w kernel.kryonk.lock=1
+cat /proc/kryonk</code></pre>
+<div class="sc"><table><tr><th>Переменная</th><th>Значение</th></tr>
+<tr><td><code>KERNEL_SERIES</code></td><td>серия ядра, по умолчанию <code>6.18</code></td></tr>
+<tr><td><code>KVER</code></td><td>точная версия, по умолчанию последняя в серии</td></tr>
+<tr><td><code>KRYONK_VER</code></td><td>версия kryonk, по умолчанию <code>0.0.1</code></td></tr>
+<tr><td><code>STRICT=1</code></td><td>ошибка, если скриптовая правка не применилась</td></tr>
+</table></div>
+<h3 id="k13-2">13.2 Stage 3</h3>
+<p>Stage 3 это минимальная база: тулчейн (gcc, binutils, make, cmake, meson, python и другие), библиотеки, базовые утилиты, сеть и сам kpkg. Список пакетов лежит в <code>tools/stage3/kryonux-packages.list</code>, дополнительные в <code>kryonux-extra.list</code>.</p>
+<p>Следующие версии можно строить внутри предыдущей базы:</p>
+<pre><code>BASE_TAG=base-0.0.1 BASE_VERSION=0.0.1 sudo -E bash tools/build-stage3.sh</code></pre>
+<h3 id="k13-3">13.3 Live iso и подписи</h3>
+<p><code>tools/mkiso.sh</code> собирает образ из stage 3 и ядра. Артефакты релиза: ядро <code>kryonk-0.0.1</code>, образ <code>kryonux-live-amd64-0.0.1.iso</code>, архив <code>kryonux-stage3-amd64-0.0.1.tar.xz</code>. К каждому прилагаются <code>.sha256</code> и подпись minisign.</p>
+<pre><code>sha256sum -c kryonux-live-amd64-0.0.1.iso.sha256
+minisign -V -p kryonux.pub -m kryonux-live-amd64-0.0.1.iso</code></pre>
+<h3 id="k13-4">13.4 Проверки проекта</h3>
+<div class="sc"><table><tr><th>Команда</th><th>Что проверяет</th></tr>
+<tr><td><code>make -C kpkg</code></td><td>сборка kpkg с <code>-Werror</code></td></tr>
+<tr><td><code>bash tools/test-kpkg.sh</code></td><td>работу kpkg</td></tr>
+<tr><td><code>bash tools/test-iso.sh</code></td><td>образ live iso</td></tr>
+<tr><td><code>bash tools/test-stage3-gate.sh</code></td><td>ворота stage 3 перед выпуском</td></tr>
+<tr><td><code>bash tools/test-all.sh</code></td><td>всё сразу</td></tr>
+<tr><td><code>node tools/test-site.js</code></td><td>сайт и справочник</td></tr>
+<tr><td><code>bash -n</code> и <code>shellcheck -x</code></td><td>синтаксис и качество shell-скриптов</td></tr>
+</table></div>
+<div class="note"><b>Заметка</b> Большинство скриптов <code>tools/test-*.sh</code> требуют root, chroot или QEMU, поэтому прочитай скрипт перед запуском.</div>
+<h2 id="utils" data-x>14. Утилиты и настройка системы</h2>
+<h3 id="k14-1">14.1 Ключевые утилиты</h3>
+<div class="sc"><table><tr><th>Утилита</th><th>Назначение</th></tr>
+<tr><td><code>kpkg</code></td><td>пакетный менеджер, сборка из исходников</td></tr>
+<tr><td><code>kryonux-install</code></td><td>установщик в live: разметка, система из iso, загрузчик</td></tr>
+<tr><td><code>kryonux-firewall</code></td><td>управление фаерволом на nftables, <code>status</code> показывает состояние</td></tr>
+<tr><td><code>kryonux-audit</code></td><td>проверка настроек защиты системы</td></tr>
+<tr><td><code>kryonux-adduser</code></td><td>создание пользователей</td></tr>
+<tr><td><code>kryonux-secureboot</code></td><td>свои ключи Secure Boot, подпись limine, хеши ядра</td></tr>
+<tr><td><code>kryonux-uki</code></td><td>подписанный unified kernel image</td></tr>
+<tr><td><code>kryonux-tpm2</code></td><td>разблокировка LUKS2 через TPM2</td></tr>
+</table></div>
+<p>Secure Boot включается переменной <code>KRYONUX_SECUREBOOT=1</code> в установщике, UKI переменной <code>KRYONUX_UKI=1</code>. На реальном железе эта цепочка пока не проверялась.</p>
+<h3 id="k14-2">14.2 Файлы настройки stage 3</h3>
+<div class="sc"><table><tr><th>Файл в <code>tools/stage3/</code></th><th>Что настраивает</th></tr>
+<tr><td><code>sysctl-kryonux.conf</code></td><td>параметры ядра для защиты и сети</td></tr>
+<tr><td><code>nftables.conf</code>, <code>nftables.local</code>, <code>nftables.initd</code></td><td>правила фаервола и служба OpenRC</td></tr>
+<tr><td><code>sshd-kryonux.conf</code></td><td>настройки sshd</td></tr>
+<tr><td><code>syslog-ng.conf</code>, <code>.confd</code>, <code>.initd</code></td><td>журнал системы и его служба</td></tr>
+<tr><td><code>limits-kryonux.conf</code></td><td>лимиты ресурсов</td></tr>
+<tr><td><code>modprobe-kryonux.conf</code></td><td>правила загрузки модулей ядра</td></tr>
+<tr><td><code>fastfetch.jsonc</code></td><td>логотип и вывод fastfetch, ставится как <code>/etc/xdg/fastfetch/config.jsonc</code></td></tr>
+</table></div>
+<h3 id="k14-3">14.3 Параметры sysctl</h3>
+<div class="sc"><table><tr><th>Параметр</th><th>Значение</th><th>Смысл</th></tr>
+<tr><td><code>kernel.kptr_restrict</code></td><td>2</td><td>скрывает адреса ядра</td></tr>
+<tr><td><code>kernel.dmesg_restrict</code></td><td>1</td><td><code>dmesg</code> только для root</td></tr>
+<tr><td><code>kernel.randomize_va_space</code></td><td>2</td><td>полная рандомизация адресов (ASLR)</td></tr>
+<tr><td><code>kernel.unprivileged_bpf_disabled</code></td><td>1</td><td>BPF без привилегий выключен</td></tr>
+<tr><td><code>kernel.kexec_load_disabled</code></td><td>1</td><td>нельзя загрузить другое ядро на лету</td></tr>
+<tr><td><code>kernel.yama.ptrace_scope</code></td><td>2</td><td>ptrace только для администратора</td></tr>
+<tr><td><code>fs.protected_symlinks</code>, <code>fs.protected_hardlinks</code></td><td>1</td><td>защита от атак через ссылки в общих каталогах</td></tr>
+<tr><td><code>fs.suid_dumpable</code></td><td>0</td><td>нет дампов SUID-программ</td></tr>
+<tr><td><code>net.ipv4.tcp_syncookies</code></td><td>1</td><td>защита от SYN-флуда</td></tr>
+<tr><td><code>net.ipv4.conf.all.rp_filter</code></td><td>1</td><td>проверка обратного пути пакетов</td></tr>
+</table></div>
+<h3 id="k14-4">14.4 Службы OpenRC</h3>
+<pre><code>rc-update show
+rc-update add имя default
+rc-service имя start
+rc-service имя restart</code></pre>
+<p>Служба это скрипт в <code>/etc/init.d/</code>, а <code>rc-update</code> включает его на уровень запуска. Подробнее об init в режиме Linux.</p>
+<h2 id="faq">15. Вопросы и ответы</h2>
 <h3 id="s10-1">Можно ли ставить на сервер</h3>
 <p>Можно, но помни про честные пределы: обновления выходят вручную. kpkg update проверяет подпись, но готовых профилей apparmor и userspace-утилит нет: свои профили нужно добавлять и включать самому. Для критичных систем сам оцени риски.</p>
 <h3 id="s10-2">Где скачать образ</h3>
@@ -201,8 +417,366 @@ df -h</code></pre>
 <p><a href="https://github.com/wh1laye/Kryonux">github.com/wh1laye/Kryonux</a><br><a href="https://github.com/wh1laye/kpkg-recipes">github.com/wh1laye/kpkg-recipes</a></p>
 </footer>
 </main>
+<main id="linux" hidden>
+<h1>Linux справочник</h1>
+<p class="lead">Основы Linux без привязки к дистрибутиву: что это, что означает и как работает под капотом.</p>
+<div class="hbq"><a class="hbq1" href="#l-fhs"><b>Файловая система</b><span>Что лежит в <code>/etc</code>, <code>/var</code>, <code>/usr</code>, <code>/proc</code> и других каталогах</span></a><a class="hbq1" href="#l-boot"><b>Загрузка и ядро</b><span>От прошивки до init: загрузчик, параметры ядра, модули</span></a><a class="hbq1" href="#l-perms"><b>Права и пользователи</b><span>rwx, SUID, SGID, sticky, <code>chmod</code>, <code>/etc/passwd</code></span></a><a class="hbq1" href="#l-proc"><b>Процессы и терминал</b><span>PID, сигналы, демоны, пайпы, работа с текстом</span></a><a class="hbq1" href="#l-disk"><b>Диски и сеть</b><span>Разметка, <code>fstab</code>, ссылки, интерфейсы, порты, DNS</span></a></div>
+<p>Режим Linux объясняет общие принципы, а режим Kryonux описывает именно этот дистрибутив. Переключатель в левом меню.</p>
+<h2 id="l-fhs">1. Иерархия файловой системы (FHS)</h2>
+<p>В Linux нет дисков с буквами. Есть одно дерево каталогов с корнем <code>/</code>, а любое устройство, раздел или флешка подключается в это дерево как каталог. Стандарт FHS описывает, что где лежит, поэтому в разных дистрибутивах каталоги совпадают.</p>
+<h3 id="l1-1">1.1 Всё есть файл</h3>
+<p>Обычные файлы, каталоги, устройства, сокеты и каналы доступны через одни и те же вызовы: открыть, прочитать, записать. Диск это файл <code>/dev/sda</code>, процессор и память видны как файлы в <code>/proc</code> и <code>/sys</code>. Поэтому одни и те же утилиты работают с очень разными вещами.</p>
+<pre><code>pwd
+ls -l /
+ls /usr
+file /bin/ls
+stat /etc/hostname</code></pre>
+<h3 id="l1-2">1.2 Корневые каталоги</h3>
+<div class="sc"><table><tr><th>Каталог</th><th>Назначение</th></tr>
+<tr><td><code>/</code></td><td>корень дерева, всё остальное подключается внутрь него</td></tr>
+<tr><td><code>/bin</code></td><td>базовые команды для всех пользователей: <code>ls</code>, <code>cp</code>, <code>cat</code>, <code>bash</code></td></tr>
+<tr><td><code>/sbin</code></td><td>системные команды для администратора: <code>fsck</code>, <code>mkfs</code>, <code>ip</code>, <code>reboot</code></td></tr>
+<tr><td><code>/etc</code></td><td>настройки системы и программ в текстовых файлах</td></tr>
+<tr><td><code>/var</code></td><td>изменяемые данные: журналы <code>/var/log</code>, очереди, кеши, базы, почта</td></tr>
+<tr><td><code>/usr</code></td><td>основная часть программ, библиотек и документации (<code>/usr/bin</code>, <code>/usr/lib</code>, <code>/usr/share</code>)</td></tr>
+<tr><td><code>/proc</code></td><td>виртуальная ФС: процессы (<code>/proc/PID</code>) и сведения о ядре</td></tr>
+<tr><td><code>/sys</code></td><td>виртуальная ФС: устройства, драйверы и параметры ядра</td></tr>
+<tr><td><code>/dev</code></td><td>файлы устройств: диски, терминалы, <code>/dev/null</code>, <code>/dev/zero</code></td></tr>
+<tr><td><code>/tmp</code></td><td>временные файлы, часто очищается при перезагрузке</td></tr>
+<tr><td><code>/opt</code></td><td>самодостаточные сторонние программы в своих каталогах</td></tr>
+<tr><td><code>/home</code></td><td>домашние каталоги пользователей</td></tr>
+<tr><td><code>/root</code></td><td>домашний каталог администратора</td></tr>
+<tr><td><code>/boot</code></td><td>ядро, initramfs и файлы загрузчика</td></tr>
+<tr><td><code>/lib</code>, <code>/lib64</code></td><td>библиотеки для программ из <code>/bin</code> и <code>/sbin</code>, модули ядра в <code>/lib/modules</code></td></tr>
+<tr><td><code>/run</code></td><td>данные текущей работы: PID-файлы, сокеты, блокировки, очищается при загрузке</td></tr>
+<tr><td><code>/mnt</code>, <code>/media</code></td><td>места для ручного и автоматического подключения носителей</td></tr>
+<tr><td><code>/srv</code></td><td>данные служб, которые система отдаёт наружу</td></tr>
+</table></div>
+<h3 id="l1-3">1.3 Слияние /usr</h3>
+<p>Исторически <code>/bin</code> и <code>/sbin</code> нужны были для загрузки до подключения <code>/usr</code>. Сейчас многие системы делают <code>/bin</code>, <code>/sbin</code> и <code>/lib</code> ссылками на каталоги внутри <code>/usr</code>, поэтому команда лежит по обоим путям.</p>
+<pre><code>ls -ld /bin /sbin /lib
+which ls
+readlink -f /bin/ls</code></pre>
+<h3 id="l1-4">1.4 Виртуальные файловые системы</h3>
+<p><code>/proc</code>, <code>/sys</code>, <code>/dev</code> и <code>/run</code> не лежат на диске, ядро строит их в памяти. Чтение такого файла это запрос к ядру, а запись часто меняет настройку на лету.</p>
+<pre><code>cat /proc/cpuinfo
+cat /proc/meminfo
+cat /proc/self/status
+ls /sys/class/net
+cat /sys/class/power_supply/BAT0/capacity</code></pre>
+<h3 id="l1-5">1.5 Пути и навигация</h3>
+<ul><li>Абсолютный путь начинается с <code>/</code>, относительный считается от текущего каталога</li><li><code>.</code> это текущий каталог, <code>..</code> родительский, <code>~</code> домашний каталог пользователя</li><li>Регистр важен: <code>File</code> и <code>file</code> разные файлы. Имена, начинающиеся с точки, скрыты</li><li>Пути ищут командами <code>find</code>, <code>locate</code> и <code>which</code>, место занимаемое каталогом показывает <code>du</code></li></ul>
+<pre><code>cd /var/log
+cd ..
+cd ~
+ls -la
+find /etc -name "*.conf"
+du -sh /var/log</code></pre>
+<h2 id="l-boot">2. Загрузка системы и ядро</h2>
+<p>От нажатия кнопки до приглашения входа проходит несколько этапов. Каждый запускает следующий и передаёт ему управление.</p>
+<h3 id="l2-1">2.1 Этапы загрузки</h3>
+<ol class="steps"><li><b>Прошивка (BIOS или UEFI).</b> Проверяет железо, находит загрузочное устройство и запускает код с него</li><li><b>Загрузчик (GRUB, Limine, systemd-boot).</b> Показывает меню, загружает в память ядро и initramfs, передаёт ядру параметры</li><li><b>Ядро Linux.</b> Инициализирует память, процессоры и драйверы, распаковывает initramfs и подключает корневую файловую систему</li><li><b>Init (PID 1).</b> Первый процесс пространства пользователя: systemd, OpenRC, runit и другие. Поднимает службы и терминалы</li><li><b>Вход.</b> Менеджер входа или <code>getty</code> просит имя и пароль и запускает оболочку</li></ol>
+<h3 id="l2-2">2.2 BIOS и UEFI</h3>
+<div class="sc"><table><tr><th></th><th>BIOS (legacy)</th><th>UEFI</th></tr>
+<tr><td>Таблица разделов</td><td>MBR (dos)</td><td>GPT</td></tr>
+<tr><td>Откуда грузится</td><td>код в первом секторе диска</td><td>файл <code>.efi</code> на разделе ESP (FAT)</td></tr>
+<tr><td>Предел диска</td><td>2 ТБ для MBR</td><td>практически нет</td></tr>
+<tr><td>Secure Boot</td><td>нет</td><td>есть, проверяет подписи загружаемого кода</td></tr>
+</table></div>
+<pre><code>ls /sys/firmware/efi
+efibootmgr -v</code></pre>
+<p>Если каталог <code>/sys/firmware/efi</code> существует, система загружена через UEFI.</p>
+<h3 id="l2-3">2.3 Загрузчик и initramfs</h3>
+<p>Загрузчик лежит в <code>/boot</code> или на разделе ESP и хранит записи: путь к ядру, к initramfs и строку параметров. Initramfs это маленький архив, который ядро распаковывает в память. В нём есть драйверы и скрипты, нужные, чтобы найти и подключить корень: например, драйвер RAID, расшифровка LUKS или LVM. Когда корень подключён, управление переходит к настоящему init. Ядро со всеми нужными драйверами внутри может обойтись без initramfs.</p>
+<h3 id="l2-4">2.4 Параметры ядра</h3>
+<pre><code>cat /proc/cmdline</code></pre>
+<div class="sc"><table><tr><th>Параметр</th><th>Смысл</th></tr>
+<tr><td><code>root=</code></td><td>где корневая файловая система: <code>/dev/sda2</code> или <code>UUID=...</code></td></tr>
+<tr><td><code>ro</code> / <code>rw</code></td><td>подключить корень только для чтения или для записи</td></tr>
+<tr><td><code>quiet</code></td><td>меньше сообщений при загрузке</td></tr>
+<tr><td><code>loglevel=N</code></td><td>уровень подробности сообщений ядра, от 0 до 7</td></tr>
+<tr><td><code>init=</code></td><td>какую программу запустить как PID 1, например <code>init=/bin/sh</code></td></tr>
+<tr><td><code>single</code> или <code>1</code></td><td>одиночный режим для ремонта</td></tr>
+<tr><td><code>nomodeset</code></td><td>не включать драйвер видео, помогает при чёрном экране</td></tr>
+<tr><td><code>mem=</code>, <code>maxcpus=</code></td><td>ограничить память или число процессоров</td></tr>
+</table></div>
+<p>Постоянные значения меняют в настройках загрузчика, разовые правят в меню загрузчика перед стартом. Параметры, которые ядро читает во время работы, лежат в <code>/proc/sys</code> и меняются командой <code>sysctl</code>.</p>
+<pre><code>sysctl kernel.hostname
+sysctl -w vm.swappiness=10
+sysctl -a | less</code></pre>
+<h3 id="l2-5">2.5 Init и службы</h3>
+<p>PID 1 это предок всех процессов. Если он завершится, ядро остановится. Init монтирует остальные файловые системы, запускает службы в нужном порядке, подбирает осиротевшие процессы и выключает систему. Разные дистрибутивы используют разные init:</p>
+<div class="sc"><table><tr><th>Init</th><th>Как устроен</th><th>Управление</th></tr>
+<tr><td>systemd</td><td>юниты, зависимости, параллельный запуск, журнал</td><td><code>systemctl status имя</code></td></tr>
+<tr><td>OpenRC</td><td>скрипты в <code>/etc/init.d/</code>, уровни запуска</td><td><code>rc-service имя start</code></td></tr>
+<tr><td>runit</td><td>каталоги служб, супервизор следит за каждой</td><td><code>sv status имя</code></td></tr>
+<tr><td>SysV init</td><td>скрипты по уровням <code>/etc/rc*.d/</code></td><td><code>service имя start</code></td></tr>
+</table></div>
+<h3 id="l2-6">2.6 Модули ядра</h3>
+<p>Модуль это часть ядра, которую можно подключить и убрать без перезагрузки: драйвер, файловая система, сетевой протокол. Файлы лежат в <code>/lib/modules/версия/</code>, правила загрузки в <code>/etc/modprobe.d/</code>.</p>
+<pre><code>lsmod
+modinfo имя
+modprobe имя
+modprobe -r имя
+uname -r</code></pre>
+<h3 id="l2-7">2.7 Устройства и сообщения ядра</h3>
+<p>Когда ядро находит устройство, демон <code>udev</code> читает его свойства и создаёт файл в <code>/dev</code> с нужными правами. Блочные устройства (диски) и символьные (терминалы, мышь) различаются по типу и паре чисел major и minor.</p>
+<pre><code>ls -l /dev/sda /dev/null
+lspci
+lsusb
+udevadm info /dev/sda
+dmesg | tail -n 30
+journalctl -k</code></pre>
+<h2 id="l-perms">3. Права доступа и пользователи</h2>
+<p>Linux это многопользовательская система. У каждого файла и процесса есть владелец, а права решают, что можно делать: читать, писать, выполнять.</p>
+<h3 id="l3-1">3.1 Владелец, группа, остальные</h3>
+<p>У каждого файла есть владелец (user), группа (group) и всё остальные (others). Права задаются для каждой из трёх категорий отдельно.</p>
+<pre><code>ls -l /etc/passwd
+-rw-r--r-- 1 root root 2345 Jan  5 10:11 /etc/passwd</code></pre>
+<p>Первый символ строки это тип (<code>-</code> файл, <code>d</code> каталог, <code>l</code> ссылка, <code>b</code> и <code>c</code> устройства), дальше три тройки <code>rwx</code> для владельца, группы и остальных, потом владелец и группа.</p>
+<h3 id="l3-2">3.2 Биты rwx</h3>
+<div class="sc"><table><tr><th>Бит</th><th>Число</th><th>Для файла</th><th>Для каталога</th></tr>
+<tr><td><code>r</code></td><td>4</td><td>читать содержимое</td><td>видеть список имён</td></tr>
+<tr><td><code>w</code></td><td>2</td><td>изменять содержимое</td><td>создавать, удалять и переименовывать файлы внутри</td></tr>
+<tr><td><code>x</code></td><td>1</td><td>запускать как программу</td><td>входить в каталог и обращаться к файлам по имени</td></tr>
+</table></div>
+<p>Права записывают числом: сумма битов для каждой категории. <code>rw-r--r--</code> это 6, 4, 4, то есть <code>644</code>. <code>rwxr-xr-x</code> это <code>755</code>.</p>
+<h3 id="l3-3">3.3 chmod, chown, chgrp и umask</h3>
+<pre><code>chmod 644 file
+chmod u+x script.sh
+chmod go-w file
+chmod -R 755 dir
+chown alice file
+chown alice:staff file
+chgrp staff file
+umask</code></pre>
+<p><code>chmod</code> меняет права, <code>chown</code> и <code>chgrp</code> меняют владельца и группу (владельца меняет только root). <code>umask</code> задаёт, какие права отнимаются у новых файлов: при <code>022</code> новый файл получает <code>644</code>, каталог <code>755</code>.</p>
+<h3 id="l3-4">3.4 SUID, SGID и sticky bit</h3>
+<div class="sc"><table><tr><th>Бит</th><th>Число</th><th>Что делает</th><th>Пример</th></tr>
+<tr><td>SUID</td><td>4000</td><td>программа запускается с правами владельца файла, а не запустившего</td><td><code>/usr/bin/passwd</code></td></tr>
+<tr><td>SGID</td><td>2000</td><td>программа запускается с правами группы; в каталоге новые файлы наследуют его группу</td><td>общий рабочий каталог</td></tr>
+<tr><td>sticky</td><td>1000</td><td>в каталоге удалять файл может только его владелец (и владелец каталога)</td><td><code>/tmp</code></td></tr>
+</table></div>
+<pre><code>ls -l /usr/bin/passwd
+ls -ld /tmp
+chmod u+s program
+chmod g+s dir
+chmod +t dir
+find / -perm -4000 -type f 2&gt;/dev/null</code></pre>
+<p>В выводе <code>ls</code> SUID и SGID заменяют <code>x</code> на <code>s</code>, sticky заменяет последний <code>x</code> на <code>t</code>. Лишние SUID-программы это риск: через ошибку в них обычный пользователь получает права владельца, поэтому их список стоит проверять.</p>
+<h3 id="l3-5">3.5 /etc/passwd, /etc/shadow и /etc/group</h3>
+<pre><code>alice:x:1000:1000:Alice:/home/alice:/bin/bash</code></pre>
+<div class="sc"><table><tr><th>Поле</th><th>Смысл</th></tr>
+<tr><td><code>alice</code></td><td>имя входа</td></tr>
+<tr><td><code>x</code></td><td>пароль хранится в <code>/etc/shadow</code></td></tr>
+<tr><td><code>1000</code></td><td>UID, номер пользователя; 0 это root, обычные обычно от 1000</td></tr>
+<tr><td><code>1000</code></td><td>GID основной группы</td></tr>
+<tr><td><code>Alice</code></td><td>комментарий, обычно полное имя</td></tr>
+<tr><td><code>/home/alice</code></td><td>домашний каталог</td></tr>
+<tr><td><code>/bin/bash</code></td><td>оболочка при входе; <code>/usr/sbin/nologin</code> запрещает вход</td></tr>
+</table></div>
+<p>Файл <code>/etc/passwd</code> читают все, потому что программам нужно сопоставлять UID с именами. Хеши паролей поэтому вынесены в <code>/etc/shadow</code>, который читает только root:</p>
+<pre><code>alice:$6$salt$hash:19700:0:99999:7:::</code></pre>
+<p>Поля: имя, хеш пароля (<code>!</code> или <code>*</code> означает, что пароль войти не даёт), дата последней смены в днях с 1970 года, минимальный и максимальный срок пароля, предупреждение, срок блокировки. Группы лежат в <code>/etc/group</code> в виде <code>имя:x:GID:список-участников</code>.</p>
+<h3 id="l3-6">3.6 Управление пользователями и повышение прав</h3>
+<pre><code>id
+whoami
+groups
+useradd -m -s /bin/bash bob
+passwd bob
+usermod -aG wheel bob
+userdel -r bob
+su - bob</code></pre>
+<p><code>sudo</code> и <code>doas</code> запускают одну команду с правами root по правилам из <code>/etc/sudoers</code> или <code>/etc/doas.conf</code>. Работать постоянно под root нельзя: любая ошибка или вредоносная команда получает полный доступ.</p>
+<h2 id="l-proc">4. Процессы, службы и терминал</h2>
+<h3 id="l4-1">4.1 Что такое процесс</h3>
+<p>Процесс это запущенная программа: код, память, открытые файлы и числовой идентификатор PID. У каждого процесса есть родитель (PPID), владелец и текущий каталог. Новые процессы создаются в два шага: <code>fork</code> копирует процесс, а <code>exec</code> заменяет код копии новой программой. Всё дерево начинается с PID 1.</p>
+<pre><code>ps aux
+ps -ef --forest
+pstree -p
+top
+ls /proc/$$</code></pre>
+<div class="sc"><table><tr><th>Состояние</th><th>Смысл</th></tr>
+<tr><td><code>R</code></td><td>выполняется или готов выполняться</td></tr>
+<tr><td><code>S</code></td><td>спит, ждёт события</td></tr>
+<tr><td><code>D</code></td><td>ждёт ввода-вывода, прервать нельзя</td></tr>
+<tr><td><code>T</code></td><td>остановлен</td></tr>
+<tr><td><code>Z</code></td><td>зомби: завершился, но родитель ещё не забрал код возврата</td></tr>
+</table></div>
+<h3 id="l4-2">4.2 Сигналы</h3>
+<p>Сигнал это короткое сообщение процессу от ядра, от другого процесса или с клавиатуры. Большинство можно перехватить, <code>SIGKILL</code> и <code>SIGSTOP</code> нельзя.</p>
+<div class="sc"><table><tr><th>Сигнал</th><th>Номер</th><th>Смысл</th></tr>
+<tr><td><code>SIGHUP</code></td><td>1</td><td>терминал закрыт; службы часто перечитывают настройки</td></tr>
+<tr><td><code>SIGINT</code></td><td>2</td><td>прерывание, Ctrl+C</td></tr>
+<tr><td><code>SIGQUIT</code></td><td>3</td><td>выход с дампом памяти, Ctrl+\</td></tr>
+<tr><td><code>SIGKILL</code></td><td>9</td><td>немедленно убить, процесс не успевает прибраться</td></tr>
+<tr><td><code>SIGTERM</code></td><td>15</td><td>вежливо попросить завершиться, сигнал по умолчанию</td></tr>
+<tr><td><code>SIGSTOP</code>, <code>SIGCONT</code></td><td>19, 18</td><td>приостановить и продолжить</td></tr>
+</table></div>
+<pre><code>kill 1234
+kill -9 1234
+kill -HUP 1234
+pkill firefox
+killall -TERM имя</code></pre>
+<p>Сначала шлют <code>SIGTERM</code>, и только если процесс не реагирует, <code>SIGKILL</code>.</p>
+<h3 id="l4-3">4.3 Демоны, службы и фоновая работа</h3>
+<p>Демон это процесс без терминала, который работает в фоне и обслуживает запросы: <code>sshd</code>, <code>cron</code>, веб-сервер. Их запускает и перезапускает init. В оболочке задачу можно отправить в фон и вернуть обратно:</p>
+<pre><code>sleep 300 &amp;
+jobs
+fg %1
+bg %1
+nohup долгая-команда &amp;
+nice -n 10 команда
+renice 5 -p 1234</code></pre>
+<p><code>Ctrl+Z</code> приостанавливает задачу, <code>bg</code> продолжает её в фоне, <code>fg</code> возвращает на передний план. <code>nohup</code> защищает от <code>SIGHUP</code> при закрытии терминала.</p>
+<h3 id="l4-4">4.4 Потоки ввода и вывода</h3>
+<div class="sc"><table><tr><th>Поток</th><th>Номер</th><th>Назначение</th></tr>
+<tr><td><code>stdin</code></td><td>0</td><td>ввод, по умолчанию клавиатура</td></tr>
+<tr><td><code>stdout</code></td><td>1</td><td>обычный вывод, по умолчанию экран</td></tr>
+<tr><td><code>stderr</code></td><td>2</td><td>сообщения об ошибках, по умолчанию экран</td></tr>
+</table></div>
+<div class="sc"><table><tr><th>Запись</th><th>Что делает</th></tr>
+<tr><td><code>cmd &gt; file</code></td><td>stdout в файл, файл перезаписывается</td></tr>
+<tr><td><code>cmd &gt;&gt; file</code></td><td>stdout в конец файла</td></tr>
+<tr><td><code>cmd &lt; file</code></td><td>stdin читается из файла</td></tr>
+<tr><td><code>cmd 2&gt; err.txt</code></td><td>stderr в файл</td></tr>
+<tr><td><code>cmd &gt; all.txt 2&gt;&amp;1</code></td><td>и stdout, и stderr в один файл</td></tr>
+<tr><td><code>cmd &gt; /dev/null</code></td><td>выбросить вывод</td></tr>
+<tr><td><code>cmd1 | cmd2</code></td><td>пайп: stdout первой команды становится stdin второй</td></tr>
+<tr><td><code>cmd | tee file</code></td><td>показать вывод и записать его в файл</td></tr>
+</table></div>
+<pre><code>ls /etc /nonexistent &gt; out.txt 2&gt; err.txt
+dmesg | grep -i usb | wc -l
+cat /var/log/syslog | sort | uniq -c | sort -rn | head</code></pre>
+<h3 id="l4-5">4.5 Работа с текстом</h3>
+<div class="sc"><table><tr><th>Команда</th><th>Что делает</th></tr>
+<tr><td><code>cat</code>, <code>less</code></td><td>показать файл целиком или постранично</td></tr>
+<tr><td><code>head</code>, <code>tail -f</code></td><td>начало файла и непрерывное чтение конца (удобно для журналов)</td></tr>
+<tr><td><code>grep -rin шаблон путь</code></td><td>найти строки по шаблону, рекурсивно, без учёта регистра, с номерами</td></tr>
+<tr><td><code>sed -i s/старое/новое/g</code></td><td>заменить текст в потоке или в файле</td></tr>
+<tr><td><code>awk -F: {print $1}</code></td><td>разбить строки на поля и вывести нужные</td></tr>
+<tr><td><code>cut -d: -f1</code></td><td>вырезать поле или столбец</td></tr>
+<tr><td><code>sort</code>, <code>uniq -c</code></td><td>отсортировать и посчитать повторы</td></tr>
+<tr><td><code>wc -l</code></td><td>посчитать строки, слова, байты</td></tr>
+<tr><td><code>tr</code>, <code>diff</code></td><td>заменить символы, сравнить файлы</td></tr>
+</table></div>
+<pre><code>cut -d: -f1 /etc/passwd | sort
+awk -F: '$3 &gt;= 1000 {print $1}' /etc/passwd
+grep -c bash /etc/shells
+tail -f /var/log/messages</code></pre>
+<h3 id="l4-6">4.6 Мониторинг системы</h3>
+<div class="sc"><table><tr><th>Команда</th><th>Что показывает</th></tr>
+<tr><td><code>top</code>, <code>htop</code></td><td>загрузку процессора, память и процессы в реальном времени</td></tr>
+<tr><td><code>uptime</code></td><td>время работы и средняя нагрузка за 1, 5 и 15 минут</td></tr>
+<tr><td><code>free -h</code></td><td>память и swap</td></tr>
+<tr><td><code>df -h</code></td><td>занятое и свободное место на разделах</td></tr>
+<tr><td><code>du -sh *</code></td><td>размер каталогов</td></tr>
+<tr><td><code>vmstat 1</code>, <code>iostat</code></td><td>память, процессор и дисковый обмен по секундам</td></tr>
+<tr><td><code>lsof</code></td><td>какие файлы и сокеты открыты какими процессами</td></tr>
+<tr><td><code>who</code>, <code>w</code>, <code>last</code></td><td>кто вошёл сейчас и кто входил раньше</td></tr>
+</table></div>
+<h2 id="l-disk">5. Файловые системы, диски и сеть</h2>
+<h3 id="l5-1">5.1 Блочные устройства и разметка</h3>
+<p>Диск в системе это блочное устройство. Имена зависят от типа: <code>/dev/sda</code> (SATA и USB), <code>/dev/nvme0n1</code> (NVMe), <code>/dev/vda</code> (виртуальные). Разделы нумеруются добавлением числа: <code>sda1</code>, <code>nvme0n1p1</code>. Таблица разделов бывает MBR (до 2 ТБ, 4 основных раздела) и GPT (современная, много разделов).</p>
+<pre><code>lsblk -f
+blkid
+fdisk -l
+parted /dev/sda print
+cfdisk /dev/sda</code></pre>
+<div class="warn"><b>Важно</b> Разметка и форматирование стирают данные. Дважды проверь имя устройства командой <code>lsblk</code> до запуска <code>fdisk</code>, <code>parted</code> или <code>mkfs</code>.</div>
+<h3 id="l5-2">5.2 Файловые системы</h3>
+<p>Файловая система это способ хранить файлы на разделе: структуры для имён, прав, блоков данных. Раздел сначала форматируют, потом подключают.</p>
+<div class="sc"><table><tr><th>Тип</th><th>Особенности</th></tr>
+<tr><td><code>ext4</code></td><td>надёжная классика, журнал, по умолчанию во многих системах</td></tr>
+<tr><td><code>btrfs</code></td><td>подтома, снимки, сжатие, контрольные суммы</td></tr>
+<tr><td><code>xfs</code></td><td>быстрая на больших файлах и массивах</td></tr>
+<tr><td><code>vfat</code></td><td>FAT32: раздел ESP, флешки, совместимость с Windows</td></tr>
+<tr><td><code>tmpfs</code></td><td>файловая система в памяти, исчезает при перезагрузке</td></tr>
+<tr><td><code>swap</code></td><td>не файловая система, область подкачки</td></tr>
+</table></div>
+<pre><code>mkfs.ext4 /dev/sdb1
+mkfs.btrfs /dev/sdb1
+mkswap /dev/sdb2
+fsck /dev/sdb1</code></pre>
+<p>Каждый файл описывается индексным дескриптором (inode): права, владелец, размер и расположение блоков, но не имя. Имя это запись в каталоге, которая указывает на inode. Inode конечны, место может быть свободно, а inode закончатся.</p>
+<pre><code>df -i
+ls -i file
+stat file</code></pre>
+<h3 id="l5-3">5.3 Монтирование и fstab</h3>
+<p>Подключение раздела в дерево называется монтированием. Каталог, куда подключают, это точка монтирования.</p>
+<pre><code>mount /dev/sdb1 /mnt
+mount -o ro /dev/sdb1 /mnt
+umount /mnt
+findmnt
+mount -a</code></pre>
+<p>Постоянные подключения описывает <code>/etc/fstab</code>, по строке на раздел, шесть полей:</p>
+<pre><code>UUID=aaaa-1111  /boot  vfat  defaults          0  2
+UUID=0a1b2c3d   /      ext4  defaults,noatime  0  1
+UUID=9f8e7d6c   none   swap  sw                0  0</code></pre>
+<div class="sc"><table><tr><th>Поле</th><th>Смысл</th></tr>
+<tr><td>1</td><td>что монтировать: <code>UUID=</code>, метка или <code>/dev/...</code>; UUID надёжнее, потому что имена <code>sdX</code> могут меняться</td></tr>
+<tr><td>2</td><td>точка монтирования</td></tr>
+<tr><td>3</td><td>тип файловой системы</td></tr>
+<tr><td>4</td><td>опции: <code>defaults</code>, <code>noatime</code>, <code>ro</code>, <code>noexec</code>, <code>nofail</code></td></tr>
+<tr><td>5</td><td>нужна ли резервная копия утилитой <code>dump</code>, обычно 0</td></tr>
+<tr><td>6</td><td>порядок проверки <code>fsck</code>: 1 для корня, 2 для остальных, 0 без проверки</td></tr>
+</table></div>
+<div class="note"><b>Заметка</b> Ошибка в <code>fstab</code> может остановить загрузку. После правки выполни <code>mount -a</code>: он сразу покажет проблему, пока система ещё работает.</div>
+<h3 id="l5-4">5.4 Жёсткие и символические ссылки</h3>
+<div class="sc"><table><tr><th></th><th>Жёсткая</th><th>Символическая</th></tr>
+<tr><td>Что это</td><td>ещё одно имя того же inode</td><td>отдельный файл с путём к цели</td></tr>
+<tr><td>Если удалить оригинал</td><td>данные живы, пока есть хоть одно имя</td><td>ссылка «битая»</td></tr>
+<tr><td>Между разделами</td><td>нельзя</td><td>можно</td></tr>
+<tr><td>На каталог</td><td>нельзя</td><td>можно</td></tr>
+</table></div>
+<pre><code>ln file hard
+ln -s /usr/bin/python3 python
+ls -li
+readlink -f python</code></pre>
+<h3 id="l5-5">5.5 Сеть: интерфейсы и адреса</h3>
+<p>Сетевой интерфейс это точка подключения к сети: <code>lo</code> (петля, адрес <code>127.0.0.1</code>), <code>eth0</code> или <code>enp3s0</code> (кабель), <code>wlan0</code> или <code>wlp2s0</code> (wifi). У интерфейса есть IP-адрес с маской, например <code>192.168.1.10/24</code>. Пакеты в другие сети уходят через шлюз по умолчанию (маршрутизатор).</p>
+<pre><code>ip addr
+ip link
+ip route
+ping -c 3 192.168.1.1
+ip link set eth0 up</code></pre>
+<h3 id="l5-6">5.6 Порты и сокеты</h3>
+<p>Адрес указывает на машину, порт (число от 0 до 65535) на программу. Пара адрес плюс порт с типом протокола называется сокетом. TCP устанавливает соединение и гарантирует доставку, UDP шлёт пакеты без гарантий, зато быстро. Порты ниже 1024 привилегированные: слушать их может только root.</p>
+<div class="sc"><table><tr><th>Порт</th><th>Служба</th></tr>
+<tr><td>22</td><td>SSH</td></tr>
+<tr><td>53</td><td>DNS</td></tr>
+<tr><td>80</td><td>HTTP</td></tr>
+<tr><td>443</td><td>HTTPS</td></tr>
+<tr><td>123</td><td>NTP</td></tr>
+</table></div>
+<pre><code>ss -tulpn
+ss -tn state established
+lsof -i :22
+nc -zv хост 443</code></pre>
+<p>Ключи <code>ss -tulpn</code> показывают слушающие TCP и UDP сокеты вместе с процессом и числовыми портами. Unix-сокеты это файлы в файловой системе, через них общаются программы на одной машине.</p>
+<h3 id="l5-7">5.7 DNS и имена</h3>
+<p>DNS переводит имена в IP-адреса. Система сначала смотрит в <code>/etc/hosts</code>, потом спрашивает серверы из <code>/etc/resolv.conf</code>. Порядок источников задаёт <code>/etc/nsswitch.conf</code>.</p>
+<pre><code>cat /etc/hosts
+cat /etc/resolv.conf
+cat /etc/hostname
+dig example.org
+host example.org
+getent hosts example.org</code></pre>
+<div class="sc"><table><tr><th>Файл</th><th>Назначение</th></tr>
+<tr><td><code>/etc/hostname</code></td><td>имя компьютера</td></tr>
+<tr><td><code>/etc/hosts</code></td><td>локальная таблица имён и адресов</td></tr>
+<tr><td><code>/etc/resolv.conf</code></td><td>адреса DNS-серверов</td></tr>
+<tr><td><code>/etc/nsswitch.conf</code></td><td>в каком порядке искать имена, пользователей и группы</td></tr>
+</table></div>
+<footer>
+<p>© 2026 The Kryonux Project. Лицензия GNU GPLv3. </p>
+<p>Рецепты пакетов написаны для Kryonux и распространяются под лицензией проекта.</p>
+<p><a href="https://github.com/wh1laye/Kryonux">github.com/wh1laye/Kryonux</a><br><a href="https://github.com/wh1laye/kpkg-recipes">github.com/wh1laye/kpkg-recipes</a></p>
+</footer>
+</main>
 </div>
-<script src="hb.js?v=9"></script>
+<script src="modes.js?v=1"></script>
+<script src="hb.js?v=10"></script>
 <script src="cmdhelp.js?v=1" defer></script>
 <script src="../ui.js?v=2" defer></script>
 </body>

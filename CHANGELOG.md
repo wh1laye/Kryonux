@@ -7,6 +7,12 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [v0.0.1] - 2026-11-25
 
 ### 🌐 Website
+#### Added
+- Handbook: a two mode switch at the top of the side menu, `Kryonux` (default) and `Linux`, in the Russian page and in `docs/handbook/en/`; the mode is kept in `localStorage` (`hbdoc`) and follows a `#` link to a chapter of the other mode, the contents and the Ctrl+K search follow the active mode (new `docs/handbook/modes.js`)
+- Handbook, Kryonux mode: five chapters on how the distribution works inside (architecture and build chain, `kpkg` internals and paths, recipe format and layout, building the kernel, stage 3 and the iso, utilities and sysctl settings); the questions chapter is now chapter 15
+- Handbook, Linux mode: a distribution independent knowledge base with five chapters (FHS, boot process and kernel, permissions and users, processes and the terminal, filesystems, disks and network)
+- `sw.js` cache version bumped to 49
+
 #### Changed
 - Website: page backgrounds on the home page, 404, captcha gate and handbook are now a flat theme colour with no decor; Night and Nord got their own palettes and the Forest and Rain effects were retuned for the light themes; the handbook lost the boot mode switch and the manual install chapter (chapters renumbered), the demo terminal and `kpkg` help no longer use Portage-style output or flags, and the gap between the logo and the handbook label was restored without a divider
 - Settings: the "Стекло" tab and all `backdrop-filter` blur effects were removed, remaining options are grouped into Вид / Цвета / Чтение / Эффекты / Оформление, the font choice was removed and Comfortaa Bold is the only site font; the logo divider, the handbook search input frame, the extra terminal lines on the home page and the doubled header progress line were fixed; turning the accent gradient off now fully resets it to the theme accent

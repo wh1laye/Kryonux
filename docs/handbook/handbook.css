@@ -103,3 +103,10 @@ main h3{scroll-margin-top:120px}
 .hbd.on::before{content:"\2713  "attr(data-t)}
 
 .sxi input,.sxi input:focus,.sxi input:focus-visible{border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important;background:none!important}
+main[hidden],.toc[hidden]{display:none!important}
+.hbm{margin:0 0 14px}
+.hbm button{font-weight:600}
+#linux .hbq{margin:22px 0 14px}
+#linux .hbq1 code{font-size:13px}
+#linux h2{margin-top:44px}
+@media(max-width:860px){.hbm{margin-bottom:12px}}

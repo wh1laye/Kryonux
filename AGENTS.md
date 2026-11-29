@@ -50,6 +50,7 @@ Instructions for AI coding agents (OpenCode, Claude Code and others) working in 
   - Website pages: Russian, with every visible string translated in `docs/i18n.js` (or the page's `I18N_EXTRA`); the handbook also has `docs/handbook/en/`
 - **Website visuals:** no emojis and no cloud imagery; use SVG or PNG icons and the logo (`docs/logo.svg`, `docs/logo.png`). Emojis are allowed in `README.md` and other repository docs
 - **Fastfetch logo:** the Kryonux K ASCII logo lives in `tools/stage3/fastfetch.jsonc` and is installed as `/etc/xdg/fastfetch/config.jsonc` in stage 3. It is not part of the website
+- **Handbook modes:** `docs/handbook/` has two modes, `Kryonux` and `Linux`, switched by `docs/handbook/modes.js` (`#kryonux` and `#linux` mains, one contents nav per mode, state in `localStorage` key `hbdoc`); keep the Russian page and `docs/handbook/en/` in sync, and Linux mode stays distribution independent
 - **Sandbox:** the browser sandbox page was removed; do not reintroduce it
 - **Sitemap:** keep `docs/sitemap.xml` and `docs/robots.txt` in sync with both website domains when pages are added or removed
 - **Service worker:** bump `V` in `docs/sw.js` when cached website assets change

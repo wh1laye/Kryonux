@@ -24,7 +24,7 @@
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <link rel="stylesheet" href="../../fonts.css?v=1">
 <link rel="stylesheet" href="../../style.css?v=19">
-<link rel="stylesheet" href="../handbook.css?v=10">
+<link rel="stylesheet" href="../handbook.css?v=11">
 <link rel="stylesheet" href="../../theme.css?v=12">
 <link rel="stylesheet" href="../../settings.css?v=8">
 <link rel="stylesheet" href="../../ui.css?v=5">
@@ -40,10 +40,17 @@
 <nav class="hl"><a class="gh" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></a><a class="gh on" aria-current="page" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg><span>Handbook</span></a><div class="ddw"><button type="button" class="gh" id="ob" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg><span>More</span></button><div class="ddm" id="om" hidden><div class="ddh">Verification</div><a class="ddi" href="../../status/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Build status</a><div class="ddh">Project</div><a class="ddi" href="../../news/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 5.6 6 .6-4.5 4 1.4 6-5.3-3.2L6.7 19.2l1.4-6-4.5-4 6-.6z"/></svg>News</a><a class="ddi" href="../../hardware/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>Hardware</a><a class="ddi" href="../../compare/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 20h14M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/></svg>Comparison</a><a class="ddi" href="../../security/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Security</a></div></div><a class="gh" href="../../forum/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Forum</span></a><a class="gh" href="../../releases/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Releases</span></a></nav>
 </header>
 <div class="layout">
-<nav class="toc" aria-label="Contents">
-<button type="button" class="tsr" id="tsr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search</span><kbd>ctrl k</kbd></button>
+<nav class="toc" data-doc="kryonux" aria-label="Contents">
+<div class="hbm seg2" role="group" aria-label="Handbook mode"><button type="button" data-m="kryonux" class="on" aria-pressed="true">Kryonux</button><button type="button" data-m="linux" aria-pressed="false">Linux</button></div>
+<button type="button" class="tsr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search</span><kbd>ctrl k</kbd></button>
 <details open><summary>Contents</summary>
-<ol><li><a href="#about">1. About Kryonux</a><ol><li><a href="#s1-1">1.1 Requirements</a></li><li><a href="#s1-2">1.2 What is inside</a></li><li><a href="#s1-3">1.3 What is tuned for speed and security</a></li><li><a href="#s1-4">1.4 What is not there yet</a></li></ol></li><li><a href="#prep">2. Preparation</a><ol><li><a href="#s2-1">2.1 Writing the iso to a stick</a></li><li><a href="#s2-2">2.2 Logging in to the live system</a></li><li><a href="#s2-3">2.3 Network</a></li></ol></li><li><a href="#quick">3. One-command install</a><ol></ol></li><li><a href="#after">4. After the install</a><ol><li><a href="#s4-1">4.1 Login and rights</a></li><li><a href="#s4-2">4.2 Timezone and hostname</a></li><li><a href="#s4-3">4.3 Network</a></li><li><a href="#s4-4">4.4 Services and firewall</a></li><li><a href="#s4-5">4.5 Swap and zram</a></li><li><a href="#s4-6">4.6 Hardening: apparmor, uki, tpm2, cis</a></li></ol></li><li><a href="#cpkg">5. Packages and kpkg</a><ol></ol></li><li><a href="#kernel">6. Your own kernel (optional)</a><ol></ol></li><li><a href="#maint">7. Maintenance</a><ol></ol></li><li><a href="#errors">8. Errors and fixes</a><ol></ol></li><li><a href="#cheat">9. Cheat sheet</a><ol></ol></li><li><a href="#faq">10. Questions</a><ol><li><a href="#s10-1">Can it run on a server</a></li><li><a href="#s10-2">Where to download the image</a></li><li><a href="#s10-3">Is secure boot available</a></li></ol></li></ol></details>
+<ol><li class="tg">Installation and use</li><li><a href="#about">1. About Kryonux</a><ol><li><a href="#s1-1">1.1 Requirements</a></li><li><a href="#s1-2">1.2 What is inside</a></li><li><a href="#s1-3">1.3 What is tuned for speed and security</a></li><li><a href="#s1-4">1.4 What is not there yet</a></li></ol></li><li><a href="#prep">2. Preparation</a><ol><li><a href="#s2-1">2.1 Writing the iso to a stick</a></li><li><a href="#s2-2">2.2 Logging in to the live system</a></li><li><a href="#s2-3">2.3 Network</a></li></ol></li><li><a href="#quick">3. One-command install</a><ol></ol></li><li><a href="#after">4. After the install</a><ol><li><a href="#s4-1">4.1 Login and rights</a></li><li><a href="#s4-2">4.2 Timezone and hostname</a></li><li><a href="#s4-3">4.3 Network</a></li><li><a href="#s4-4">4.4 Services and firewall</a></li><li><a href="#s4-5">4.5 Swap and zram</a></li><li><a href="#s4-6">4.6 Hardening: apparmor, uki, tpm2, cis</a></li></ol></li><li><a href="#cpkg">5. Packages and kpkg</a><ol></ol></li><li><a href="#kernel">6. Your own kernel (optional)</a><ol></ol></li><li><a href="#maint">7. Maintenance</a><ol></ol></li><li><a href="#errors">8. Errors and fixes</a><ol></ol></li><li><a href="#cheat">9. Cheat sheet</a><ol></ol></li><li class="tg">How Kryonux works</li><li><a href="#arch">10. Project architecture</a><ol><li><a href="#k10-1">10.1 System layers</a></li><li><a href="#k10-2">10.2 The build chain</a></li><li><a href="#k10-3">10.3 Architecture features</a></li></ol></li><li><a href="#kpkgin">11. Inside kpkg</a><ol><li><a href="#k11-1">11.1 What it consists of</a></li><li><a href="#k11-2">11.2 What happens on install</a></li><li><a href="#k11-3">11.3 Paths and the database</a></li><li><a href="#k11-4">11.4 Failure protection</a></li><li><a href="#k11-5">11.5 The config.kpkg settings</a></li><li><a href="#k11-6">11.6 kpkg commands</a></li></ol></li><li><a href="#recipe">12. Recipes and file layout</a><ol><li><a href="#k12-1">12.1 Where a recipe lives</a></li><li><a href="#k12-2">12.2 Header fields</a></li><li><a href="#k12-3">12.3 Build functions</a></li><li><a href="#k12-4">12.4 A sample recipe</a></li><li><a href="#k12-5">12.5 Checking and installing your own recipe</a></li></ol></li><li><a href="#buildsys">13. Building the system</a><ol><li><a href="#k13-1">13.1 The kryonk kernel</a></li><li><a href="#k13-2">13.2 Stage 3</a></li><li><a href="#k13-3">13.3 The live iso and signatures</a></li><li><a href="#k13-4">13.4 Project checks</a></li></ol></li><li><a href="#utils">14. Utilities and system configuration</a><ol><li><a href="#k14-1">14.1 Key utilities</a></li><li><a href="#k14-2">14.2 Stage 3 configuration files</a></li><li><a href="#k14-3">14.3 sysctl parameters</a></li><li><a href="#k14-4">14.4 OpenRC services</a></li></ol></li><li class="tg">Questions</li><li><a href="#faq">15. Questions</a><ol><li><a href="#s10-1">Can it run on a server</a></li><li><a href="#s10-2">Where to download the image</a></li><li><a href="#s10-3">Is secure boot available</a></li></ol></li></ol></details>
+</nav>
+<nav class="toc" data-doc="linux" hidden aria-label="Linux contents">
+<div class="hbm seg2" role="group" aria-label="Handbook mode"><button type="button" data-m="kryonux" aria-pressed="false">Kryonux</button><button type="button" data-m="linux" class="on" aria-pressed="true">Linux</button></div>
+<button type="button" class="tsr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search</span><kbd>ctrl k</kbd></button>
+<details open><summary>Contents</summary>
+<ol><li><a href="#l-fhs">1. Filesystem hierarchy (FHS)</a><ol><li><a href="#l1-1">1.1 Everything is a file</a></li><li><a href="#l1-2">1.2 Top level directories</a></li><li><a href="#l1-3">1.3 The /usr merge</a></li><li><a href="#l1-4">1.4 Virtual filesystems</a></li><li><a href="#l1-5">1.5 Paths and navigation</a></li></ol></li><li><a href="#l-boot">2. Boot process and the kernel</a><ol><li><a href="#l2-1">2.1 Boot stages</a></li><li><a href="#l2-2">2.2 BIOS and UEFI</a></li><li><a href="#l2-3">2.3 The bootloader and the initramfs</a></li><li><a href="#l2-4">2.4 Kernel parameters</a></li><li><a href="#l2-5">2.5 Init and services</a></li><li><a href="#l2-6">2.6 Kernel modules</a></li><li><a href="#l2-7">2.7 Devices and kernel messages</a></li></ol></li><li><a href="#l-perms">3. Permissions and users</a><ol><li><a href="#l3-1">3.1 Owner, group, others</a></li><li><a href="#l3-2">3.2 The rwx bits</a></li><li><a href="#l3-3">3.3 chmod, chown, chgrp and umask</a></li><li><a href="#l3-4">3.4 SUID, SGID and the sticky bit</a></li><li><a href="#l3-5">3.5 /etc/passwd, /etc/shadow and /etc/group</a></li><li><a href="#l3-6">3.6 Managing users and privilege escalation</a></li></ol></li><li><a href="#l-proc">4. Processes, services and the terminal</a><ol><li><a href="#l4-1">4.1 What a process is</a></li><li><a href="#l4-2">4.2 Signals</a></li><li><a href="#l4-3">4.3 Daemons, services and background jobs</a></li><li><a href="#l4-4">4.4 Input and output streams</a></li><li><a href="#l4-5">4.5 Working with text</a></li><li><a href="#l4-6">4.6 System monitoring</a></li></ol></li><li><a href="#l-disk">5. Filesystems, disks and network</a><ol><li><a href="#l5-1">5.1 Block devices and partitioning</a></li><li><a href="#l5-2">5.2 Filesystems</a></li><li><a href="#l5-3">5.3 Mounting and fstab</a></li><li><a href="#l5-4">5.4 Hard and symbolic links</a></li><li><a href="#l5-5">5.5 Network: interfaces and addresses</a></li><li><a href="#l5-6">5.6 Ports and sockets</a></li><li><a href="#l5-7">5.7 DNS and names</a></li></ol></li></ol></details>
 </nav>
 <main id="kryonux">
 <h1>Kryonux handbook</h1>
@@ -188,7 +195,216 @@ df -h</code></pre>
 <tr><td><code>iwctl</code></td><td>Wifi</td></tr>
 <tr><td><code>lsblk -f</code></td><td>Disks and filesystems</td></tr>
 </table></div>
-<h2 id="faq">10. Questions</h2>
+<h2 id="arch" data-x>10. Project architecture</h2>
+<p>Kryonux is made of parts that are built one from another: the kryonk kernel, the kpkg package manager, stage 3 and the live iso. Package recipes live in a separate repository.</p>
+<h3 id="k10-1">10.1 System layers</h3>
+<div class="sc"><table><tr><th>Layer</th><th>What it is</th><th>Where it lives</th></tr>
+<tr><td>kryonk</td><td>Linux 6.18 LTS with a patch series and a hardened config</td><td><code>tools/kernel/</code></td></tr>
+<tr><td>kpkg</td><td>A package manager in C that builds from source</td><td><code>kpkg/</code></td></tr>
+<tr><td>Recipes</td><td>A tree of <code>.kpkg</code> files, a separate repository</td><td><code>wh1laye/kpkg-recipes</code></td></tr>
+<tr><td>Stage 3</td><td>The minimal base: toolchain, core utilities, networking and kpkg</td><td><code>tools/stage3/</code>, <code>tools/build-stage3.sh</code></td></tr>
+<tr><td>Live iso</td><td>A squashfs image, Limine and the <code>kryonux-install</code> installer</td><td><code>tools/iso/</code>, <code>tools/mkiso.sh</code></td></tr>
+<tr><td>Website</td><td>Static pages and this handbook</td><td><code>docs/</code></td></tr>
+</table></div>
+<h3 id="k10-2">10.2 The build chain</h3>
+<ol class="steps"><li><code>build-kryonk.sh</code> builds the kernel from kernel.org sources and verifies the PGP signature of the archive</li><li><code>build-stage3.sh</code> starts a chroot and runs <code>build-inside.sh</code>, which installs packages with kpkg from the list <code>kryonux-packages.list</code></li><li>The first stage 3 has no previous base: it is built from a temporary debootstrap seed, and <code>apt</code> and <code>dpkg</code> are removed before packing</li><li><code>mkiso.sh</code> unpacks stage 3 and the kernel, <code>mkiso-inside.sh</code> assembles the squashfs and the Limine boot setup</li><li>From the live iso <code>kryonux-install</code> puts the system on the disk. Every artifact has a <code>.sha256</code> file and a minisign signature, the key is in <code>docs/kryonux.pub</code></li></ol>
+<h3 id="k10-3">10.3 Architecture features</h3>
+<ul><li><b>No systemd.</b> glibc and OpenRC: services are plain scripts, <code>opendoas</code> instead of <code>sudo</code></li><li><b>Source only.</b> There are no prebuilt binary packages, kpkg builds everything from recipes</li><li><b>Verification cannot be turned off.</b> SHA256 of every source, minisign for the recipe tree and for kpkg self-updates</li><li><b>The kernel is a set of patches.</b> kryonk is a patch series and scripted edits on top of kernel.org, third-party patch sets are not added</li><li><b>A minimal stage 3.</b> A package enters the list only if the system cannot work without it</li><li><b>Safe changes.</b> A lock, an unfinished transaction marker and btrfs snapshots before an upgrade</li><li><b>Target.</b> x86_64, UEFI and BIOS, ext4 and btrfs, optionally LUKS2 with TPM2 and custom Secure Boot with a UKI</li></ul>
+<h2 id="kpkgin" data-x>11. Inside kpkg</h2>
+<p>kpkg is a single program in C, not a wrapper around another package manager. The sources are in <code>kpkg/</code>, built with <code>make -C kpkg</code> and <code>-Werror</code>.</p>
+<h3 id="k11-1">11.1 What it consists of</h3>
+<div class="sc"><table><tr><th>File</th><th>What it does</th></tr>
+<tr><td><code>kpkg.c</code></td><td>command parsing, help, the unfinished transaction warning, the <code>-p</code> dry run</td></tr>
+<tr><td><code>cmds.c</code></td><td>manager commands: install, remove, upgrade, clean, search, info, list and others</td></tr>
+<tr><td><code>recipe.c</code></td><td>parsing <code>.kpkg</code> without running a shell, linting, finding recipes and versions</td></tr>
+<tr><td><code>build.c</code></td><td>downloading sources, build phases, installing into an image, protecting files in <code>/etc</code></td></tr>
+<tr><td><code>db.c</code></td><td>the database of installed packages and the world list</td></tr>
+<tr><td><code>lock.c</code></td><td>the lock, the transaction journal, the battery check</td></tr>
+<tr><td><code>snap.c</code></td><td>btrfs snapshots and rollback</td></tr>
+<tr><td><code>update.c</code></td><td>kpkg self-update and minisign signature checks</td></tr>
+<tr><td><code>check.c</code></td><td>checking a whole recipe tree</td></tr>
+<tr><td><code>util.c</code></td><td>running processes, downloading files, comparing versions, reading settings</td></tr>
+</table></div>
+<h3 id="k11-2">11.2 What happens on install</h3>
+<ol class="steps"><li>The name is parsed: <code>name</code>, <code>category/name</code> or <code>name@version</code>. A path to a <code>.kpkg</code> file can be given instead</li><li>The recipe is looked up in the tree, the best version is taken and the install plan is built from <code>DEPEND</code> and <code>RDEPEND</code></li><li>kpkg shows the plan and asks for confirmation. <code>-y</code> skips the question, <code>-p</code> only shows the plan</li><li>Sources are downloaded into <code>distdir</code> over https only and checked against the recipe <code>SHA256</code>. Without a match the build never starts</li><li>The archive is unpacked in <code>workdir</code>, then <code>prepare</code>, <code>configure</code>, <code>build</code> and <code>install</code> run in turn. Files are installed into a temporary <code>DESTDIR</code></li><li><code>pre_install</code> runs, files move into the system (files in <code>/etc</code> that you edited are kept), then <code>post_install</code> runs</li><li>The lists of files and directories are written to the database. If the package was installed explicitly (without <code>-o</code>), it goes into world</li></ol>
+<h3 id="k11-3">11.3 Paths and the database</h3>
+<div class="sc"><table><tr><th>Path</th><th>Purpose</th></tr>
+<tr><td><code>/etc/kpkg/kpkg.conf</code></td><td>main paths, job count, snapshot count</td></tr>
+<tr><td><code>/etc/kpkg/config.kpkg</code></td><td>user settings, empty by default</td></tr>
+<tr><td><code>/etc/kpkg/kryonux.pub</code>, <code>recipes.pub</code></td><td>minisign keys for self-updates and for the recipe tree</td></tr>
+<tr><td><code>/var/db/repos/kpkg-recipes</code></td><td>the local recipe tree</td></tr>
+<tr><td><code>/var/cache/kpkg/distfiles</code></td><td>downloaded sources</td></tr>
+<tr><td><code>/var/tmp/kpkg-build</code></td><td>the build working directory</td></tr>
+<tr><td><code>/var/db/kpkg/installed/категория/имя/версия</code></td><td>the record of an installed package: metadata and file lists</td></tr>
+<tr><td><code>/var/db/kpkg/world</code></td><td>packages installed on purpose</td></tr>
+<tr><td><code>/run/kpkg.lock</code></td><td>the lock, only one kpkg runs at a time</td></tr>
+<tr><td><code>/var/db/kpkg/.transaction</code></td><td>the marker of an unfinished system change</td></tr>
+</table></div>
+<pre><code>repo=/var/db/repos/kpkg-recipes
+distdir=/var/cache/kpkg/distfiles
+workdir=/var/tmp/kpkg-build
+jobs=0
+snapshots=5
+keep_workdir=no
+allow_host=no</code></pre>
+<h3 id="k11-4">11.4 Failure protection</h3>
+<ul><li>An <code>flock</code> lock stops two kpkg processes from running at once</li><li>Before the system changes, a <code>.transaction</code> marker is created. After a power loss the next run warns you and suggests <code>kpkg install --force package</code></li><li><code>MIN_BATTERY</code> refuses changes on a low battery</li><li>On btrfs <code>kpkg upgrade</code> takes a snapshot itself and <code>kpkg rollback</code> brings the system back</li><li><code>kpkg remove</code> checks reverse dependencies, <code>--force</code> turns the check off</li><li><code>kpkg hold</code> pins a version, <code>kpkg doctor</code> and <code>kpkg fix</code> diagnose and repair the environment</li></ul>
+<h3 id="k11-5">11.5 The config.kpkg settings</h3>
+<p>Format: one <code>KEY=value</code> per line, <code>#</code> starts a comment, values may be quoted. The file is owned by root and not writable by others. Unknown keys and bad values are reported and ignored.</p>
+<div class="sc"><table><tr><th>Key</th><th>Default</th><th>Meaning</th></tr>
+<tr><td><code>JOBS</code></td><td>all cores</td><td>parallel build jobs, 0 to 256</td></tr>
+<tr><td><code>CFLAGS</code>, <code>CXXFLAGS</code>, <code>LDFLAGS</code></td><td>unset</td><td>passed to builds, <code>-wrapper</code>, <code>-fplugin</code>, <code>-specs</code> and <code>-B</code> are refused</td></tr>
+<tr><td><code>NICE</code></td><td>0</td><td>build priority, 0 to 19</td></tr>
+<tr><td><code>ASK</code></td><td>yes</td><td>ask before installing</td></tr>
+<tr><td><code>SNAPSHOTS</code></td><td>5</td><td>how many btrfs snapshots to keep</td></tr>
+<tr><td><code>MIN_BATTERY</code></td><td>10</td><td>battery threshold in percent, 0 disables the check</td></tr>
+<tr><td><code>KEEP_WORKDIR</code></td><td>no</td><td>keep build directories</td></tr>
+</table></div>
+<div class="note"><b>Note</b> Verification of SHA256 and minisign cannot be switched off by any setting.</div>
+<h3 id="k11-6">11.6 kpkg commands</h3>
+<div class="sc"><table><tr><th>Command</th><th>What it does</th></tr>
+<tr><td><code>sync [--file tree.tar.gz]</code></td><td>downloads and verifies the recipe tree</td></tr>
+<tr><td><code>install [-p] [-y] [-o] [--jobs N] [--force]</code></td><td>installs packages by name or from a <code>.kpkg</code> file</td></tr>
+<tr><td><code>remove [-p] [-a] [--force]</code></td><td>removes packages</td></tr>
+<tr><td><code>upgrade [-p] [-a] [--jobs N] [--no-snapshot]</code></td><td>upgrades installed packages</td></tr>
+<tr><td><code>clean [-p] [-a]</code></td><td>removes what is no longer needed</td></tr>
+<tr><td><code>search</code>, <code>info</code>, <code>list</code></td><td>search recipes, show package details, list installed packages</td></tr>
+<tr><td><code>files</code>, <code>owns</code></td><td>files of a package and the package that owns a path</td></tr>
+<tr><td><code>hold</code>, <code>unhold</code></td><td>pin a version and release the pin</td></tr>
+<tr><td><code>lint</code>, <code>check</code>, <code>checksum</code></td><td>recipe lint, tree check, writing SHA256</td></tr>
+<tr><td><code>snapshot</code>, <code>snapshots</code>, <code>snapshot-rm</code>, <code>rollback</code></td><td>btrfs snapshots and rollback</td></tr>
+<tr><td><code>update [--force]</code></td><td>updates kpkg itself from signed releases</td></tr>
+<tr><td><code>doctor</code>, <code>fix</code></td><td>diagnose and repair the environment</td></tr>
+</table></div>
+<p>A package can be given as <code>name</code>, <code>category/name</code> or <code>name@version</code>.</p>
+<h2 id="recipe" data-x>12. Recipes and file layout</h2>
+<p>A recipe is a plain text <code>.kpkg</code> file. kpkg parses the header itself and never runs it as shell code. Only the build functions run in a shell.</p>
+<h3 id="k12-1">12.1 Where a recipe lives</h3>
+<pre><code>категория/имя/имя-версия/имя-версия.kpkg</code></pre>
+<ul><li>The name is lowercase: letters, digits, <code>-</code>, <code>+</code> and <code>.</code></li><li>The directory and the file must match <code>PACKAGE</code> and <code>VERSION</code></li><li>Categories: <code>system</code>, <code>fs</code>, <code>network</code>, <code>toolchain</code>, <code>build</code>, <code>tools</code>, <code>libs</code>, <code>boot</code>, <code>init</code>, <code>admin</code></li><li>A <code>files/</code> directory may sit next to it and is available in functions as <code>FILESDIR</code></li></ul>
+<h3 id="k12-2">12.2 Header fields</h3>
+<div class="sc"><table><tr><th>Field</th><th>Required</th><th>Meaning</th></tr>
+<tr><td><code>PACKAGE</code>, <code>VERSION</code></td><td>yes</td><td>package name and version</td></tr>
+<tr><td><code>DESCRIPTION</code>, <code>LICENSE</code></td><td>yes</td><td>a one line description and the license of the program</td></tr>
+<tr><td><code>SRC_URI</code></td><td>yes</td><td>source URLs separated by spaces, https only; <code>url -&gt; file</code> renames the download</td></tr>
+<tr><td><code>SHA256</code></td><td>yes, always</td><td>one sum per source in the same order</td></tr>
+<tr><td><code>DEPEND</code>, <code>RDEPEND</code></td><td>no</td><td>build and runtime dependencies as <code>category/name</code></td></tr>
+<tr><td><code>SLOT</code></td><td>no</td><td>slot for parallel versions</td></tr>
+<tr><td><code>BUILD_FLAGS</code></td><td>no</td><td>flags for the default configure step</td></tr>
+<tr><td><code>HOMEPAGE</code></td><td>no</td><td>project website</td></tr>
+</table></div>
+<p>An unknown header field is an error, so a recipe cannot add a switch that skips a check.</p>
+<h3 id="k12-3">12.3 Build functions</h3>
+<div class="sc"><table><tr><th>Function</th><th>When it runs</th></tr>
+<tr><td><code>prepare</code></td><td>after unpacking, before configuring</td></tr>
+<tr><td><code>configure</code></td><td>configures the build</td></tr>
+<tr><td><code>build</code></td><td>compiles</td></tr>
+<tr><td><code>install</code></td><td>installs into <code>$DESTDIR</code></td></tr>
+<tr><td><code>pre_install</code>, <code>post_install</code></td><td>before and after files reach the system</td></tr>
+<tr><td><code>pre_remove</code>, <code>post_remove</code></td><td>before and after removal</td></tr>
+</table></div>
+<p>All functions are optional. By default kpkg picks <code>./configure --prefix=/usr</code>, CMake or Meson from the source tree and a parallel build, and installs through cmake, ninja or make with <code>DESTDIR</code>. The variables <code>DESTDIR</code>, <code>JOBS</code>, <code>BUILD_FLAGS</code>, <code>FILESDIR</code> and also <code>CFLAGS</code>, <code>CXXFLAGS</code>, <code>LDFLAGS</code> are available when set in <code>config.kpkg</code>.</p>
+<h3 id="k12-4">12.4 A sample recipe</h3>
+<pre><code>PACKAGE="hello"
+VERSION="2.12.1"
+DESCRIPTION="Prints a greeting"
+LICENSE="GPL-3"
+HOMEPAGE="https://www.gnu.org/software/hello/"
+SRC_URI="https://ftp.gnu.org/gnu/hello/hello-2.12.1.tar.gz"
+SHA256="0000000000000000000000000000000000000000000000000000000000000000"
+DEPEND="toolchain/make"
+BUILD_FLAGS="--disable-nls"
+
+post_install() {
+    echo "hello installed"
+}</code></pre>
+<div class="note"><b>Note</b> The sum in the sample is a placeholder. The real one comes from <code>kpkg checksum</code>, computed over the file that <code>SRC_URI</code> downloads after any rename.</div>
+<h3 id="k12-5">12.5 Checking and installing your own recipe</h3>
+<pre><code>kpkg checksum путь/к/hello-2.12.1.kpkg
+kpkg lint путь/к/hello-2.12.1.kpkg
+doas kpkg install ./путь/к/hello-2.12.1.kpkg
+kpkg check путь/к/дереву</code></pre>
+<p>The full format description is in <code>kpkg/RECIPES.md</code>, working samples are in the <code>kpkg-recipes</code> repository: a CMake library (<code>json-c</code>) and an application with every function (<code>fastfetch</code>).</p>
+<h2 id="buildsys" data-x>13. Building the system</h2>
+<h3 id="k13-1">13.1 The kryonk kernel</h3>
+<p>kryonk is a fork of the Linux 6.18 LTS series. The build downloads the newest <code>linux-6.18.y</code> from kernel.org, verifies the PGP signature, applies the patches from <code>tools/kernel/patches/</code> in the order of the <code>series</code> file and builds the kernel with <code>kryonk.config</code>.</p>
+<div class="sc"><table><tr><th>Patch</th><th>What it does</th></tr>
+<tr><td><code>0001-security-add-kryonk-guard</code></td><td>adds <code>security/kryonk</code>: at boot sets <code>kptr_restrict=2</code>, <code>dmesg_restrict=1</code>, <code>panic_on_oops=1</code> and creates <code>/proc/kryonk</code>; the <code>kryonk.guard=0</code> parameter disables it</td></tr>
+<tr><td><code>0002-security-kryonk-add-lock-sysctl</code></td><td>the one-way sysctl <code>kernel.kryonk.lock</code>: writing <code>1</code> re-asserts the values and cannot be undone</td></tr>
+<tr><td><code>0003-security-kryonk-report-lock-state</code></td><td>shows the lock state and the module loading state in <code>/proc/kryonk</code></td></tr>
+</table></div>
+<p>Besides the patches, <code>kryonk-source.sh</code> wires <code>security/kryonk</code> into the build and changes a few defaults (<code>kptr_restrict</code>, dirty page ratios, swappiness). With <code>STRICT=1</code> the build fails when an edit does not apply. <code>kryonk.config</code> is merged on top of <code>x86_64_defconfig</code>: it enables KSPP style hardening, signed modules, Landlock, Yama and AppArmor and turns off <code>kexec</code>, hibernation, <code>/proc/kcore</code> and <code>TIOCSTI</code>.</p>
+<pre><code>bash tools/kernel/build-kryonk.sh
+sysctl -w kernel.kryonk.lock=1
+cat /proc/kryonk</code></pre>
+<div class="sc"><table><tr><th>Variable</th><th>Meaning</th></tr>
+<tr><td><code>KERNEL_SERIES</code></td><td>kernel series, <code>6.18</code> by default</td></tr>
+<tr><td><code>KVER</code></td><td>exact version, the latest in the series by default</td></tr>
+<tr><td><code>KRYONK_VER</code></td><td>kryonk version, <code>0.0.1</code> by default</td></tr>
+<tr><td><code>STRICT=1</code></td><td>fail when a scripted edit does not apply</td></tr>
+</table></div>
+<h3 id="k13-2">13.2 Stage 3</h3>
+<p>Stage 3 is the minimal base: the toolchain (gcc, binutils, make, cmake, meson, python and others), libraries, core utilities, networking and kpkg itself. The package list is <code>tools/stage3/kryonux-packages.list</code>, extra packages are in <code>kryonux-extra.list</code>.</p>
+<p>Later versions can be built inside an earlier base:</p>
+<pre><code>BASE_TAG=base-0.0.1 BASE_VERSION=0.0.1 sudo -E bash tools/build-stage3.sh</code></pre>
+<h3 id="k13-3">13.3 The live iso and signatures</h3>
+<p><code>tools/mkiso.sh</code> builds the image from stage 3 and the kernel. Release artifacts: kernel <code>kryonk-0.0.1</code>, image <code>kryonux-live-amd64-0.0.1.iso</code>, archive <code>kryonux-stage3-amd64-0.0.1.tar.xz</code>. Each comes with a <code>.sha256</code> file and a minisign signature.</p>
+<pre><code>sha256sum -c kryonux-live-amd64-0.0.1.iso.sha256
+minisign -V -p kryonux.pub -m kryonux-live-amd64-0.0.1.iso</code></pre>
+<h3 id="k13-4">13.4 Project checks</h3>
+<div class="sc"><table><tr><th>Command</th><th>What it checks</th></tr>
+<tr><td><code>make -C kpkg</code></td><td>kpkg build with <code>-Werror</code></td></tr>
+<tr><td><code>bash tools/test-kpkg.sh</code></td><td>kpkg behaviour</td></tr>
+<tr><td><code>bash tools/test-iso.sh</code></td><td>the live iso image</td></tr>
+<tr><td><code>bash tools/test-stage3-gate.sh</code></td><td>the stage 3 release gate</td></tr>
+<tr><td><code>bash tools/test-all.sh</code></td><td>everything at once</td></tr>
+<tr><td><code>node tools/test-site.js</code></td><td>the website and the handbook</td></tr>
+<tr><td><code>bash -n</code> и <code>shellcheck -x</code></td><td>syntax and quality of shell scripts</td></tr>
+</table></div>
+<div class="note"><b>Note</b> Most <code>tools/test-*.sh</code> scripts need root, a chroot or QEMU, so read a script before running it.</div>
+<h2 id="utils" data-x>14. Utilities and system configuration</h2>
+<h3 id="k14-1">14.1 Key utilities</h3>
+<div class="sc"><table><tr><th>Utility</th><th>Purpose</th></tr>
+<tr><td><code>kpkg</code></td><td>the package manager, builds from source</td></tr>
+<tr><td><code>kryonux-install</code></td><td>the installer in live: partitioning, the system from the iso, the bootloader</td></tr>
+<tr><td><code>kryonux-firewall</code></td><td>manages the nftables firewall, <code>status</code> shows the state</td></tr>
+<tr><td><code>kryonux-audit</code></td><td>checks the system hardening settings</td></tr>
+<tr><td><code>kryonux-adduser</code></td><td>creating users</td></tr>
+<tr><td><code>kryonux-secureboot</code></td><td>custom Secure Boot keys, limine signing, kernel hashes</td></tr>
+<tr><td><code>kryonux-uki</code></td><td>a signed unified kernel image</td></tr>
+<tr><td><code>kryonux-tpm2</code></td><td>LUKS2 unlock through TPM2</td></tr>
+</table></div>
+<p>Secure Boot is enabled with <code>KRYONUX_SECUREBOOT=1</code> in the installer and the UKI with <code>KRYONUX_UKI=1</code>. This chain has not been tested on real hardware yet.</p>
+<h3 id="k14-2">14.2 Stage 3 configuration files</h3>
+<div class="sc"><table><tr><th>File in <code>tools/stage3/</code></th><th>What it configures</th></tr>
+<tr><td><code>sysctl-kryonux.conf</code></td><td>kernel parameters for hardening and networking</td></tr>
+<tr><td><code>nftables.conf</code>, <code>nftables.local</code>, <code>nftables.initd</code></td><td>firewall rules and the OpenRC service</td></tr>
+<tr><td><code>sshd-kryonux.conf</code></td><td>sshd settings</td></tr>
+<tr><td><code>syslog-ng.conf</code>, <code>.confd</code>, <code>.initd</code></td><td>the system log and its service</td></tr>
+<tr><td><code>limits-kryonux.conf</code></td><td>resource limits</td></tr>
+<tr><td><code>modprobe-kryonux.conf</code></td><td>kernel module loading rules</td></tr>
+<tr><td><code>fastfetch.jsonc</code></td><td>the fastfetch logo and output, installed as <code>/etc/xdg/fastfetch/config.jsonc</code></td></tr>
+</table></div>
+<h3 id="k14-3">14.3 sysctl parameters</h3>
+<div class="sc"><table><tr><th>Parameter</th><th>Value</th><th>Meaning</th></tr>
+<tr><td><code>kernel.kptr_restrict</code></td><td>2</td><td>hides kernel addresses</td></tr>
+<tr><td><code>kernel.dmesg_restrict</code></td><td>1</td><td><code>dmesg</code> for root only</td></tr>
+<tr><td><code>kernel.randomize_va_space</code></td><td>2</td><td>full address randomization (ASLR)</td></tr>
+<tr><td><code>kernel.unprivileged_bpf_disabled</code></td><td>1</td><td>unprivileged BPF is off</td></tr>
+<tr><td><code>kernel.kexec_load_disabled</code></td><td>1</td><td>no loading another kernel on the fly</td></tr>
+<tr><td><code>kernel.yama.ptrace_scope</code></td><td>2</td><td>ptrace for the administrator only</td></tr>
+<tr><td><code>fs.protected_symlinks</code>, <code>fs.protected_hardlinks</code></td><td>1</td><td>protection from link attacks in shared directories</td></tr>
+<tr><td><code>fs.suid_dumpable</code></td><td>0</td><td>no core dumps of SUID programs</td></tr>
+<tr><td><code>net.ipv4.tcp_syncookies</code></td><td>1</td><td>SYN flood protection</td></tr>
+<tr><td><code>net.ipv4.conf.all.rp_filter</code></td><td>1</td><td>reverse path filtering</td></tr>
+</table></div>
+<h3 id="k14-4">14.4 OpenRC services</h3>
+<pre><code>rc-update show
+rc-update add имя default
+rc-service имя start
+rc-service имя restart</code></pre>
+<p>A service is a script in <code>/etc/init.d/</code> and <code>rc-update</code> enables it for a runlevel. More about init in the Linux mode.</p>
+<h2 id="faq">15. Questions</h2>
 <h3 id="s10-1">Can it run on a server</h3>
 <p>Yes, with honest limits in mind: updates are manual. kpkg update verifies signatures, but no apparmor profiles or userspace tools are shipped: you add and enable your own. For critical systems judge the risks yourself.</p>
 <h3 id="s10-2">Where to download the image</h3>
@@ -201,8 +417,366 @@ df -h</code></pre>
 <p><a href="https://github.com/wh1laye/Kryonux">github.com/wh1laye/Kryonux</a><br><a href="https://github.com/wh1laye/kpkg-recipes">github.com/wh1laye/kpkg-recipes</a></p>
 </footer>
 </main>
+<main id="linux" hidden>
+<h1>Linux handbook</h1>
+<p class="lead">Linux fundamentals that do not depend on a distribution: what it is, what it means and how it works under the hood.</p>
+<div class="hbq"><a class="hbq1" href="#l-fhs"><b>Filesystem</b><span>What lives in <code>/etc</code>, <code>/var</code>, <code>/usr</code>, <code>/proc</code> and the other directories</span></a><a class="hbq1" href="#l-boot"><b>Boot and kernel</b><span>From firmware to init: bootloader, kernel parameters, modules</span></a><a class="hbq1" href="#l-perms"><b>Permissions and users</b><span>rwx, SUID, SGID, sticky, <code>chmod</code>, <code>/etc/passwd</code></span></a><a class="hbq1" href="#l-proc"><b>Processes and terminal</b><span>PID, signals, daemons, pipes, working with text</span></a><a class="hbq1" href="#l-disk"><b>Disks and network</b><span>Partitioning, <code>fstab</code>, links, interfaces, ports, DNS</span></a></div>
+<p>Linux mode explains general principles, Kryonux mode describes this distribution. The switch is in the left menu.</p>
+<h2 id="l-fhs">1. Filesystem hierarchy (FHS)</h2>
+<p>Linux has no drive letters. There is one directory tree with the root <code>/</code>, and every device, partition or stick is attached to this tree as a directory. The FHS standard describes what lives where, so directories match across distributions.</p>
+<h3 id="l1-1">1.1 Everything is a file</h3>
+<p>Regular files, directories, devices, sockets and pipes are reached through the same calls: open, read, write. A disk is the file <code>/dev/sda</code>, the processor and memory appear as files in <code>/proc</code> and <code>/sys</code>. That is why the same tools work on very different things.</p>
+<pre><code>pwd
+ls -l /
+ls /usr
+file /bin/ls
+stat /etc/hostname</code></pre>
+<h3 id="l1-2">1.2 Top level directories</h3>
+<div class="sc"><table><tr><th>Directory</th><th>Purpose</th></tr>
+<tr><td><code>/</code></td><td>the root of the tree, everything else is attached inside it</td></tr>
+<tr><td><code>/bin</code></td><td>essential commands for all users: <code>ls</code>, <code>cp</code>, <code>cat</code>, <code>bash</code></td></tr>
+<tr><td><code>/sbin</code></td><td>system commands for the administrator: <code>fsck</code>, <code>mkfs</code>, <code>ip</code>, <code>reboot</code></td></tr>
+<tr><td><code>/etc</code></td><td>system and program configuration in text files</td></tr>
+<tr><td><code>/var</code></td><td>variable data: logs in <code>/var/log</code>, queues, caches, databases, mail</td></tr>
+<tr><td><code>/usr</code></td><td>the bulk of programs, libraries and documentation (<code>/usr/bin</code>, <code>/usr/lib</code>, <code>/usr/share</code>)</td></tr>
+<tr><td><code>/proc</code></td><td>virtual filesystem: processes (<code>/proc/PID</code>) and kernel information</td></tr>
+<tr><td><code>/sys</code></td><td>virtual filesystem: devices, drivers and kernel parameters</td></tr>
+<tr><td><code>/dev</code></td><td>device files: disks, terminals, <code>/dev/null</code>, <code>/dev/zero</code></td></tr>
+<tr><td><code>/tmp</code></td><td>temporary files, often cleaned on reboot</td></tr>
+<tr><td><code>/opt</code></td><td>self-contained third party software in its own directories</td></tr>
+<tr><td><code>/home</code></td><td>users home directories</td></tr>
+<tr><td><code>/root</code></td><td>the administrator home directory</td></tr>
+<tr><td><code>/boot</code></td><td>the kernel, initramfs and bootloader files</td></tr>
+<tr><td><code>/lib</code>, <code>/lib64</code></td><td>libraries for programs from <code>/bin</code> and <code>/sbin</code>, kernel modules in <code>/lib/modules</code></td></tr>
+<tr><td><code>/run</code></td><td>runtime data: PID files, sockets, locks, cleared at boot</td></tr>
+<tr><td><code>/mnt</code>, <code>/media</code></td><td>places for manual and automatic mounting of media</td></tr>
+<tr><td><code>/srv</code></td><td>data served by the system to the outside</td></tr>
+</table></div>
+<h3 id="l1-3">1.3 The /usr merge</h3>
+<p>Historically <code>/bin</code> and <code>/sbin</code> were needed to boot before <code>/usr</code> was mounted. Today many systems make <code>/bin</code>, <code>/sbin</code> and <code>/lib</code> symlinks to directories inside <code>/usr</code>, so a command is reachable by both paths.</p>
+<pre><code>ls -ld /bin /sbin /lib
+which ls
+readlink -f /bin/ls</code></pre>
+<h3 id="l1-4">1.4 Virtual filesystems</h3>
+<p><code>/proc</code>, <code>/sys</code>, <code>/dev</code> and <code>/run</code> are not stored on disk, the kernel builds them in memory. Reading such a file is a request to the kernel, and writing often changes a setting on the fly.</p>
+<pre><code>cat /proc/cpuinfo
+cat /proc/meminfo
+cat /proc/self/status
+ls /sys/class/net
+cat /sys/class/power_supply/BAT0/capacity</code></pre>
+<h3 id="l1-5">1.5 Paths and navigation</h3>
+<ul><li>An absolute path starts with <code>/</code>, a relative one counts from the current directory</li><li><code>.</code> is the current directory, <code>..</code> the parent, <code>~</code> the user home directory</li><li>Case matters: <code>File</code> and <code>file</code> are different files. Names starting with a dot are hidden</li><li>Paths are searched with <code>find</code>, <code>locate</code> and <code>which</code>, the space a directory uses is shown by <code>du</code></li></ul>
+<pre><code>cd /var/log
+cd ..
+cd ~
+ls -la
+find /etc -name "*.conf"
+du -sh /var/log</code></pre>
+<h2 id="l-boot">2. Boot process and the kernel</h2>
+<p>From pressing the power button to the login prompt there are several stages. Each one starts the next and hands over control.</p>
+<h3 id="l2-1">2.1 Boot stages</h3>
+<ol class="steps"><li><b>Firmware (BIOS or UEFI).</b> Tests the hardware, finds the boot device and runs code from it</li><li><b>Bootloader (GRUB, Limine, systemd-boot).</b> Shows a menu, loads the kernel and the initramfs into memory and passes parameters to the kernel</li><li><b>The Linux kernel.</b> Initializes memory, processors and drivers, unpacks the initramfs and mounts the root filesystem</li><li><b>Init (PID 1).</b> The first user space process: systemd, OpenRC, runit and others. It starts services and terminals</li><li><b>Login.</b> A login manager or <code>getty</code> asks for a name and password and starts a shell</li></ol>
+<h3 id="l2-2">2.2 BIOS and UEFI</h3>
+<div class="sc"><table><tr><th></th><th>BIOS (legacy)</th><th>UEFI</th></tr>
+<tr><td>Partition table</td><td>MBR (dos)</td><td>GPT</td></tr>
+<tr><td>Where it boots from</td><td>code in the first disk sector</td><td>an <code>.efi</code> file on the ESP partition (FAT)</td></tr>
+<tr><td>Disk limit</td><td>2 TB with MBR</td><td>practically none</td></tr>
+<tr><td>Secure Boot</td><td>no</td><td>yes, verifies signatures of loaded code</td></tr>
+</table></div>
+<pre><code>ls /sys/firmware/efi
+efibootmgr -v</code></pre>
+<p>If the <code>/sys/firmware/efi</code> directory exists, the system was booted through UEFI.</p>
+<h3 id="l2-3">2.3 The bootloader and the initramfs</h3>
+<p>The bootloader lives in <code>/boot</code> or on the ESP partition and keeps entries: the path to the kernel, to the initramfs and the parameter string. The initramfs is a small archive the kernel unpacks into memory. It holds the drivers and scripts needed to find and mount the root: for example a RAID driver, LUKS decryption or LVM. Once the root is mounted, control moves to the real init. A kernel with all needed drivers built in can do without an initramfs.</p>
+<h3 id="l2-4">2.4 Kernel parameters</h3>
+<pre><code>cat /proc/cmdline</code></pre>
+<div class="sc"><table><tr><th>Parameter</th><th>Meaning</th></tr>
+<tr><td><code>root=</code></td><td>where the root filesystem is: <code>/dev/sda2</code> or <code>UUID=...</code></td></tr>
+<tr><td><code>ro</code> / <code>rw</code></td><td>mount the root read-only or read-write</td></tr>
+<tr><td><code>quiet</code></td><td>fewer boot messages</td></tr>
+<tr><td><code>loglevel=N</code></td><td>kernel message verbosity, 0 to 7</td></tr>
+<tr><td><code>init=</code></td><td>which program to run as PID 1, for example <code>init=/bin/sh</code></td></tr>
+<tr><td><code>single</code> или <code>1</code></td><td>single user mode for repair</td></tr>
+<tr><td><code>nomodeset</code></td><td>skip the video driver, helps with a black screen</td></tr>
+<tr><td><code>mem=</code>, <code>maxcpus=</code></td><td>limit memory or processor count</td></tr>
+</table></div>
+<p>Permanent values are changed in the bootloader settings, one-off ones are edited in the bootloader menu before start. Parameters the kernel reads at run time live in <code>/proc/sys</code> and are changed with <code>sysctl</code>.</p>
+<pre><code>sysctl kernel.hostname
+sysctl -w vm.swappiness=10
+sysctl -a | less</code></pre>
+<h3 id="l2-5">2.5 Init and services</h3>
+<p>PID 1 is the ancestor of all processes. If it exits, the kernel stops. Init mounts the remaining filesystems, starts services in the right order, adopts orphaned processes and shuts the system down. Different distributions use different init systems:</p>
+<div class="sc"><table><tr><th>Init</th><th>How it works</th><th>Control</th></tr>
+<tr><td>systemd</td><td>units, dependencies, parallel start, a journal</td><td><code>systemctl status имя</code></td></tr>
+<tr><td>OpenRC</td><td>scripts in <code>/etc/init.d/</code>, runlevels</td><td><code>rc-service имя start</code></td></tr>
+<tr><td>runit</td><td>service directories, a supervisor watches each one</td><td><code>sv status имя</code></td></tr>
+<tr><td>SysV init</td><td>scripts by level <code>/etc/rc*.d/</code></td><td><code>service имя start</code></td></tr>
+</table></div>
+<h3 id="l2-6">2.6 Kernel modules</h3>
+<p>A module is a piece of the kernel that can be loaded and unloaded without a reboot: a driver, a filesystem, a network protocol. The files live in <code>/lib/modules/version/</code> and loading rules in <code>/etc/modprobe.d/</code>.</p>
+<pre><code>lsmod
+modinfo имя
+modprobe имя
+modprobe -r имя
+uname -r</code></pre>
+<h3 id="l2-7">2.7 Devices and kernel messages</h3>
+<p>When the kernel finds a device, the <code>udev</code> daemon reads its properties and creates a file in <code>/dev</code> with proper permissions. Block devices (disks) and character devices (terminals, mouse) differ by type and a pair of numbers, major and minor.</p>
+<pre><code>ls -l /dev/sda /dev/null
+lspci
+lsusb
+udevadm info /dev/sda
+dmesg | tail -n 30
+journalctl -k</code></pre>
+<h2 id="l-perms">3. Permissions and users</h2>
+<p>Linux is a multi-user system. Every file and process has an owner, and permissions decide what is allowed: read, write, execute.</p>
+<h3 id="l3-1">3.1 Owner, group, others</h3>
+<p>Every file has an owner (user), a group and everyone else (others). Permissions are set separately for each of the three categories.</p>
+<pre><code>ls -l /etc/passwd
+-rw-r--r-- 1 root root 2345 Jan  5 10:11 /etc/passwd</code></pre>
+<p>The first character is the type (<code>-</code> file, <code>d</code> directory, <code>l</code> link, <code>b</code> and <code>c</code> devices), then three <code>rwx</code> triplets for owner, group and others, then the owner and the group.</p>
+<h3 id="l3-2">3.2 The rwx bits</h3>
+<div class="sc"><table><tr><th>Bit</th><th>Value</th><th>For a file</th><th>For a directory</th></tr>
+<tr><td><code>r</code></td><td>4</td><td>read contents</td><td>list the names</td></tr>
+<tr><td><code>w</code></td><td>2</td><td>modify contents</td><td>create, delete and rename files inside</td></tr>
+<tr><td><code>x</code></td><td>1</td><td>run as a program</td><td>enter the directory and reach files by name</td></tr>
+</table></div>
+<p>Permissions are written as a number: the sum of bits for each category. <code>rw-r--r--</code> is 6, 4, 4, that is <code>644</code>. <code>rwxr-xr-x</code> is <code>755</code>.</p>
+<h3 id="l3-3">3.3 chmod, chown, chgrp and umask</h3>
+<pre><code>chmod 644 file
+chmod u+x script.sh
+chmod go-w file
+chmod -R 755 dir
+chown alice file
+chown alice:staff file
+chgrp staff file
+umask</code></pre>
+<p><code>chmod</code> changes permissions, <code>chown</code> and <code>chgrp</code> change owner and group (only root can change the owner). <code>umask</code> sets which permissions are removed from new files: with <code>022</code> a new file gets <code>644</code> and a directory <code>755</code>.</p>
+<h3 id="l3-4">3.4 SUID, SGID and the sticky bit</h3>
+<div class="sc"><table><tr><th>Bit</th><th>Value</th><th>What it does</th><th>Example</th></tr>
+<tr><td>SUID</td><td>4000</td><td>the program runs with the file owner permissions, not those of the caller</td><td><code>/usr/bin/passwd</code></td></tr>
+<tr><td>SGID</td><td>2000</td><td>the program runs with group permissions; in a directory new files inherit its group</td><td>a shared work directory</td></tr>
+<tr><td>sticky</td><td>1000</td><td>in a directory only a file owner (and the directory owner) may delete it</td><td><code>/tmp</code></td></tr>
+</table></div>
+<pre><code>ls -l /usr/bin/passwd
+ls -ld /tmp
+chmod u+s program
+chmod g+s dir
+chmod +t dir
+find / -perm -4000 -type f 2&gt;/dev/null</code></pre>
+<p>In <code>ls</code> output SUID and SGID replace <code>x</code> with <code>s</code>, sticky replaces the last <code>x</code> with <code>t</code>. Extra SUID programs are a risk: through a bug in them an ordinary user gains the owner rights, so their list is worth auditing.</p>
+<h3 id="l3-5">3.5 /etc/passwd, /etc/shadow and /etc/group</h3>
+<pre><code>alice:x:1000:1000:Alice:/home/alice:/bin/bash</code></pre>
+<div class="sc"><table><tr><th>Field</th><th>Meaning</th></tr>
+<tr><td><code>alice</code></td><td>login name</td></tr>
+<tr><td><code>x</code></td><td>the password is kept in <code>/etc/shadow</code></td></tr>
+<tr><td><code>1000</code></td><td>UID, the user number; 0 is root, ordinary users usually start at 1000</td></tr>
+<tr><td><code>1000</code></td><td>GID of the primary group</td></tr>
+<tr><td><code>Alice</code></td><td>a comment, usually the full name</td></tr>
+<tr><td><code>/home/alice</code></td><td>home directory</td></tr>
+<tr><td><code>/bin/bash</code></td><td>login shell; <code>/usr/sbin/nologin</code> forbids login</td></tr>
+</table></div>
+<p>Everyone can read <code>/etc/passwd</code> because programs need to map UIDs to names. That is why password hashes are moved to <code>/etc/shadow</code>, which only root can read:</p>
+<pre><code>alice:$6$salt$hash:19700:0:99999:7:::</code></pre>
+<p>Fields: name, password hash (<code>!</code> or <code>*</code> means the password cannot be used to log in), the day of the last change counted from 1970, minimum and maximum password age, warning period, lockout period. Groups are in <code>/etc/group</code> as <code>name:x:GID:member-list</code>.</p>
+<h3 id="l3-6">3.6 Managing users and privilege escalation</h3>
+<pre><code>id
+whoami
+groups
+useradd -m -s /bin/bash bob
+passwd bob
+usermod -aG wheel bob
+userdel -r bob
+su - bob</code></pre>
+<p><code>sudo</code> and <code>doas</code> run one command as root by the rules in <code>/etc/sudoers</code> or <code>/etc/doas.conf</code>. Working as root all the time is a bad idea: any mistake or malicious command gets full access.</p>
+<h2 id="l-proc">4. Processes, services and the terminal</h2>
+<h3 id="l4-1">4.1 What a process is</h3>
+<p>A process is a running program: code, memory, open files and a numeric identifier, the PID. Each process has a parent (PPID), an owner and a current directory. New processes are made in two steps: <code>fork</code> copies the process and <code>exec</code> replaces the copy code with a new program. The whole tree starts at PID 1.</p>
+<pre><code>ps aux
+ps -ef --forest
+pstree -p
+top
+ls /proc/$$</code></pre>
+<div class="sc"><table><tr><th>State</th><th>Meaning</th></tr>
+<tr><td><code>R</code></td><td>running or ready to run</td></tr>
+<tr><td><code>S</code></td><td>sleeping, waiting for an event</td></tr>
+<tr><td><code>D</code></td><td>waiting for I/O, cannot be interrupted</td></tr>
+<tr><td><code>T</code></td><td>stopped</td></tr>
+<tr><td><code>Z</code></td><td>zombie: finished, but the parent has not collected the exit code</td></tr>
+</table></div>
+<h3 id="l4-2">4.2 Signals</h3>
+<p>A signal is a short message to a process from the kernel, from another process or from the keyboard. Most can be caught, <code>SIGKILL</code> and <code>SIGSTOP</code> cannot.</p>
+<div class="sc"><table><tr><th>Signal</th><th>Number</th><th>Meaning</th></tr>
+<tr><td><code>SIGHUP</code></td><td>1</td><td>terminal closed; services often reload configuration</td></tr>
+<tr><td><code>SIGINT</code></td><td>2</td><td>interrupt, Ctrl+C</td></tr>
+<tr><td><code>SIGQUIT</code></td><td>3</td><td>quit with a core dump, Ctrl+\</td></tr>
+<tr><td><code>SIGKILL</code></td><td>9</td><td>kill at once, the process cannot clean up</td></tr>
+<tr><td><code>SIGTERM</code></td><td>15</td><td>ask politely to finish, the default signal</td></tr>
+<tr><td><code>SIGSTOP</code>, <code>SIGCONT</code></td><td>19, 18</td><td>pause and continue</td></tr>
+</table></div>
+<pre><code>kill 1234
+kill -9 1234
+kill -HUP 1234
+pkill firefox
+killall -TERM имя</code></pre>
+<p>Send <code>SIGTERM</code> first and only if the process does not react, <code>SIGKILL</code>.</p>
+<h3 id="l4-3">4.3 Daemons, services and background jobs</h3>
+<p>A daemon is a process without a terminal that works in the background and serves requests: <code>sshd</code>, <code>cron</code>, a web server. The init system starts and restarts them. In a shell a task can be sent to the background and brought back:</p>
+<pre><code>sleep 300 &amp;
+jobs
+fg %1
+bg %1
+nohup долгая-команда &amp;
+nice -n 10 команда
+renice 5 -p 1234</code></pre>
+<p><code>Ctrl+Z</code> suspends the task, <code>bg</code> continues it in the background, <code>fg</code> brings it back to the foreground. <code>nohup</code> protects from <code>SIGHUP</code> when the terminal closes.</p>
+<h3 id="l4-4">4.4 Input and output streams</h3>
+<div class="sc"><table><tr><th>Stream</th><th>Number</th><th>Purpose</th></tr>
+<tr><td><code>stdin</code></td><td>0</td><td>input, the keyboard by default</td></tr>
+<tr><td><code>stdout</code></td><td>1</td><td>normal output, the screen by default</td></tr>
+<tr><td><code>stderr</code></td><td>2</td><td>error messages, the screen by default</td></tr>
+</table></div>
+<div class="sc"><table><tr><th>Syntax</th><th>What it does</th></tr>
+<tr><td><code>cmd &gt; file</code></td><td>stdout to a file, the file is overwritten</td></tr>
+<tr><td><code>cmd &gt;&gt; file</code></td><td>stdout appended to a file</td></tr>
+<tr><td><code>cmd &lt; file</code></td><td>stdin read from a file</td></tr>
+<tr><td><code>cmd 2&gt; err.txt</code></td><td>stderr to a file</td></tr>
+<tr><td><code>cmd &gt; all.txt 2&gt;&amp;1</code></td><td>both stdout and stderr to one file</td></tr>
+<tr><td><code>cmd &gt; /dev/null</code></td><td>discard the output</td></tr>
+<tr><td><code>cmd1 | cmd2</code></td><td>a pipe: stdout of the first command becomes stdin of the second</td></tr>
+<tr><td><code>cmd | tee file</code></td><td>show the output and write it to a file</td></tr>
+</table></div>
+<pre><code>ls /etc /nonexistent &gt; out.txt 2&gt; err.txt
+dmesg | grep -i usb | wc -l
+cat /var/log/syslog | sort | uniq -c | sort -rn | head</code></pre>
+<h3 id="l4-5">4.5 Working with text</h3>
+<div class="sc"><table><tr><th>Command</th><th>What it does</th></tr>
+<tr><td><code>cat</code>, <code>less</code></td><td>show a file whole or page by page</td></tr>
+<tr><td><code>head</code>, <code>tail -f</code></td><td>the start of a file and a live view of its end (handy for logs)</td></tr>
+<tr><td><code>grep -rin шаблон путь</code></td><td>find lines by a pattern, recursively, case-insensitive, with numbers</td></tr>
+<tr><td><code>sed -i s/старое/новое/g</code></td><td>replace text in a stream or a file</td></tr>
+<tr><td><code>awk -F: {print $1}</code></td><td>split lines into fields and print the wanted ones</td></tr>
+<tr><td><code>cut -d: -f1</code></td><td>cut out a field or a column</td></tr>
+<tr><td><code>sort</code>, <code>uniq -c</code></td><td>sort and count repeats</td></tr>
+<tr><td><code>wc -l</code></td><td>count lines, words, bytes</td></tr>
+<tr><td><code>tr</code>, <code>diff</code></td><td>translate characters, compare files</td></tr>
+</table></div>
+<pre><code>cut -d: -f1 /etc/passwd | sort
+awk -F: '$3 &gt;= 1000 {print $1}' /etc/passwd
+grep -c bash /etc/shells
+tail -f /var/log/messages</code></pre>
+<h3 id="l4-6">4.6 System monitoring</h3>
+<div class="sc"><table><tr><th>Command</th><th>What it shows</th></tr>
+<tr><td><code>top</code>, <code>htop</code></td><td>processor load, memory and processes in real time</td></tr>
+<tr><td><code>uptime</code></td><td>uptime and load average for 1, 5 and 15 minutes</td></tr>
+<tr><td><code>free -h</code></td><td>memory and swap</td></tr>
+<tr><td><code>df -h</code></td><td>used and free space on partitions</td></tr>
+<tr><td><code>du -sh *</code></td><td>sizes of directories</td></tr>
+<tr><td><code>vmstat 1</code>, <code>iostat</code></td><td>memory, processor and disk activity every second</td></tr>
+<tr><td><code>lsof</code></td><td>which files and sockets are open by which processes</td></tr>
+<tr><td><code>who</code>, <code>w</code>, <code>last</code></td><td>who is logged in now and who logged in before</td></tr>
+</table></div>
+<h2 id="l-disk">5. Filesystems, disks and network</h2>
+<h3 id="l5-1">5.1 Block devices and partitioning</h3>
+<p>A disk in the system is a block device. Names depend on the type: <code>/dev/sda</code> (SATA and USB), <code>/dev/nvme0n1</code> (NVMe), <code>/dev/vda</code> (virtual). Partitions are numbered by adding a number: <code>sda1</code>, <code>nvme0n1p1</code>. The partition table is MBR (up to 2 TB, 4 primary partitions) or GPT (modern, many partitions).</p>
+<pre><code>lsblk -f
+blkid
+fdisk -l
+parted /dev/sda print
+cfdisk /dev/sda</code></pre>
+<div class="warn"><b>Important</b> Partitioning and formatting erase data. Check the device name twice with <code>lsblk</code> before running <code>fdisk</code>, <code>parted</code> or <code>mkfs</code>.</div>
+<h3 id="l5-2">5.2 Filesystems</h3>
+<p>A filesystem is a way to store files on a partition: structures for names, permissions and data blocks. A partition is formatted first and mounted afterwards.</p>
+<div class="sc"><table><tr><th>Type</th><th>Features</th></tr>
+<tr><td><code>ext4</code></td><td>a reliable classic, journaled, the default in many systems</td></tr>
+<tr><td><code>btrfs</code></td><td>subvolumes, snapshots, compression, checksums</td></tr>
+<tr><td><code>xfs</code></td><td>fast with large files and arrays</td></tr>
+<tr><td><code>vfat</code></td><td>FAT32: the ESP partition, sticks, Windows compatibility</td></tr>
+<tr><td><code>tmpfs</code></td><td>a filesystem in memory, gone after reboot</td></tr>
+<tr><td><code>swap</code></td><td>not a filesystem, the paging area</td></tr>
+</table></div>
+<pre><code>mkfs.ext4 /dev/sdb1
+mkfs.btrfs /dev/sdb1
+mkswap /dev/sdb2
+fsck /dev/sdb1</code></pre>
+<p>Each file is described by an index node (inode): permissions, owner, size and block locations, but not the name. The name is an entry in a directory that points to an inode. Inodes are finite, so free space can remain while inodes run out.</p>
+<pre><code>df -i
+ls -i file
+stat file</code></pre>
+<h3 id="l5-3">5.3 Mounting and fstab</h3>
+<p>Attaching a partition to the tree is called mounting. The directory it is attached to is the mount point.</p>
+<pre><code>mount /dev/sdb1 /mnt
+mount -o ro /dev/sdb1 /mnt
+umount /mnt
+findmnt
+mount -a</code></pre>
+<p>Permanent mounts are described by <code>/etc/fstab</code>, one line per partition with six fields:</p>
+<pre><code>UUID=aaaa-1111  /boot  vfat  defaults          0  2
+UUID=0a1b2c3d   /      ext4  defaults,noatime  0  1
+UUID=9f8e7d6c   none   swap  sw                0  0</code></pre>
+<div class="sc"><table><tr><th>Field</th><th>Meaning</th></tr>
+<tr><td>1</td><td>what to mount: <code>UUID=</code>, a label or <code>/dev/...</code>; UUID is safer because <code>sdX</code> names can change</td></tr>
+<tr><td>2</td><td>the mount point</td></tr>
+<tr><td>3</td><td>the filesystem type</td></tr>
+<tr><td>4</td><td>options: <code>defaults</code>, <code>noatime</code>, <code>ro</code>, <code>noexec</code>, <code>nofail</code></td></tr>
+<tr><td>5</td><td>whether <code>dump</code> should back it up, usually 0</td></tr>
+<tr><td>6</td><td>the <code>fsck</code> order: 1 for root, 2 for others, 0 for no check</td></tr>
+</table></div>
+<div class="note"><b>Note</b> A mistake in <code>fstab</code> can stop the boot. After editing run <code>mount -a</code>: it reports the problem at once, while the system still works.</div>
+<h3 id="l5-4">5.4 Hard and symbolic links</h3>
+<div class="sc"><table><tr><th></th><th>Hard link</th><th>Symbolic link</th></tr>
+<tr><td>What it is</td><td>another name for the same inode</td><td>a separate file holding the path to a target</td></tr>
+<tr><td>If the original is deleted</td><td>the data lives while any name remains</td><td>the link breaks</td></tr>
+<tr><td>Across partitions</td><td>not possible</td><td>possible</td></tr>
+<tr><td>To a directory</td><td>not possible</td><td>possible</td></tr>
+</table></div>
+<pre><code>ln file hard
+ln -s /usr/bin/python3 python
+ls -li
+readlink -f python</code></pre>
+<h3 id="l5-5">5.5 Network: interfaces and addresses</h3>
+<p>A network interface is a point of attachment to a network: <code>lo</code> (loopback, address <code>127.0.0.1</code>), <code>eth0</code> or <code>enp3s0</code> (cable), <code>wlan0</code> or <code>wlp2s0</code> (wifi). An interface has an IP address with a mask, for example <code>192.168.1.10/24</code>. Packets for other networks go through the default gateway (the router).</p>
+<pre><code>ip addr
+ip link
+ip route
+ping -c 3 192.168.1.1
+ip link set eth0 up</code></pre>
+<h3 id="l5-6">5.6 Ports and sockets</h3>
+<p>An address points to a machine and a port (a number from 0 to 65535) to a program. An address plus a port with a protocol type is called a socket. TCP establishes a connection and guarantees delivery, UDP sends packets without guarantees but fast. Ports below 1024 are privileged: only root can listen on them.</p>
+<div class="sc"><table><tr><th>Port</th><th>Service</th></tr>
+<tr><td>22</td><td>SSH</td></tr>
+<tr><td>53</td><td>DNS</td></tr>
+<tr><td>80</td><td>HTTP</td></tr>
+<tr><td>443</td><td>HTTPS</td></tr>
+<tr><td>123</td><td>NTP</td></tr>
+</table></div>
+<pre><code>ss -tulpn
+ss -tn state established
+lsof -i :22
+nc -zv хост 443</code></pre>
+<p>The <code>ss -tulpn</code> flags show listening TCP and UDP sockets together with the process and numeric ports. Unix sockets are files in the filesystem through which programs on one machine talk.</p>
+<h3 id="l5-7">5.7 DNS and names</h3>
+<p>DNS translates names into IP addresses. The system looks in <code>/etc/hosts</code> first and then asks the servers from <code>/etc/resolv.conf</code>. The order of sources is set by <code>/etc/nsswitch.conf</code>.</p>
+<pre><code>cat /etc/hosts
+cat /etc/resolv.conf
+cat /etc/hostname
+dig example.org
+host example.org
+getent hosts example.org</code></pre>
+<div class="sc"><table><tr><th>File</th><th>Purpose</th></tr>
+<tr><td><code>/etc/hostname</code></td><td>the computer name</td></tr>
+<tr><td><code>/etc/hosts</code></td><td>a local table of names and addresses</td></tr>
+<tr><td><code>/etc/resolv.conf</code></td><td>DNS server addresses</td></tr>
+<tr><td><code>/etc/nsswitch.conf</code></td><td>the order of looking up names, users and groups</td></tr>
+</table></div>
+<footer>
+<p>© 2026 The Kryonux Project. GNU GPLv3 license.</p>
+<p>Package recipes are written for Kryonux and distributed under the project license.</p>
+<p><a href="https://github.com/wh1laye/Kryonux">github.com/wh1laye/Kryonux</a><br><a href="https://github.com/wh1laye/kpkg-recipes">github.com/wh1laye/kpkg-recipes</a></p>
+</footer>
+</main>
 </div>
-<script src="../hb.js?v=9"></script>
+<script src="../modes.js?v=1"></script>
+<script src="../hb.js?v=10"></script>
 <script src="../cmdhelp.js?v=1" defer></script>
 <script src="../../ui.js?v=2" defer></script>
 </body>

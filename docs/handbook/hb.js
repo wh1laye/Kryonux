@@ -26,7 +26,7 @@ function hashTarget(){
 }
 window.addEventListener('hashchange',hashTarget);
 
-qa('h2[id],h3[id]',main).forEach(function(x){
+qa('main h2[id],main h3[id]').forEach(function(x){
   var a=d.createElement('a');
   a.className='anc';a.href='#'+x.id;a.textContent='#';
   a.setAttribute('aria-label','ссылка на раздел');
@@ -77,6 +77,7 @@ qa('.toc a[href^="#"]').forEach(function(a){tocLinks[a.getAttribute('href').slic
 var curCh=null,busy=false;
 function track(){
   busy=false;
+  if(main.hidden)return;
   var id=h2s.length?h2s[0].id:null;
   for(var i=0;i<h2s.length;i++){if(h2s[i].getBoundingClientRect().top<=140)id=h2s[i].id}
   if(id===curCh)return;
@@ -95,7 +96,7 @@ var idx=null;
 function build(){
   idx=[];
   var s2='',s3='';
-  qa('h2,h3,summary,p,li,td,pre',main).forEach(function(el){
+  qa('h2,h3,summary,p,li,td,pre',d.querySelector('main:not([hidden])')||main).forEach(function(el){
     var tag=el.tagName;
     var t=el.textContent.replace(/#$/,'').replace(/\s+/g,' ').trim();
     if(!t)return;
@@ -182,7 +183,9 @@ function open(){
   if(!sx)mkModal();
   sx.hidden=false;
   h.style.overflow='hidden';
+  idx=null;
   inp.value='';
+  inp.placeholder=T(main.hidden?'поиск по справочнику linux':'поиск по справочнику');
   render('');
   inp.focus();
 }
@@ -201,8 +204,7 @@ d.addEventListener('keydown',function(e){
   if(e.key==='ArrowUp'){e.preventDefault();if(items.length)mark((sel-1+items.length)%items.length);return}
   if(e.key==='Enter'){e.preventDefault();pick(sel)}
 });
-var tsr=d.getElementById('tsr');
-if(tsr)tsr.onclick=open;
+qa('.tsr').forEach(function(b){b.onclick=open});
 var hl=d.querySelector('.hl');
 if(hl){
   var b=d.createElement('button');
@@ -218,7 +220,7 @@ var DONE=[];
 try{DONE=JSON.parse(localStorage.getItem('hbdone')||'[]')}catch(e){}
 if(!Array.isArray(DONE))DONE=[];
 function saveDone(){try{localStorage.setItem('hbdone',JSON.stringify(DONE))}catch(e){}}
-var chs=h2s.slice(0,13);
+var chs=h2s.filter(function(x){return !x.hasAttribute('data-x')});
 var progBox=null;
 var UN=[];
 try{UN=JSON.parse(localStorage.getItem('hbundone')||'[]')}catch(e){}
@@ -272,7 +274,8 @@ function stepUI(id,prevI){
   if(i<0)return;
   var t=h2s[i].textContent.replace(/#$/,'').replace(/^\s*\d+\.\s*/,'').trim();
   var n,pct;
-  if(i===0){n=T('знакомство');pct=0}
+  if(h2s[i].hasAttribute('data-x')){n=T('устройство системы');pct=100}
+  else if(i===0){n=T('знакомство');pct=0}
   else if(i<=STEPS){n=T('шаг')+' '+i+' '+T('из')+' '+STEPS;pct=Math.round(i*100/STEPS)}
   else if(i<13){n=T('после установки');pct=100}
   else if(i<16){n=T('помощь');pct=100}
@@ -280,8 +283,8 @@ function stepUI(id,prevI){
   ribbon.querySelector('.hbs-n').textContent=n;
   ribbon.querySelector('.hbs-t').textContent=t;
   ribbon.querySelector('u').style.width=pct+'%';
-  if(prevI===i-1&&prevI>=0&&prevI<chs.length&&DONE.indexOf(chs[prevI].id)<0&&UN.indexOf(chs[prevI].id)<0){
-    DONE.push(chs[prevI].id);saveDone();paintDone();
+  if(prevI===i-1&&prevI>=0&&!h2s[prevI].hasAttribute('data-x')&&DONE.indexOf(h2s[prevI].id)<0&&UN.indexOf(h2s[prevI].id)<0){
+    DONE.push(h2s[prevI].id);saveDone();paintDone();
   }
 }
 var ready=true;
