@@ -369,5 +369,88 @@ else
 fi
 run remove -y pw >/dev/null
 
+# 10) fsync of the database directory fails right after the staged entry was renamed into place
+cat > "$T/failsync.c" <<'SHIM'
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+int fsync(int fd)
+{
+	static int (*real)(int);
+	char link[64], path[4096];
+	const char *dir = getenv("KPKG_FSYNC_DIR"), *stg = getenv("KPKG_FSYNC_STG"), *trig = getenv("KPKG_FSYNC_TRIGGER");
+	ssize_t n;
+	struct stat st;
+	if (!real) real = (int (*)(int))dlsym(RTLD_NEXT, "fsync");
+	if (dir && stg && trig && access(trig, F_OK) == 0 && access(stg, F_OK) != 0 && fstat(fd, &st) == 0 && S_ISDIR(st.st_mode)) {
+		snprintf(link, sizeof link, "/proc/self/fd/%d", fd);
+		n = readlink(link, path, sizeof path - 1);
+		if (n > 0) {
+			path[n] = 0;
+			if (!strcmp(path, dir)) {
+				unlink(trig);
+				errno = EIO;
+				return -1;
+			}
+		}
+	}
+	return real(fd);
+}
+SHIM
+if gcc -shared -fPIC -O2 -o "$T/failsync.so" "$T/failsync.c" -ldl 2>"$T/out"; then
+  mkrec fs1 1.0 'install() {
+  mkdir -p "$DESTDIR/usr/local/stress/fs1"
+  echo old > "$DESTDIR/usr/local/stress/fs1/ver"
+}'
+  FSDB=$T/db/installed/local/fs1
+  failrun() {
+    : > "$T/fs.trigger"
+    LD_PRELOAD="$T/failsync.so" KPKG_FSYNC_DIR="$FSDB" KPKG_FSYNC_STG="$FSDB/.stg-1.0" KPKG_FSYNC_TRIGGER="$T/fs.trigger" run "$@"
+  }
+  c=$(failrun install -y "$T/rec/fs1-1.0.kpkg")
+  cond "10a failed directory sync on a new install: the install fails and is rolled back" '[ "$c" != 0 ] && has "cannot sync" && [ ! -e "$T/fs.trigger" ] && [ ! -e /usr/local/stress/fs1/ver ] && [ ! -d "$FSDB/1.0" ] && [ ! -e "$FSDB/.stg-1.0" ] && [ ! -e "$T/jr/txn.journal" ]'
+  consistent "10a"
+  mkrec fs1 2.0 'install() {
+  mkdir -p "$DESTDIR/usr/local/stress/fs1"
+  echo new > "$DESTDIR/usr/local/stress/fs1/ver"
+  echo new > "$DESTDIR/usr/local/stress/fs1/only2"
+}'
+  c=$(run install -y "$T/rec/fs1-1.0.kpkg")
+  if [ "$c" = 0 ] && [ -f "$FSDB/1.0/meta" ]; then
+    cp -a "$FSDB/1.0" "$T/fs1.saved"
+    FSTG=$FSDB/.stg-2.0
+    : > "$T/fs.trigger"
+    c=$(LD_PRELOAD="$T/failsync.so" KPKG_FSYNC_DIR="$FSDB" KPKG_FSYNC_STG="$FSTG" KPKG_FSYNC_TRIGGER="$T/fs.trigger" run install -y "$T/rec/fs1-2.0.kpkg")
+    cond "10b failed directory sync on an upgrade: the upgrade fails and is rolled back" '[ "$c" != 0 ] && has "cannot sync" && [ ! -e "$T/fs.trigger" ] && [ "$(cat /usr/local/stress/fs1/ver)" = old ] && [ ! -e /usr/local/stress/fs1/only2 ] && [ ! -d "$FSDB/2.0" ] && [ ! -e "$FSDB/.stg-2.0" ] && [ ! -e "$T/jr/txn.journal" ]'
+    cond "10b failed directory sync on an upgrade: the previous database record is kept intact" 'cmp -s "$FSDB/1.0/meta" "$T/fs1.saved/meta" && cmp -s "$FSDB/1.0/files" "$T/fs1.saved/files" && cmp -s "$FSDB/1.0/dirs" "$T/fs1.saved/dirs"'
+    consistent "10b"
+
+    c=$(run install -y "$T/rec/fs1-2.0.kpkg")
+    if [ "$c" = 0 ] && [ -f "$FSDB/2.0/meta" ]; then
+      cp -a "$FSDB/2.0" "$T/fs2.saved"
+      mkdir -p "$T/jr/backup/local-fs1-2.0" "$FSDB/.stg-2.0"
+      cp -a "$T/fs2.saved/." "$FSDB/.stg-2.0/"
+      echo marker=staged >> "$FSDB/.stg-2.0/meta"
+      printf 'state=db_staged\ncat=local\nname=fs1\nnewver=2.0\noldver=2.0\ndir=%s\n' "$T/jr/backup/local-fs1-2.0" > "$T/jr/txn.journal"
+      : > "$T/fs.trigger"
+      c=$(LD_PRELOAD="$T/failsync.so" KPKG_FSYNC_DIR="$FSDB" KPKG_FSYNC_STG="$FSTG" KPKG_FSYNC_TRIGGER="$T/fs.trigger" run clean -p)
+      cond "10c failed directory sync while replacing a same-version entry: the old entry is never lost" '[ ! -e "$T/fs.trigger" ] && cmp -s "$FSDB/2.0/meta" "$T/fs2.saved/meta" && cmp -s "$FSDB/2.0/files" "$T/fs2.saved/files" && cmp -s "$FSDB/2.0/dirs" "$T/fs2.saved/dirs" && [ ! -e "$FSDB/.stg-2.0" ] && [ ! -e "$FSDB/.old-2.0" ] && [ ! -e "$T/jr/txn.journal" ]'
+      consistent "10c"
+    else
+      bad "10c failed directory sync while replacing a same-version entry: the test package did not install"
+    fi
+    run remove -y fs1 >/dev/null
+  else
+    bad "10b failed directory sync on an upgrade: the test package did not install"
+  fi
+else
+  skipped "10 failed directory sync: cannot build the fsync shim"; sed -n '1,5p' "$T/out"
+fi
+
 printf '\nkpkg stress: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

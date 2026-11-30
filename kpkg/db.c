@@ -267,6 +267,17 @@ int db_publish(const char *cat, const char *name, const char *ver)
 	}
 	if (fsync_dir(parent) != 0) {
 		fprintf(stderr, "kpkg: cannot sync %s: %s\n", parent, strerror(errno));
+		if (rename(fin, stg) != 0) {
+			fprintf(stderr, "kpkg: warning: cannot undo the publish of %s: %s, keeping the new entry\n", fin, strerror(errno));
+			rm_tree(old);
+			return 1;
+		}
+		if (is_dir(old) && rename(old, fin) != 0) {
+			fprintf(stderr, "kpkg: error: cannot restore the previous database entry %s from %s: %s\n", fin, old, strerror(errno));
+			rename(stg, fin);
+			return 1;
+		}
+		fsync_dir(parent);
 		return 0;
 	}
 	rm_tree(old);
