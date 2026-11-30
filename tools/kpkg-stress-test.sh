@@ -375,6 +375,7 @@ cat > "$T/failsync.c" <<'SHIM'
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -402,7 +403,7 @@ int fsync(int fd)
 	return real(fd);
 }
 SHIM
-if gcc -shared -fPIC -O2 -o "$T/failsync.so" "$T/failsync.c" -ldl 2>"$T/out"; then
+if gcc -std=gnu17 -shared -fPIC -O2 -Wall -Wextra -o "$T/failsync.so" "$T/failsync.c" -ldl 2>"$T/shim.log"; then
   mkrec fs1 1.0 'install() {
   mkdir -p "$DESTDIR/usr/local/stress/fs1"
   echo old > "$DESTDIR/usr/local/stress/fs1/ver"
@@ -449,7 +450,7 @@ if gcc -shared -fPIC -O2 -o "$T/failsync.so" "$T/failsync.c" -ldl 2>"$T/out"; th
     bad "10b failed directory sync on an upgrade: the test package did not install"
   fi
 else
-  skipped "10 failed directory sync: cannot build the fsync shim"; sed -n '1,5p' "$T/out"
+  printf 'kpkg: the fsync shim failed to build with %s, compiler output:\n' "$(gcc --version | head -n 1)"; cat "$T/shim.log"; : > "$T/out"; skipped "10 failed directory sync: cannot build the fsync shim"
 fi
 
 printf '\nkpkg stress: %d passed, %d failed\n' "$pass" "$fail"
