@@ -97,6 +97,36 @@ isolate_headers() {
   fi
 }
 
+fix_compiler_links() {
+  [ -d /var/db/kpkg/installed/toolchain/gcc ] || return 0
+  local n real c t tgt
+  for n in gcc g++; do
+    real=
+    # a real binary of the new compiler, never a path through /etc/alternatives or a loop
+    for c in /usr/bin/$n /usr/bin/x86_64-*-linux-gnu-$n /usr/bin/$n-[0-9]* /usr/local/bin/$n; do
+      [ -e "$c" ] || [ -L "$c" ] || continue
+      t=$(readlink -e "$c" 2>/dev/null) || continue
+      case $t in /etc/alternatives/*) continue ;; esac
+      [ -f "$t" ] && [ -x "$t" ] || continue
+      real=$c
+      break
+    done
+    if [ -z "$real" ]; then
+      say "warning: no working $n found after toolchain/gcc"
+      continue
+    fi
+    # a real file stays in place, a link target is used directly so nothing points back at c++/cc
+    tgt=$(readlink -e "$real")
+    [ "$real" = "/usr/bin/$n" ] && [ ! -L "$real" ] && tgt=$real
+    if [ "/usr/bin/$n" != "$tgt" ]; then
+      ln -sfn "$tgt" "/usr/bin/$n"
+    fi
+  done
+  ln -sfn gcc /usr/bin/cc
+  ln -sfn g++ /usr/bin/c++
+  say "compiler links fixed: cc, gcc, c++, g++"
+}
+
 seed_cleanup() {
   [ -d /var/db/kpkg/installed/toolchain/gcc ] || return 0
   rm -rf /usr/include/x86_64-linux-gnu/c++
@@ -134,6 +164,7 @@ show_build_log() {
 install_set() {
   local ok=0 fail=0 line log broken last=
   isolate_headers
+  fix_compiler_links
   bootstrap_base || return 1
   while read -r line; do
     case $line in ''|\#*) continue ;; esac
@@ -142,6 +173,7 @@ install_set() {
     if kpkg --no-strict-sandbox install -y --force "$line" > "$log" 2>&1; then
       ok=$((ok+1))
       isolate_headers
+      fix_compiler_links
     else
       fail=$((fail+1))
       echo "$line" >> "$REPORT"
@@ -165,7 +197,9 @@ install_extra() {
     case $line in ''|\#*) continue ;; esac
     log=$L/extra-$(printf '%s' "$line" | tr / -).log
     isolate_headers
+    fix_compiler_links
     if kpkg --no-strict-sandbox install -y --force "$line" > "$log" 2>&1; then
+      fix_compiler_links
       say "extra: $line installed"
     else
       say "extra: $line skipped, see $log"
