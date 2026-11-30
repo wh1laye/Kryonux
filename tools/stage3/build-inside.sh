@@ -138,7 +138,7 @@ seed_cleanup() {
 
 fix_seed_libs() {
   [ -d /var/db/kpkg/installed/system/openssl ] || return 0
-  local d f t n=0 newdir= newssl newcry conf=/etc/ld.so.conf
+  local d f t n=0 newdir= newssl newcry
   for d in /usr/lib /usr/lib64; do
     if [ -e "$d/libssl.so.3" ] && [ -e "$d/libcrypto.so.3" ]; then
       newdir=$d
@@ -162,14 +162,12 @@ fix_seed_libs() {
     done
   done
   [ "$n" = 0 ] || say "seed libssl and libcrypto in x86_64-linux-gnu now point to $newdir ($n links)"
-  install -d /etc/ld.so.conf.d
-  [ -f "$conf" ] || : > "$conf"
-  grep -qxF 'include /etc/ld.so.conf.d/*.conf' "$conf" || printf 'include /etc/ld.so.conf.d/*.conf\n' >> "$conf"
-  printf '/usr/lib\n/usr/lib64\n' > /etc/ld.so.conf.d/00-kryonux-lib.conf
-  for d in /usr/lib64 /usr/lib; do
-    grep -qxF "$d" "$conf" || sed -i "1i $d" "$conf"
-  done
+  rm -f /etc/ld.so.conf.d/00-kryonux-lib.conf
   ldconfig
+  if ! env -i /usr/bin/tail -n 1 /dev/null || ! env -i /usr/bin/cat /dev/null; then
+    echo "error: the seed tools stopped working after ldconfig" >&2
+    return 1
+  fi
 }
 
 bootstrap_pkg() {
