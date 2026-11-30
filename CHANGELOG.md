@@ -19,6 +19,14 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 #### Changed
 - Stress scenario 8 fails instead of warning when a separately mounted file system stays writable during a build
 
+### 🧱 Stage 3
+#### Fixed
+- `tools/stage3/build-inside.sh`: `system/openssl` is now installed in `bootstrap_base`, and the seed `libssl.so*` and `libcrypto.so*` in `/lib/x86_64-linux-gnu` and `/usr/lib/x86_64-linux-gnu` are replaced with links to `/usr/lib/libssl.so.3` and `/usr/lib/libcrypto.so.3`; `/usr/lib` and `/usr/lib64` get the top priority in `ld.so.conf` and `ldconfig` is rerun, so `toolchain/cmake` no longer fails with `version 'OPENSSL_3.2.0' not found`
+
+#### Added
+- `STAGE3_PACKAGE_LIST` for `tools/build-stage3.sh` and `tools/stage3/build-inside.sh`: a shortened package list for a quick check, by default `tools/stage3/kryonux-packages.list`
+- `.github/workflows/stage3-smoke.yml`: a quick check of the stage 3 base in a minimal chroot (`bootstrap_base`, `system/openssl`, `system/zlib`, `libs/json-c`, `ldd` and `cc`/`c++` checks), run by hand and on changes in `tools/stage3/**` and `tools/build-stage3.sh`
+
 ## [v0.0.1] - 2026-11-25
 
 ### 🌐 Website

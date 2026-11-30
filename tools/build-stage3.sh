@@ -103,6 +103,15 @@ grep -qE '^ID="?kryonux"?' "$ROOT/etc/os-release" || die "the base does not look
 
 mkdir -p "$ROOT/var/tmp/s3files" "$ROOT/var/tmp/kpkg-src"
 cp -R "$HERE"/stage3/. "$ROOT/var/tmp/s3files/"
+INNER_LIST=
+if [ -n "${STAGE3_PACKAGE_LIST:-}" ]; then
+  LIST_SRC=$STAGE3_PACKAGE_LIST
+  [ -f "$LIST_SRC" ] || LIST_SRC=$REPO/$STAGE3_PACKAGE_LIST
+  [ -f "$LIST_SRC" ] || die "STAGE3_PACKAGE_LIST: no such file: $STAGE3_PACKAGE_LIST"
+  cp "$LIST_SRC" "$ROOT/var/tmp/s3files/custom-packages.list"
+  INNER_LIST=/var/tmp/s3files/custom-packages.list
+  say "package list: $LIST_SRC"
+fi
 cp -R "$REPO"/kpkg/. "$ROOT/var/tmp/kpkg-src/"
 if [ -n "$RECIPES_TARBALL" ]; then
   [ -s "$RECIPES_TARBALL" ] && [ -s "$RECIPES_TARBALL.minisig" ] || die "RECIPES_TARBALL needs the file and its .minisig"
@@ -128,7 +137,7 @@ exec chroot "$R" /usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/
 }
 
 say "building packages with kpkg"
-enter bash /var/tmp/s3files/build-inside.sh "$VERSION" "${STRICT:-0}" \
+enter env STAGE3_PACKAGE_LIST="$INNER_LIST" bash /var/tmp/s3files/build-inside.sh "$VERSION" "${STRICT:-0}" \
   || {
     if [ -s "$ROOT/var/tmp/kryonux-report.txt" ]; then cp "$ROOT/var/tmp/kryonux-report.txt" "$OUT/kryonux-stage3-amd64-$VERSION.failed.txt"; fi
     die "the chroot build stopped, see the reason above; fix it and rerun with RESUME=1"

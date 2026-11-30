@@ -11,6 +11,8 @@ ST=/var/tmp/s3stamp
 PKG=/var/tmp/kpkg-src
 L=/var/tmp/s3log
 REPORT=/var/tmp/kryonux-report.txt
+PACKAGE_LIST=${STAGE3_PACKAGE_LIST:-$F/kryonux-packages.list}
+case $PACKAGE_LIST in /*) ;; *) PACKAGE_LIST=$F/$PACKAGE_LIST ;; esac
 
 unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH OBJC_INCLUDE_PATH CPPFLAGS LIBRARY_PATH PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 
@@ -134,9 +136,45 @@ seed_cleanup() {
   say "removed the last seed C++ multiarch headers"
 }
 
+fix_seed_libs() {
+  [ -d /var/db/kpkg/installed/system/openssl ] || return 0
+  local d f t n=0 newdir= newssl newcry conf=/etc/ld.so.conf
+  for d in /usr/lib /usr/lib64; do
+    if [ -e "$d/libssl.so.3" ] && [ -e "$d/libcrypto.so.3" ]; then
+      newdir=$d
+      break
+    fi
+  done
+  if [ -z "$newdir" ]; then
+    echo "error: system/openssl is installed but /usr/lib has no libssl.so.3 and libcrypto.so.3" >&2
+    return 1
+  fi
+  newssl=$(readlink -f "$newdir/libssl.so.3")
+  newcry=$(readlink -f "$newdir/libcrypto.so.3")
+  for d in /lib/x86_64-linux-gnu /usr/lib/x86_64-linux-gnu; do
+    [ -d "$d" ] || continue
+    for f in "$d"/libssl.so "$d"/libssl.so.3 "$d"/libcrypto.so "$d"/libcrypto.so.3; do
+      [ -e "$f" ] || [ -L "$f" ] || continue
+      case $f in */libssl.so*) t=$newssl ;; *) t=$newcry ;; esac
+      [ "$(readlink -f "$f" 2>/dev/null)" = "$t" ] && continue
+      ln -sfn "$t" "$f" || return 1
+      n=$((n+1))
+    done
+  done
+  [ "$n" = 0 ] || say "seed libssl and libcrypto in x86_64-linux-gnu now point to $newdir ($n links)"
+  install -d /etc/ld.so.conf.d
+  [ -f "$conf" ] || : > "$conf"
+  grep -qxF 'include /etc/ld.so.conf.d/*.conf' "$conf" || printf 'include /etc/ld.so.conf.d/*.conf\n' >> "$conf"
+  printf '/usr/lib\n/usr/lib64\n' > /etc/ld.so.conf.d/00-kryonux-lib.conf
+  for d in /usr/lib64 /usr/lib; do
+    grep -qxF "$d" "$conf" || sed -i "1i $d" "$conf"
+  done
+  ldconfig
+}
+
 bootstrap_base() {
   local p log
-  for p in system/linux-headers system/glibc; do
+  for p in system/linux-headers system/glibc system/openssl; do
     [ -d "/var/db/kpkg/installed/$p" ] && continue
     say "bootstrap: $p"
     log=$L/bootstrap-$(printf '%s' "$p" | tr / -).log
@@ -147,6 +185,7 @@ bootstrap_base() {
     fi
   done
   isolate_headers
+  fix_seed_libs
 }
 
 show_build_log() {
@@ -163,6 +202,11 @@ show_build_log() {
 
 install_set() {
   local ok=0 fail=0 line log broken last=
+  if [ ! -f "$PACKAGE_LIST" ]; then
+    echo "error: package list not found: $PACKAGE_LIST" >&2
+    return 1
+  fi
+  say "package list: $PACKAGE_LIST"
   isolate_headers
   fix_compiler_links
   bootstrap_base || return 1
@@ -174,6 +218,7 @@ install_set() {
       ok=$((ok+1))
       isolate_headers
       fix_compiler_links
+      fix_seed_libs || true
     else
       fail=$((fail+1))
       echo "$line" >> "$REPORT"
@@ -185,7 +230,7 @@ install_set() {
       fi
       last=$broken
     fi
-  done < "$F/kryonux-packages.list"
+  done < "$PACKAGE_LIST"
   say "packages: installed $ok, failed $fail"
   [ "$fail" = 0 ]
 }
@@ -200,6 +245,7 @@ install_extra() {
     fix_compiler_links
     if kpkg --no-strict-sandbox install -y --force "$line" > "$log" 2>&1; then
       fix_compiler_links
+      fix_seed_libs || true
       say "extra: $line installed"
     else
       say "extra: $line skipped, see $log"
@@ -234,8 +280,74 @@ clean() {
     /var/tmp/kpkg-src /root/.cache /tmp/* /etc/resolv.conf
 }
 
+smoke_check() {
+  local d f t new newcry rc=0 w=/var/tmp/s3smoke b lib p
+  new=$(readlink -f /usr/lib/libssl.so.3 2>/dev/null) || new=
+  newcry=$(readlink -f /usr/lib/libcrypto.so.3 2>/dev/null) || newcry=
+  if [ ! -f "$new" ] || [ ! -f "$newcry" ]; then
+    echo "error: /usr/lib/libssl.so.3 or /usr/lib/libcrypto.so.3 is missing" >&2
+    return 1
+  fi
+  grep -qa OPENSSL_3.2.0 "$new" || echo "warning: $new does not export OPENSSL_3.2.0" >&2
+  for d in /lib/x86_64-linux-gnu /usr/lib/x86_64-linux-gnu; do
+    for f in "$d"/libssl.so.3 "$d"/libcrypto.so.3; do
+      [ -e "$f" ] || continue
+      case $f in */libssl.so*) t=$new ;; *) t=$newcry ;; esac
+      if [ "$(readlink -f "$f")" != "$t" ]; then
+        echo "error: the seed library $f shadows $t" >&2
+        rc=1
+      fi
+    done
+  done
+  rm -rf "$w"
+  mkdir -p "$w"
+  cat > "$w/t.c" <<'SRC'
+#include <openssl/crypto.h>
+#include <openssl/opensslv.h>
+#include <stdio.h>
+#include <string.h>
+int main(void)
+{
+	const char *r = OpenSSL_version(OPENSSL_VERSION);
+	printf("%s\n", r);
+	return strcmp(r, OPENSSL_VERSION_TEXT) != 0;
+}
+SRC
+  cp "$w/t.c" "$w/t.cpp"
+  cc -o "$w/t_c" "$w/t.c" -lssl -lcrypto || return 1
+  c++ -o "$w/t_cpp" "$w/t.cpp" -lssl -lcrypto || return 1
+  for b in t_c t_cpp; do
+    env -i PATH=/usr/bin:/bin "$w/$b" || { echo "error: $b does not run with the new OpenSSL" >&2; rc=1; }
+    for lib in libssl.so.3 libcrypto.so.3; do
+      p=$(ldd "$w/$b" | awk -v l="$lib" '$1 == l { print $3 }')
+      case $lib in libssl*) t=$new ;; *) t=$newcry ;; esac
+      if [ -z "$p" ] || [ "$(readlink -f "$p")" != "$t" ]; then
+        echo "error: $b loads $lib from '$p', expected $t" >&2
+        rc=1
+      fi
+    done
+  done
+  if [ -d /var/db/kpkg/installed/system/zlib ]; then
+    printf '#include <zlib.h>\n#include <stdio.h>\nint main(void){puts(zlibVersion());return 0;}\n' > "$w/z.c"
+    cc -o "$w/z" "$w/z.c" -lz && "$w/z" || { echo "error: the zlib test program failed" >&2; rc=1; }
+  fi
+  if [ -d /var/db/kpkg/installed/libs/json-c ]; then
+    printf '#include <json-c/json.h>\n#include <stdio.h>\nint main(void){puts(json_c_version());return 0;}\n' > "$w/j.c"
+    cc -o "$w/j" "$w/j.c" -ljson-c && "$w/j" || { echo "error: the json-c test program failed" >&2; rc=1; }
+  fi
+  rm -rf "$w"
+  [ "$rc" = 0 ] && say "smoke check passed: OpenSSL libraries come from $(dirname "$new")"
+  return "$rc"
+}
+
 step kpkg-setup setup_kpkg || exit 1
 step kpkg-recipes fetch_recipes || exit 1
+if [ "${STAGE3_SMOKE:-0}" = 1 ]; then
+  step kryonux-package-set install_set || { [ -s "$REPORT" ] && cat "$REPORT" >&2; exit 1; }
+  step kryonux-smoke-check smoke_check || exit 1
+  say "stage3 smoke build finished"
+  exit 0
+fi
 step kryonux-package-set install_set || exit 1
 step kryonux-extra-packages install_extra || exit 1
 step kryonux-seed-cleanup seed_cleanup || exit 1
