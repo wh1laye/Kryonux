@@ -172,20 +172,27 @@ fix_seed_libs() {
   ldconfig
 }
 
+bootstrap_pkg() {
+  local p=$1 log
+  [ -d "/var/db/kpkg/installed/$p" ] && return 0
+  say "bootstrap: $p"
+  log=$L/bootstrap-$(printf '%s' "$p" | tr / -).log
+  if ! kpkg --no-strict-sandbox install -y --force "$p" > "$log" 2>&1; then
+    show_build_log "$log"
+    echo "$p" >> "$REPORT"
+    return 1
+  fi
+}
+
 bootstrap_base() {
-  local p log
-  for p in system/linux-headers system/glibc system/openssl; do
-    [ -d "/var/db/kpkg/installed/$p" ] && continue
-    say "bootstrap: $p"
-    log=$L/bootstrap-$(printf '%s' "$p" | tr / -).log
-    if ! kpkg --no-strict-sandbox install -y --force "$p" > "$log" 2>&1; then
-      show_build_log "$log"
-      echo "$p" >> "$REPORT"
-      return 1
-    fi
+  local p
+  for p in system/linux-headers system/glibc; do
+    bootstrap_pkg "$p" || return 1
   done
   isolate_headers
-  fix_seed_libs
+  bootstrap_pkg system/openssl || return 1
+  isolate_headers
+  fix_seed_libs || return 1
 }
 
 show_build_log() {
