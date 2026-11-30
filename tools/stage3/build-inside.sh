@@ -57,6 +57,7 @@ jobs=0
 snapshots=0
 keep_workdir=no
 allow_host=yes
+strict_sandbox=no
 CONF
   ensure_build_user
   install -m644 "$PKG/etc/kpkg/kryonux.pub" /etc/kpkg/kryonux.pub
@@ -96,7 +97,7 @@ bootstrap_base() {
     [ -d "/var/db/kpkg/installed/$p" ] && continue
     say "bootstrap: $p"
     log=$L/bootstrap-$(printf '%s' "$p" | tr / -).log
-    if ! kpkg install -y --force "$p" > "$log" 2>&1; then
+    if ! kpkg --no-strict-sandbox install -y --force "$p" > "$log" 2>&1; then
       show_build_log "$log"
       echo "$p" >> "$REPORT"
       return 1
@@ -125,7 +126,7 @@ install_set() {
     case $line in ''|\#*) continue ;; esac
     say "install: $line"
     log=$L/$(printf '%s' "$line" | tr / -).log
-    if kpkg install -y --force "$line" > "$log" 2>&1; then
+    if kpkg --no-strict-sandbox install -y --force "$line" > "$log" 2>&1; then
       ok=$((ok+1))
       isolate_headers
     else
@@ -151,7 +152,7 @@ install_extra() {
     case $line in ''|\#*) continue ;; esac
     log=$L/extra-$(printf '%s' "$line" | tr / -).log
     isolate_headers
-    if kpkg install -y --force "$line" > "$log" 2>&1; then
+    if kpkg --no-strict-sandbox install -y --force "$line" > "$log" 2>&1; then
       say "extra: $line installed"
     else
       say "extra: $line skipped, see $log"
