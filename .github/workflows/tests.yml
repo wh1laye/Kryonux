@@ -25,11 +25,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Build kpkg with warnings as errors
-        run: make -C kpkg
+        run: make -C kpkg CFLAGS="-O2 -Wall -Wextra -Wsign-conversion -Wformat=2 -Wformat-truncation -Werror -D_FORTIFY_SOURCE=3"
       - name: Create the kpkg build user
         run: sudo useradd -r -M -d /nonexistent -s /usr/sbin/nologin -U kpkg-build
       - name: Run the kpkg tests
-        run: sudo env "PATH=$PATH" bash tools/test-kpkg.sh
+        env:
+          KPKG_REQUIRE_STRESS: '1'
+        run: sudo env "PATH=$PATH" KPKG_REQUIRE_STRESS="$KPKG_REQUIRE_STRESS" bash tools/test-kpkg.sh --require-stress
 
   iso:
     name: iso and stage 3

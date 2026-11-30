@@ -88,6 +88,11 @@ int db_installed_version(const char *cat, const char *name, char *ver, size_t n)
 int db_find_installed(const char *name, char *cat, size_t cn, char *ver, size_t vn);
 int db_all(struct db_pkg **out);
 int db_record(const struct recipe *r, char **files, int nf, char **dirs, int nd, int explicit);
+int db_stage(const struct recipe *r, char **files, int nf, char **dirs, int nd, int explicit);
+int db_publish(const char *cat, const char *name, const char *ver);
+void db_discard_stage(const char *cat, const char *name, const char *ver);
+int db_entry_complete(const char *dir);
+int db_stale_scan(int fix);
 int db_remove(const char *cat, const char *name, const char *ver, char **keep, int nkeep, int force);
 int db_verify_integrity(void);
 FILE *atomic_open(const char *path, char *tmp, size_t n);

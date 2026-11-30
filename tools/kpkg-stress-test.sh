@@ -5,16 +5,30 @@
 set -u
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-SRC=${1:-$(dirname "$HERE")/kpkg}
+ARGS=()
+for a in "$@"; do
+  if [ "$a" = "--require-stress" ]; then KPKG_REQUIRE_STRESS=1; else ARGS+=("$a"); fi
+done
+export KPKG_REQUIRE_STRESS=${KPKG_REQUIRE_STRESS:-0}
+SRC=${ARGS[0]:-$(dirname "$HERE")/kpkg}
 [ -f "$SRC/kpkg.c" ] || { printf 'no kpkg sources in %s\n' "$SRC" >&2; exit 1; }
+
+skip_all() {
+  if [ "$KPKG_REQUIRE_STRESS" = 1 ]; then
+    printf 'FAIL  kpkg stress tests are required but were skipped: %s\n' "$1"
+    printf '\nkpkg stress: 0 passed, 1 failed (required scenarios skipped)\n'
+    exit 1
+  fi
+  printf 'SKIP  %s\n' "$1"
+  printf '\nkpkg stress: 0 passed, 0 failed (skipped)\n'
+  exit 0
+}
 
 if [ -z "${KPKG_STRESS_INNER:-}" ]; then
   if [ "$(id -u)" != 0 ] || ! unshare -m true >/dev/null 2>&1; then
-    printf 'SKIP  kpkg stress tests need root and a mount namespace\n'
-    printf '\nkpkg stress: 0 passed, 0 failed (skipped)\n'
-    exit 0
+    skip_all "kpkg stress tests need root and a mount namespace"
   fi
-  KPKG_STRESS_INNER=1 exec unshare -m --propagation private bash "$0" "$@"
+  KPKG_STRESS_INNER=1 exec unshare -m --propagation private bash "$0" "${ARGS[@]}"
 fi
 
 T=$(mktemp -d /tmp/kpkg-stress.XXXXXX)
@@ -23,11 +37,11 @@ trap 'umount "$T/ov" 2>/dev/null; rm -rf "$T" "$P"' EXIT
 chmod 755 "$T"   # mktemp makes it 0700; the unprivileged build user has to traverse it to reach the work tree
 mkdir -p "$T/db" "$T/tree" "$T/src" "$T/work" "$T/dist" "$T/rec" "$T/ov" "$T/pkg/s-1.0"
 
-mount -t tmpfs tmpfs "$T/ov" || { printf 'SKIP  cannot mount a tmpfs\n\nkpkg stress: 0 passed, 0 failed (skipped)\n'; exit 0; }
+mount -t tmpfs tmpfs "$T/ov" || skip_all "cannot mount a tmpfs"
 for d in /usr/local /etc; do
   n=$(echo "$d" | tr / _)
   mkdir -p "$d" "$T/ov/u$n" "$T/ov/w$n"
-  mount -t overlay overlay -o "lowerdir=$d,upperdir=$T/ov/u$n,workdir=$T/ov/w$n" "$d" || { printf 'SKIP  cannot mount an overlay on %s\n\nkpkg stress: 0 passed, 0 failed (skipped)\n' "$d"; exit 0; }
+  mount -t overlay overlay -o "lowerdir=$d,upperdir=$T/ov/u$n,workdir=$T/ov/w$n" "$d" || skip_all "cannot mount an overlay on $d"
 done
 
 cat > "$T/kpkg.conf" <<CONF
@@ -63,6 +77,9 @@ SUM=$(sha256sum "$T/src/s-1.0.tar.gz" | awk '{print $1}')
 pass=0; fail=0
 ok() { printf 'PASS  %s\n' "$1"; pass=$((pass+1)); }
 bad() { printf 'FAIL  %s\n' "$1"; fail=$((fail+1)); [ -f "$T/out" ] && tail -n 12 "$T/out"; }
+skipped() {
+  if [ "$KPKG_REQUIRE_STRESS" = 1 ]; then bad "$1 (required in this run)"; else printf 'SKIP  %s\n' "$1"; fi
+}
 cond() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 run() { "$K" $BF "$@" >"$T/out" 2>&1; echo $?; }
 has() { grep -qF -- "$1" "$T/out"; }
@@ -137,7 +154,7 @@ if mount -t tmpfs -o size=2m tmpfs /var/tmp 2>/dev/null; then
   cond "2 low disk space: a clear error and a failed exit code" '[ "$c" != 0 ] && has "not enough free space"'
   cond "2 low disk space: nothing installed, database untouched" '[ ! -e /usr/local/stress/space1/ver ] && [ "$(dbsum)" = "$B" ]'
 else
-  printf 'SKIP  2 low disk space: cannot mount a small tmpfs on /var/tmp\n'
+  skipped "2 low disk space: cannot mount a small tmpfs on /var/tmp"
 fi
 consistent "2"
 
@@ -262,7 +279,7 @@ install() {
   echo x > "$DESTDIR/usr/local/stress/esc2/ver"
 }'
 if [ -n "$SBX" ]; then
-  printf 'SKIP  8 read-only namespace: the namespace sandbox is unavailable here\n'
+  skipped "8 read-only namespace: the namespace sandbox is unavailable here"
 else
   c=$(run install -y "$T/rec/esc1-1.0.kpkg")
   cond "8 read-only namespace: a write outside the work directory fails the build" '[ "$c" != 0 ] && [ ! -e "$P/escape" ]'
@@ -270,13 +287,87 @@ else
   cond "8 read-only namespace: the package is not recorded" '! has esc1'
   run install -y "$T/rec/esc2-1.0.kpkg" >/dev/null
   if [ -e /usr/local/stress-escape ] || [ -e /etc/stress-escape ]; then
-    printf 'WARN  8 read-only namespace: separately mounted file systems stay writable during a build (known gap)\n'
+    bad "8 read-only namespace: separately mounted file systems stay writable during a build"
   else
     ok "8 read-only namespace: separately mounted file systems are read-only too"
   fi
   run remove -y esc2 >/dev/null
 fi
 consistent "8"
+
+# 9) power loss between the database update and the final commit of txn.journal
+PWD_DB=$T/db/installed/local/pw
+jwrite() {
+  mkdir -p "$T/jr/backup"
+  printf 'state=%s\ncat=local\nname=pw\nnewver=%s\noldver=%s\ndir=%s\n' "$1" "$2" "$3" "$T/jr/backup/local-pw-$2" > "$T/jr/txn.journal"
+}
+mkrec pw 1.0 'install() {
+  mkdir -p "$DESTDIR/usr/local/stress/pw"
+  echo old > "$DESTDIR/usr/local/stress/pw/ver"
+}'
+mkrec pw 2.0 'install() {
+  mkdir -p "$DESTDIR/usr/local/stress/pw"
+  echo new > "$DESTDIR/usr/local/stress/pw/ver"
+  echo new > "$DESTDIR/usr/local/stress/pw/only2"
+}'
+c=$(run install -y "$T/rec/pw-1.0.kpkg")
+if [ "$c" = 0 ] && [ -f "$PWD_DB/1.0/meta" ]; then
+  cp -a "$PWD_DB/1.0" "$T/pw1.saved"
+  BK=$T/jr/backup/local-pw-2.0
+  mkdir -p "$BK"
+  printf 'usr/local/stress/pw/ver\n' > "$BK/files.list"
+  printf 'usr/local/stress/pw/only2\n' > "$BK/created.list"
+  tar -C / -cpf "$BK/files.tar" usr/local/stress/pw/ver
+  echo new > /usr/local/stress/pw/ver
+  echo new > /usr/local/stress/pw/only2
+  mkdir -p "$PWD_DB/.stg-2.0"
+  printf 'usr/local/stress/pw/ver\nusr/local/stress/pw/only2\n' > "$PWD_DB/.stg-2.0/files"
+  printf 'usr/local/stress/pw\n' > "$PWD_DB/.stg-2.0/dirs"
+  jwrite db_commit 2.0 1.0
+  c=$(run clean -p)
+  cond "9a power loss while the database entry is half written: recovery rolls everything back" '[ "$c" = 0 ] && has "recovering the interrupted transaction" && [ "$(cat /usr/local/stress/pw/ver)" = old ] && [ ! -e /usr/local/stress/pw/only2 ] && [ ! -e "$T/jr/txn.journal" ]'
+  cond "9a power loss while the database entry is half written: no staging leftovers, no mixed state" '[ ! -e "$PWD_DB/.stg-2.0" ] && [ ! -d "$PWD_DB/2.0" ] && cmp -s "$PWD_DB/1.0/meta" "$T/pw1.saved/meta" && cmp -s "$PWD_DB/1.0/files" "$T/pw1.saved/files"'
+  consistent "9a"
+
+  rm -f "$T/jr/txn.journal"
+  mkdir -p "$PWD_DB/.stg-2.0"
+  printf 'usr/local/stress/pw/ver\n' > "$PWD_DB/.stg-2.0/files"
+  printf 'usr/local/stress/pw\n' > "$PWD_DB/.stg-2.0/dirs"
+  run doctor >/dev/null
+  cond "9b leftover staging entry without a journal: doctor warns, the package is untouched" 'grep -q "leftover database entry" "$T/out" && [ -d "$PWD_DB/.stg-2.0" ] && [ -f "$PWD_DB/1.0/meta" ]'
+  run doctor --fix >/dev/null
+  cond "9b leftover staging entry without a journal: doctor --fix removes it" '[ ! -e "$PWD_DB/.stg-2.0" ] && [ -f "$PWD_DB/1.0/meta" ]'
+  consistent "9b"
+
+  c=$(run install -y "$T/rec/pw-2.0.kpkg")
+  if [ "$c" = 0 ] && [ -f "$PWD_DB/2.0/meta" ] && [ ! -d "$PWD_DB/1.0" ]; then
+    cp -a "$PWD_DB/2.0" "$T/pw2.saved"
+    mkdir -p "$PWD_DB/.stg-2.0"
+    cp -a "$T/pw2.saved/." "$PWD_DB/.stg-2.0/"
+    printf 'garbage\n' > "$PWD_DB/.stg-2.0/meta"
+    rm -f "$PWD_DB/.stg-2.0/dirs"
+    jwrite db_commit 2.0 2.0
+    mkdir -p "$T/jr/backup/local-pw-2.0"
+    c=$(run clean -p)
+    cond "9c power loss during a reinstall: the complete old entry survives untouched" '[ "$c" = 0 ] && has "recovering the interrupted transaction" && [ ! -e "$PWD_DB/.stg-2.0" ] && cmp -s "$PWD_DB/2.0/meta" "$T/pw2.saved/meta" && cmp -s "$PWD_DB/2.0/files" "$T/pw2.saved/files" && cmp -s "$PWD_DB/2.0/dirs" "$T/pw2.saved/dirs" && [ ! -e "$T/jr/txn.journal" ]'
+    consistent "9c"
+
+    rm -rf "$PWD_DB/2.0"
+    cp -a "$T/pw1.saved" "$PWD_DB/1.0"
+    mkdir -p "$PWD_DB/.stg-2.0"
+    cp -a "$T/pw2.saved/." "$PWD_DB/.stg-2.0/"
+    jwrite db_staged 2.0 1.0
+    mkdir -p "$T/jr/backup/local-pw-2.0"
+    c=$(run clean -p)
+    cond "9d power loss after the staged entry is complete: recovery commits it and drops the old record" '[ "$c" = 0 ] && has "was completed" && [ -f "$PWD_DB/2.0/meta" ] && [ ! -d "$PWD_DB/1.0" ] && [ ! -e "$PWD_DB/.stg-2.0" ] && [ ! -e "$T/jr/txn.journal" ] && [ "$(cat /usr/local/stress/pw/ver)" = new ]'
+    consistent "9d"
+  else
+    bad "9c power loss during a reinstall: the test package did not install"
+  fi
+else
+  bad "9 power loss: the test package did not install"
+fi
+run remove -y pw >/dev/null
 
 printf '\nkpkg stress: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

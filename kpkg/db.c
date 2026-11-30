@@ -170,24 +170,28 @@ static int write_list(const char *path, char **v, int n)
 	for (i = 0; i < n; i++) fprintf(f, "%s\n", v[i]);
 	return atomic_commit(f, tmp, path);
 }
-int db_record(const struct recipe *r, char **files, int nf, char **dirs, int nd, int explicit)
+static void db_entry_paths(const char *cat, const char *name, const char *ver, char *parent, char *fin, char *stg, char *old, size_t n)
 {
-	char dir[BUF], path[BUF + 32], meta[BUF + 64];
-	FILE *f;
-	int existed;
-	snprintf(dir, sizeof dir, "%s/%s/%s/%s", INSTALLED, r->category, r->name, r->version);
-	existed = is_dir(dir);
-	if (!mkdirs(dir)) {
-		fprintf(stderr, "kpkg: cannot create database entry %s\n", dir);
-		return 0;
-	}
+	snprintf(parent, n, "%s/%s/%s", INSTALLED, cat, name);
+	snprintf(fin, n + 64, "%s/%s", parent, ver);
+	snprintf(stg, n + 64, "%s/.stg-%s", parent, ver);
+	snprintf(old, n + 64, "%s/.old-%s", parent, ver);
+}
+int db_entry_complete(const char *dir)
+{
+	char path[BUF + 64];
 	snprintf(path, sizeof path, "%s/files", dir);
-	if (!write_list(path, files, nf)) goto fail;
+	if (!exists(path)) return 0;
 	snprintf(path, sizeof path, "%s/dirs", dir);
-	if (!write_list(path, dirs, nd)) goto fail;
+	if (!exists(path)) return 0;
 	snprintf(path, sizeof path, "%s/meta", dir);
-	f = atomic_open(path, meta, sizeof meta);
-	if (!f) goto fail;
+	return exists(path);
+}
+static int write_meta(const char *path, const struct recipe *r, int explicit)
+{
+	char tmp[BUF + 64];
+	FILE *f = atomic_open(path, tmp, sizeof tmp);
+	if (!f) return 0;
 	fprintf(f, "category=%s\n", r->category);
 	fprintf(f, "name=%s\n", r->name);
 	fprintf(f, "version=%s\n", r->version);
@@ -199,11 +203,137 @@ int db_record(const struct recipe *r, char **files, int nf, char **dirs, int nd,
 	fprintf(f, "rdepend=%s\n", r->rdepend);
 	fprintf(f, "explicit=%d\n", explicit);
 	fprintf(f, "build_time=%ld\n", (long)time(NULL));
-	if (!atomic_commit(f, meta, path)) goto fail;
+	return atomic_commit(f, tmp, path);
+}
+int db_stage(const struct recipe *r, char **files, int nf, char **dirs, int nd, int explicit)
+{
+	char parent[BUF], fin[BUF + 64], stg[BUF + 64], old[BUF + 64], path[BUF + 128], up[BUF + 64], *slash;
+	db_entry_paths(r->category, r->name, r->version, parent, fin, stg, old, sizeof parent);
+	rm_tree(stg);
+	if (!mkdirs(stg)) {
+		fprintf(stderr, "kpkg: cannot create database staging entry %s\n", stg);
+		return 0;
+	}
+	snprintf(path, sizeof path, "%s/files", stg);
+	if (!write_list(path, files, nf)) goto fail;
+	snprintf(path, sizeof path, "%s/dirs", stg);
+	if (!write_list(path, dirs, nd)) goto fail;
+	snprintf(path, sizeof path, "%s/meta", stg);
+	if (!write_meta(path, r, explicit)) goto fail;
+	if (fsync_dir(stg) != 0) {
+		fprintf(stderr, "kpkg: cannot sync %s: %s\n", stg, strerror(errno));
+		goto fail;
+	}
+	snprintf(up, sizeof up, "%s", parent);
+	while (strlen(up) > strlen(INSTALLED)) {
+		if (fsync_dir(up) != 0) {
+			fprintf(stderr, "kpkg: cannot sync %s: %s\n", up, strerror(errno));
+			goto fail;
+		}
+		slash = strrchr(up, '/');
+		if (!slash) break;
+		*slash = 0;
+	}
+	if (fsync_dir(INSTALLED) != 0) {
+		fprintf(stderr, "kpkg: cannot sync %s: %s\n", INSTALLED, strerror(errno));
+		goto fail;
+	}
 	return 1;
 fail:
-	if (!existed) rm_tree(dir);
+	rm_tree(stg);
 	return 0;
+}
+int db_publish(const char *cat, const char *name, const char *ver)
+{
+	char parent[BUF], fin[BUF + 64], stg[BUF + 64], old[BUF + 64];
+	db_entry_paths(cat, name, ver, parent, fin, stg, old, sizeof parent);
+	if (!is_dir(stg)) {
+		if (!db_entry_complete(fin)) return 0;
+		rm_tree(old);
+		return 1;
+	}
+	if (!db_entry_complete(stg)) return 0;
+	if (is_dir(fin)) {
+		rm_tree(old);
+		if (rename(fin, old) != 0) {
+			fprintf(stderr, "kpkg: cannot replace database entry %s: %s\n", fin, strerror(errno));
+			return 0;
+		}
+	}
+	if (rename(stg, fin) != 0) {
+		fprintf(stderr, "kpkg: cannot publish database entry %s: %s\n", fin, strerror(errno));
+		if (is_dir(old) && !is_dir(fin)) rename(old, fin);
+		return 0;
+	}
+	if (fsync_dir(parent) != 0) {
+		fprintf(stderr, "kpkg: cannot sync %s: %s\n", parent, strerror(errno));
+		return 0;
+	}
+	rm_tree(old);
+	return 1;
+}
+void db_discard_stage(const char *cat, const char *name, const char *ver)
+{
+	char parent[BUF], fin[BUF + 64], stg[BUF + 64], old[BUF + 64];
+	db_entry_paths(cat, name, ver, parent, fin, stg, old, sizeof parent);
+	rm_tree(stg);
+	if (is_dir(old)) {
+		if (!is_dir(fin)) {
+			if (rename(old, fin) != 0) fprintf(stderr, "kpkg: warning: cannot restore %s: %s\n", fin, strerror(errno));
+		} else {
+			rm_tree(old);
+		}
+	}
+	if (fsync_dir(parent) != 0 && errno != ENOENT) fprintf(stderr, "kpkg: warning: cannot sync %s: %s\n", parent, strerror(errno));
+}
+int db_stale_scan(int fix)
+{
+	struct dirent **cats, **names = NULL, **vers = NULL;
+	int nc, nn, nv, i, j, k, found = 0;
+	char dir[BUF], ent[BUF + 320], ver[256];
+	nc = scandir(INSTALLED, &cats, NULL, alphasort);
+	if (nc < 0) return 0;
+	for (i = 0; i < nc; i++) {
+		if (cats[i]->d_name[0] == '.') {
+			free(cats[i]);
+			continue;
+		}
+		snprintf(dir, sizeof dir, "%s/%s", INSTALLED, cats[i]->d_name);
+		nn = scandir(dir, &names, NULL, alphasort);
+		for (j = 0; j < nn; j++) {
+			if (names[j]->d_name[0] == '.') {
+				free(names[j]);
+				continue;
+			}
+			snprintf(dir, sizeof dir, "%s/%s/%s", INSTALLED, cats[i]->d_name, names[j]->d_name);
+			nv = scandir(dir, &vers, NULL, alphasort);
+			for (k = 0; k < nv; k++) {
+				if (!strncmp(vers[k]->d_name, ".stg-", 5) || !strncmp(vers[k]->d_name, ".old-", 5)) {
+					found++;
+					snprintf(ver, sizeof ver, "%s", vers[k]->d_name + 5);
+					snprintf(ent, sizeof ent, "%s/%s", dir, vers[k]->d_name);
+					if (fix) {
+						db_discard_stage(cats[i]->d_name, names[j]->d_name, ver);
+						fprintf(stderr, "kpkg: removed the leftover database entry %s\n", ent);
+					} else {
+						fprintf(stderr, "kpkg: warning: leftover database entry %s, run kpkg doctor --fix\n", ent);
+					}
+				}
+				free(vers[k]);
+			}
+			if (nv >= 0) free(vers);
+			free(names[j]);
+		}
+		if (nn >= 0) free(names);
+		free(cats[i]);
+	}
+	free(cats);
+	return found;
+}
+int db_record(const struct recipe *r, char **files, int nf, char **dirs, int nd, int explicit)
+{
+	if (!db_stage(r, files, nf, dirs, nd, explicit)) return 0;
+	return db_publish(r->category, r->name, r->version);
 }
 static int depth_cmp(const void *a, const void *b)
 {
@@ -321,6 +451,7 @@ int db_verify_integrity(void)
 		list_free(files, nf);
 	}
 	free(all);
+	db_stale_scan(0);
 	w = db_read_list(WORLD, &nf);
 	for (k = 0; k < nf; k++) {
 		snprintf(dir, sizeof dir, "%s/%s", INSTALLED, w[k]);

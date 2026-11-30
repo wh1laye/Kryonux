@@ -231,6 +231,7 @@ int doctor_deep(int fix)
 			bad++;
 		}
 	}
+	if (fix && jr_read(&j) == 0) db_stale_scan(1);
 	n = db_all(&all);
 	for (i = 0; i < n; i++) {
 		int bk = boot_kind(all[i].category, all[i].name);

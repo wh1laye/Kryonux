@@ -316,18 +316,119 @@ static void sandbox_fail(const char *kind, const char *why)
 	}
 	fprintf(stderr, "kpkg: warning: %s sandbox unavailable (%s), the build runs with weaker isolation\n", kind, why);
 }
-static int mount_writable(const char *d)
+struct mnt { char path[PATH_MAX]; unsigned long flags; int special; };
+static void mnt_unescape(char *s)
+{
+	char *w = s;
+	while (*s) {
+		if (s[0] == '\\' && s[1] >= '0' && s[1] <= '3' && s[2] >= '0' && s[2] <= '7' && s[3] >= '0' && s[3] <= '7') {
+			*w++ = (char)(((s[1] - '0') << 6) | ((s[2] - '0') << 3) | (s[3] - '0'));
+			s += 4;
+		} else {
+			*w++ = *s++;
+		}
+	}
+	*w = 0;
+}
+static unsigned long mnt_opt_flags(char *opts)
+{
+	unsigned long fl = 0;
+	char *sp, *t;
+	for (t = strtok_r(opts, ",", &sp); t; t = strtok_r(NULL, ",", &sp)) {
+		if (!strcmp(t, "ro")) fl |= MS_RDONLY;
+		else if (!strcmp(t, "nosuid")) fl |= MS_NOSUID;
+		else if (!strcmp(t, "nodev")) fl |= MS_NODEV;
+		else if (!strcmp(t, "noexec")) fl |= MS_NOEXEC;
+		else if (!strcmp(t, "noatime")) fl |= MS_NOATIME;
+		else if (!strcmp(t, "nodiratime")) fl |= MS_NODIRATIME;
+		else if (!strcmp(t, "relatime")) fl |= MS_RELATIME;
+	}
+	return fl;
+}
+static int mnt_special(const char *fst)
+{
+	static const char *const sp[] = { "proc", "sysfs", "cgroup", "cgroup2", "devpts", "mqueue", "securityfs", "debugfs", "tracefs", "pstore", "bpf", "configfs", "fusectl", "binfmt_misc", "autofs", "hugetlbfs", "efivarfs", "selinuxfs", "devtmpfs", NULL };
+	int i;
+	for (i = 0; sp[i]; i++)
+		if (!strcmp(fst, sp[i])) return 1;
+	return 0;
+}
+static int read_mounts(struct mnt **out)
+{
+	FILE *f = fopen("/proc/self/mountinfo", "re");
+	char line[8192], *dash, *fst, *sp, *t, *mp, *opts;
+	struct mnt *v = NULL;
+	int n = 0, i;
+	*out = NULL;
+	if (!f) return -1;
+	while (fgets(line, sizeof line, f)) {
+		dash = strstr(line, " - ");
+		if (!dash) continue;
+		fst = dash + 3;
+		fst[strcspn(fst, " \n")] = 0;
+		*dash = 0;
+		mp = NULL;
+		opts = NULL;
+		for (i = 1, t = strtok_r(line, " ", &sp); t && i <= 6; i++, t = strtok_r(NULL, " ", &sp)) {
+			if (i == 5) mp = t;
+			else if (i == 6) opts = t;
+		}
+		if (!mp || !opts) continue;
+		mnt_unescape(mp);
+		v = xrealloc(v, ((size_t)n + 1) * sizeof *v);
+		memset(&v[n], 0, sizeof v[n]);
+		snprintf(v[n].path, sizeof v[n].path, "%s", mp);
+		v[n].flags = mnt_opt_flags(opts);
+		v[n].special = mnt_special(fst);
+		n++;
+	}
+	fclose(f);
+	*out = v;
+	return n;
+}
+static unsigned long mnt_flags_for(const struct mnt *v, int n, const char *path)
+{
+	size_t best = 0, l;
+	unsigned long fl = 0;
+	int i;
+	for (i = 0; i < n; i++) {
+		l = strlen(v[i].path);
+		if (strncmp(path, v[i].path, l)) continue;
+		if (l > 1 && path[l] && path[l] != '/') continue;
+		if (l >= best) {
+			best = l;
+			fl = v[i].flags;
+		}
+	}
+	return fl & ~(unsigned long)MS_RDONLY;
+}
+static int mount_writable(const char *d, unsigned long keep)
 {
 	if (mount(d, d, NULL, MS_BIND, NULL) != 0) return -1;
-	return mount(NULL, d, NULL, MS_BIND | MS_REMOUNT, NULL);
+	return mount(NULL, d, NULL, MS_BIND | MS_REMOUNT | keep, NULL);
 }
 static int isolate_rootfs(const struct build_ctx *c)
 {
+	struct mnt *v;
+	int n, i, rc = 0;
+	unsigned long tmpfl, basefl;
 	if (mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL) != 0) return -1;
 	if (mount("/", "/", NULL, MS_BIND | MS_REC, NULL) != 0) return -1;
-	if (mount(NULL, "/", NULL, MS_BIND | MS_REMOUNT | MS_RDONLY | MS_REC, NULL) != 0) return -1;
-	if (mount_writable("/tmp") != 0) return -1;
-	return mount_writable(c->base);
+	n = read_mounts(&v);
+	if (n < 0) return -1;
+	tmpfl = mnt_flags_for(v, n, "/tmp");
+	basefl = mnt_flags_for(v, n, c->base);
+	for (i = 0; i < n; i++) {
+		if (mount(NULL, v[i].path, NULL, MS_BIND | MS_REMOUNT | MS_RDONLY | (v[i].flags & ~(unsigned long)MS_RDONLY), NULL) != 0 && !v[i].special) {
+			fprintf(stderr, "kpkg: cannot remount %s read-only: %s\n", v[i].path, strerror(errno));
+			rc = -1;
+			break;
+		}
+	}
+	free(v);
+	if (rc != 0) return -1;
+	if (mount_writable("/tmp", tmpfl) != 0) return -1;
+	return mount_writable(c->base, basefl);
 }
 static void isolate_namespaces(const struct build_ctx *c)
 {
@@ -762,6 +863,7 @@ static int rollback_files(const struct jr *j)
 			if (unlink(full) != 0 && errno != ENOENT) fprintf(stderr, "kpkg: warning: cannot remove %s: %s\n", full, strerror(errno));
 		}
 		list_free(created, nc);
+		db_discard_stage(j->cat, j->name, j->newver);
 		if (!j->oldver[0] || strcmp(j->oldver, j->newver)) {
 			snprintf(dbdir, sizeof dbdir, "%s/%s/%s/%s", INSTALLED, j->cat, j->name, j->newver);
 			if (is_dir(dbdir)) rm_tree(dbdir);
@@ -796,8 +898,8 @@ int txn_recover(void)
 		return -1;
 	}
 	fprintf(stderr, "kpkg: recovering the interrupted transaction of %s/%s-%s (state %s)\n", j.cat, j.name, j.newver, j.state);
-	snprintf(path, sizeof path, "%s/%s/%s/%s/meta", INSTALLED, j.cat, j.name, j.newver);
-	if (!strcmp(j.state, "db_commit") && exists(path)) {
+	snprintf(path, sizeof path, "%s/%s/%s/%s", INSTALLED, j.cat, j.name, j.newver);
+	if (!strcmp(j.state, "db_staged") && db_publish(j.cat, j.name, j.newver) && db_entry_complete(path)) {
 		snprintf(path, sizeof path, "%s/%s/%s/%s/files", INSTALLED, j.cat, j.name, j.newver);
 		nfl = db_read_list(path, &n);
 		snprintf(path, sizeof path, "%s/%s/%s/%s", INSTALLED, j.cat, j.name, j.oldver);
@@ -805,7 +907,7 @@ int txn_recover(void)
 		list_free(nfl, n);
 		if (db_explicit(j.cat, j.name, j.newver)) world_add(j.cat, j.name);
 		fputs("kpkg: the transaction had reached the database, it was completed\n", stderr);
-	} else if (!strcmp(j.state, "applying") || !strcmp(j.state, "db_commit")) {
+	} else if (!strcmp(j.state, "applying") || !strcmp(j.state, "db_commit") || !strcmp(j.state, "db_staged")) {
 		if (!rollback_files(&j)) {
 			fprintf(stderr, "kpkg: error: the rollback failed, the backup is kept in %s\n", j.dir);
 			return -1;
@@ -958,7 +1060,13 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 	}
 	crit_begin();
 	snprintf(j.state, sizeof j.state, "db_commit");
-	if (!jr_write(&j) || !db_record(&c.r, files, nf, dirs, nd, explicit || old_explicit)) {
+	if (!jr_write(&j) || !db_stage(&c.r, files, nf, dirs, nd, explicit || old_explicit)) {
+		abort_txn(&j, 1);
+		crit_end();
+		goto fail;
+	}
+	snprintf(j.state, sizeof j.state, "db_staged");
+	if (!jr_write(&j) || !db_publish(cat, name, ver)) {
 		abort_txn(&j, 1);
 		crit_end();
 		goto fail;

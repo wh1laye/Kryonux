@@ -2,7 +2,12 @@
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-SRC=${1:-$(dirname "$HERE")/kpkg}
+ARGS=()
+for a in "$@"; do
+  if [ "$a" = "--require-stress" ]; then KPKG_REQUIRE_STRESS=1; else ARGS+=("$a"); fi
+done
+KPKG_REQUIRE_STRESS=${KPKG_REQUIRE_STRESS:-0}
+SRC=${ARGS[0]:-$(dirname "$HERE")/kpkg}
 [ -f "$SRC/kpkg.c" ] || { printf 'no kpkg sources in %s\n' "$SRC" >&2; exit 1; }
 
 T=$(mktemp -d /var/tmp/kpkg-test.XXXXXX)
@@ -363,13 +368,20 @@ REC
   rm -f /etc/kpkg-e2e.conf /etc/kpkg-e2e.conf.kpkg-new /usr/local/bin/kpkg-e2e
 fi
 
+SFLAG=()
+[ "$KPKG_REQUIRE_STRESS" = 1 ] && SFLAG=(--require-stress)
 if [ "$(id -u)" = 0 ]; then
-  STRESS=$(bash "$HERE/kpkg-stress-test.sh" "$SRC" 2>&1) || true
+  STRESS=$(bash "$HERE/kpkg-stress-test.sh" "${SFLAG[@]}" "$SRC" 2>&1) || true
   printf '%s\n' "$STRESS" | grep -E '^(PASS|FAIL|SKIP|WARN)  ' || true
   sp=$(printf '%s\n' "$STRESS" | grep -c '^PASS  ' || true)
   sf=$(printf '%s\n' "$STRESS" | grep -c '^FAIL  ' || true)
   pass=$((pass + sp)); fail=$((fail + sf))
   if ! printf '%s\n' "$STRESS" | grep -q '^kpkg stress: '; then printf 'FAIL  stress-test-did-not-finish\n'; fail=$((fail+1)); fi
+  if [ "$KPKG_REQUIRE_STRESS" = 1 ] && { [ "$sp" = 0 ] || printf '%s\n' "$STRESS" | grep -q '(skipped)'; }; then
+    printf 'FAIL  stress-tests-required-but-skipped\n'; fail=$((fail+1))
+  fi
+elif [ "$KPKG_REQUIRE_STRESS" = 1 ]; then
+  printf 'FAIL  stress-tests-required-but-not-root\n'; fail=$((fail+1))
 fi
 
 printf '\nkpkg tests: %d passed, %d failed\n' "$pass" "$fail"

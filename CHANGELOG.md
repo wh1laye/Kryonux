@@ -4,6 +4,21 @@ All notable changes to The Kryonux Project are recorded here.
 
 Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO `v0.0.1`, stage 3 `v0.0.1`, kernel `kryonk-0.0.1`, kpkg `0.0.1`.
 
+## [Unreleased]
+
+### 📦 kpkg
+#### Changed
+- The package record in the database is now written as one atomic unit: `files`, `dirs` and `meta` are written and synced in a `.stg-<version>` staging entry and published with a single `rename`; `txn.journal` gets a new `db_staged` state, so recovery rolls an unfinished write back (`db_commit`) or completes it (`db_staged`) and never mixes old and new data; `kpkg doctor` reports leftover staging entries and `kpkg doctor --fix` removes them
+- The build sandbox now remounts every mount point listed in `/proc/self/mountinfo` read-only, keeping the original `nosuid`, `nodev` and `noexec` flags; only `/tmp` and the package work directory stay writable
+
+### 🧪 Tests
+#### Added
+- `--require-stress` for `tools/test-kpkg.sh` and `tools/kpkg-stress-test.sh` (and `KPKG_REQUIRE_STRESS=1`): a skipped stress scenario is an error; `tests.yml` enables it and builds `kpkg` with the full CI warning flags
+- Stress scenario 9: power loss between the database update and the final `txn.journal` commit, including staging leftovers and `kpkg doctor --fix`
+
+#### Changed
+- Stress scenario 8 fails instead of warning when a separately mounted file system stays writable during a build
+
 ## [v0.0.1] - 2026-11-25
 
 ### 🌐 Website
