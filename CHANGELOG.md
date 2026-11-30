@@ -19,6 +19,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 #### Changed
 - Stress scenario 8 fails instead of warning when a separately mounted file system stays writable during a build
 
+#### Fixed
+- `stage3-smoke` no longer fails with `Cannot find a C++ compiler that supports both C++11` while bootstrapping CMake: `isolate_headers` copies the seed `c++/<ver>` target headers to `/usr/include/c++/<ver>/x86_64-linux-gnu/` before removing the multiarch directory, and `bootstrap_base` ends with a `c++ -std=c++11` check
+- `stage3-smoke` installs only `system/openssl` and `system/zlib` by default (no `toolchain/cmake`, which `libs/json-c` pulls in) and has a new step that builds a C++11 program in the chroot and runs `ldd` on `openssl` and `libz`; the timeout is 20 minutes
+
 ### 🧱 Stage 3
 #### Fixed
 - `tools/stage3/build-inside.sh`: `system/openssl` is now installed in `bootstrap_base`, and the seed `libssl.so*` and `libcrypto.so*` in `/lib/x86_64-linux-gnu` and `/usr/lib/x86_64-linux-gnu` are replaced with links to `/usr/lib/libssl.so.3` and `/usr/lib/libcrypto.so.3`; `/usr/lib` and `/usr/lib64` get the top priority in `ld.so.conf` and `ldconfig` is rerun, so `toolchain/cmake` no longer fails with `version 'OPENSSL_3.2.0' not found`

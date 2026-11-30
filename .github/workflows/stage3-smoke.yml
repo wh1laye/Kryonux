@@ -5,7 +5,7 @@ on:
     inputs:
       packages:
         description: пакеты для быстрой проверки базы, через пробел
-        default: "system/openssl libs/json-c"
+        default: "system/openssl system/zlib"
   push:
     branches: [main]
     paths:
@@ -48,7 +48,7 @@ jobs:
 
       - name: пакеты есть в дереве рецептов
         env:
-          PACKAGES: ${{ inputs.packages || 'system/openssl libs/json-c' }}
+          PACKAGES: ${{ inputs.packages || 'system/openssl system/zlib' }}
         run: |
           case "$PACKAGES" in *[!0-9A-Za-z._/\ +-]*) echo "::error::неверный список пакетов"; exit 1 ;; esac
           tar -tzf "$RUNNER_TEMP/rt/kpkg-recipes.tar.gz" > "$RUNNER_TEMP/recipes.list"
@@ -110,7 +110,7 @@ jobs:
               echo "ldd $b"; ldd "$b"
               if ldd "$b" | grep -q "not found"; then echo "missing libs for $b"; exit 1; fi
             done
-            for l in $(ls /usr/lib/libjson-c.so* /usr/local/lib/libjson-c.so* /usr/lib/x86_64-linux-gnu/libjson-c.so* 2>/dev/null | head -n 1); do
+            for l in $(ls /usr/lib/libz.so.1* /usr/lib/x86_64-linux-gnu/libz.so.1* /usr/lib/libjson-c.so* /usr/lib/x86_64-linux-gnu/libjson-c.so* 2>/dev/null | head -n 3); do
               echo "ldd $l"; ldd "$l"
               if ldd "$l" | grep -q "not found"; then echo "missing libs for $l"; exit 1; fi
             done
