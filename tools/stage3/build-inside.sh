@@ -87,8 +87,21 @@ isolate_headers() {
   [ -d /var/db/kpkg/installed/system/glibc ] || return 0
   [ -d /var/db/kpkg/installed/system/linux-headers ] || return 0
   [ -f /usr/include/bits/types.h ] || return 0
-  rm -rf "$mh"
-  say "removed the seed multiarch headers $mh"
+  if [ -d /var/db/kpkg/installed/toolchain/gcc ]; then
+    rm -rf "$mh"
+    say "removed the seed multiarch headers $mh"
+  else
+    # the seed g++ needs $mh/c++/<ver>/bits/c++config.h until toolchain/gcc is installed
+    find "$mh" -mindepth 1 -maxdepth 1 ! -name c++ -exec rm -rf {} +
+    say "removed the seed multiarch headers $mh, kept $mh/c++ for the seed g++"
+  fi
+}
+
+seed_cleanup() {
+  [ -d /var/db/kpkg/installed/toolchain/gcc ] || return 0
+  rm -rf /usr/include/x86_64-linux-gnu/c++
+  rmdir /usr/include/x86_64-linux-gnu 2>/dev/null || true
+  say "removed the last seed C++ multiarch headers"
 }
 
 bootstrap_base() {
@@ -191,6 +204,7 @@ step kpkg-setup setup_kpkg || exit 1
 step kpkg-recipes fetch_recipes || exit 1
 step kryonux-package-set install_set || exit 1
 step kryonux-extra-packages install_extra || exit 1
+step kryonux-seed-cleanup seed_cleanup || exit 1
 step kryonux-layout layout || exit 1
 clean
 
