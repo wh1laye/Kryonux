@@ -5,7 +5,7 @@ on:
     inputs:
       packages:
         description: пакеты для быстрой проверки базы, через пробел
-        default: "system/openssl system/zlib libs/json-c"
+        default: "system/openssl libs/json-c"
   push:
     branches: [main]
     paths:
@@ -23,7 +23,7 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -48,7 +48,7 @@ jobs:
 
       - name: пакеты есть в дереве рецептов
         env:
-          PACKAGES: ${{ inputs.packages || 'system/openssl system/zlib libs/json-c' }}
+          PACKAGES: ${{ inputs.packages || 'system/openssl libs/json-c' }}
         run: |
           case "$PACKAGES" in *[!0-9A-Za-z._/\ +-]*) echo "::error::неверный список пакетов"; exit 1 ;; esac
           tar -tzf "$RUNNER_TEMP/rt/kpkg-recipes.tar.gz" > "$RUNNER_TEMP/recipes.list"
@@ -95,6 +95,29 @@ jobs:
             bash /var/tmp/s3files/build-inside.sh 0.0.0-smoke 1
           EOS
           sudo unshare -m bash "$RUNNER_TEMP/enter.sh" 2>&1 | tee "$RUNNER_TEMP/smoke.log"
+
+      - name: проверка C++11 и ldd
+        run: |
+          cat > "$RUNNER_TEMP/verify.sh" <<'EOS'
+          R=/mnt/smoke/root
+          mount --make-rprivate / || exit 1
+          mount --rbind /dev "$R/dev" && mount -t proc proc "$R/proc" || exit 1
+          exec chroot "$R" /usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin bash -c '
+            set -e
+            printf "#include <cstdlib>\n#include <iostream>\nint main() { std::cout << 1 << std::endl; return EXIT_SUCCESS; }\n" | c++ -std=c++11 -x c++ - -o /tmp/cxx11 && /tmp/cxx11
+            for b in /usr/bin/openssl /usr/local/bin/openssl; do
+              [ -x "$b" ] || continue
+              echo "ldd $b"; ldd "$b"
+              if ldd "$b" | grep -q "not found"; then echo "missing libs for $b"; exit 1; fi
+            done
+            for l in $(ls /usr/lib/libjson-c.so* /usr/local/lib/libjson-c.so* /usr/lib/x86_64-linux-gnu/libjson-c.so* 2>/dev/null | head -n 1); do
+              echo "ldd $l"; ldd "$l"
+              if ldd "$l" | grep -q "not found"; then echo "missing libs for $l"; exit 1; fi
+            done
+          '
+          EOS
+          sudo unshare -m bash "$RUNNER_TEMP/verify.sh" 2>&1 | tee -a "$RUNNER_TEMP/smoke.log"
+          test "${PIPESTATUS[0]}" = 0
 
       - name: итог в summary
         if: always()

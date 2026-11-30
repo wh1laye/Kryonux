@@ -89,6 +89,14 @@ isolate_headers() {
   [ -d /var/db/kpkg/installed/system/glibc ] || return 0
   [ -d /var/db/kpkg/installed/system/linux-headers ] || return 0
   [ -f /usr/include/bits/types.h ] || return 0
+  # keep a copy of the seed C++ target headers in the generic g++ search path
+  local cv ver
+  for cv in "$mh"/c++/*; do
+    [ -d "$cv" ] || continue
+    ver=${cv##*/}
+    mkdir -p "/usr/include/c++/$ver/x86_64-linux-gnu"
+    cp -an "$cv"/. "/usr/include/c++/$ver/x86_64-linux-gnu/" 2>/dev/null || true
+  done
   if [ -d /var/db/kpkg/installed/toolchain/gcc ]; then
     rm -rf "$mh"
     say "removed the seed multiarch headers $mh"
@@ -182,6 +190,13 @@ bootstrap_pkg() {
   fi
 }
 
+check_cxx() {
+  command -v c++ >/dev/null 2>&1 || { say "warning: no c++ in PATH, C++ check skipped"; return 0; }
+  printf '#include <cstdlib>\n#include <iostream>\nint main() { std::cout << "ok" << std::endl; return EXIT_SUCCESS; }\n' \
+    | c++ -std=c++11 -x c++ - -o /dev/null || return 1
+  say "C++11 compiler check passed"
+}
+
 bootstrap_base() {
   local p
   for p in system/linux-headers system/glibc; do
@@ -191,6 +206,7 @@ bootstrap_base() {
   bootstrap_pkg system/openssl || return 1
   isolate_headers
   fix_seed_libs || return 1
+  check_cxx || { echo "error: c++ cannot compile a C++11 program after isolate_headers" >&2; return 1; }
 }
 
 show_build_log() {
