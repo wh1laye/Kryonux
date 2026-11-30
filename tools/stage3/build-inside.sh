@@ -335,8 +335,8 @@ int main(void)
 }
 SRC
   cp "$w/t.c" "$w/t.cpp"
-  cc -o "$w/t_c" "$w/t.c" -lssl -lcrypto || return 1
-  c++ -o "$w/t_cpp" "$w/t.cpp" -lssl -lcrypto || return 1
+  cc -o "$w/t_c" "$w/t.c" -Wl,--no-as-needed -lssl -lcrypto || return 1
+  c++ -o "$w/t_cpp" "$w/t.cpp" -Wl,--no-as-needed -lssl -lcrypto || return 1
   for b in t_c t_cpp; do
     env -i PATH=/usr/bin:/bin "$w/$b" || { echo "error: $b does not run with the new OpenSSL" >&2; rc=1; }
     for lib in libssl.so.3 libcrypto.so.3; do
