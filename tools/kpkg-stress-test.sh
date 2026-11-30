@@ -20,6 +20,7 @@ fi
 T=$(mktemp -d /tmp/kpkg-stress.XXXXXX)
 P=$(mktemp -d /var/tmp/kpkg-stress-probe.XXXXXX)
 trap 'umount "$T/ov" 2>/dev/null; rm -rf "$T" "$P"' EXIT
+chmod 755 "$T"   # mktemp makes it 0700; the unprivileged build user has to traverse it to reach the work tree
 mkdir -p "$T/db" "$T/tree" "$T/src" "$T/work" "$T/dist" "$T/rec" "$T/ov" "$T/pkg/s-1.0"
 
 mount -t tmpfs tmpfs "$T/ov" || { printf 'SKIP  cannot mount a tmpfs\n\nkpkg stress: 0 passed, 0 failed (skipped)\n'; exit 0; }
@@ -61,7 +62,7 @@ SUM=$(sha256sum "$T/src/s-1.0.tar.gz" | awk '{print $1}')
 
 pass=0; fail=0
 ok() { printf 'PASS  %s\n' "$1"; pass=$((pass+1)); }
-bad() { printf 'FAIL  %s\n' "$1"; fail=$((fail+1)); [ -f "$T/out" ] && sed -n '1,10p' "$T/out"; }
+bad() { printf 'FAIL  %s\n' "$1"; fail=$((fail+1)); [ -f "$T/out" ] && tail -n 12 "$T/out"; }
 cond() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 run() { "$K" $BF "$@" >"$T/out" 2>&1; echo $?; }
 has() { grep -qF -- "$1" "$T/out"; }

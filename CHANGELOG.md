@@ -30,6 +30,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - `kryonux-rescue` in the live ISO and the Limine entry "Kryonux Rescue / Recovery Mode": it finds the Kryonux partition, mounts the `@`, `@home` and `@snapshots` subvolumes and the EFI partition, and offers `kpkg rollback`, `kpkg doctor --fix`, a Limine repair and a chroot; the handbook (`ru` and `en`) and `README.md` describe the recovery steps
 
 ### 📦 kpkg
+#### Fixed
+- `tools/kpkg-stress-test.sh`: the temporary directory is made traversable (`chmod 755`), so the unprivileged `kpkg-build` user can reach the work tree; before, scenarios 1, 3, 4, 6 and 7 failed with `src_configure` exit 126 whenever the build user existed; a failing scenario now prints the last 12 lines of the `kpkg` output; every call passes `--allow-root-build` and the sandbox flag
+
 #### Added
 - `tools/kpkg-stress-test.sh`: eight destructive scenarios (killed install, low disk space, file conflict, damaged database metadata, failed build, failed removal, killed upgrade, writes outside the work directory) in a private mount namespace, run by `tools/test-kpkg.sh` as root; `doctor` and `list` are checked after each scenario
 - `kpkg doctor [--fix]` also checks the package database, `txn.journal`, listed files against the disk, the kernel image, the Limine config and Btrfs snapshots; `--fix` recreates the database directories and finishes an interrupted transaction
