@@ -17,7 +17,7 @@ static void add_issue(struct config *c, enum msg id, int line)
 	}
 }
 
-static const char *home_dir(void)
+const char *home_dir(void)
 {
 	const char *h = getenv("HOME");
 	struct passwd *pw;

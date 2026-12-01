@@ -26,7 +26,16 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - Script mode (`script.c`): `kryntal SCRIPT [ARGS...]`, `kryntal -c COMMAND NAME ARGS...` and `--`; a script with a `#!/bin/sh`, `#!/bin/bash`, `#!/usr/bin/env bash` or any other non-Kryntal shebang is handed to that interpreter before the config is read, `*.sh` and `*.bash` files without a shebang go to `/bin/sh` and bash, `#!/usr/bin/env kryntal` scripts and a shebang pointing back at Kryntal run natively without a loop, and bad interpreters, missing, unreadable and binary files get clear messages and statuses 127 and 126
 - 84 new `make check` cases for aliases, functions, config definitions and script hand-off
 
+- Command history (`history.c`): every interactive command line is appended to `~/.config/kryntal/history` (`XDG_CONFIG_HOME` and `KRYNTAL_HISTORY` overrides) with its start time, duration in milliseconds and exit status; one tab separated entry per line with escaped newlines, so a multi-line function is a single entry; the directory is `0700`, the file `0600`, scripts, `-c` and piped input are never recorded, a failed write is reported once, and the file is cut to the newest 10000 entries at start
+- Built-in `history [N|clear]`: lists entries as `NUMBER  DATE TIME  rc=STATUS  DURATION  COMMAND` (all of them or the last `N`), reads the file on every call so other sessions show up, and `history clear` empties the file and is not recorded itself; `config` shows the history file and `help` lists the command
+- Line editor (`edit.c`) for terminals: UTF-8 aware cursor movement and editing, word moves, `Ctrl+A/E/B/F/K/U/W/Y/L/D/C`, `Up` / `Down` history browsing, correct redraw of lines that wrap, and the terminal is restored on exit, `SIGTERM` and `SIGHUP`; without a usable terminal the old line-by-line input stays
+- Incremental history search on `Ctrl+R` (`Ctrl+S` goes forward): live match display, repeated `Ctrl+R` for older matches, `Esc` / `Ctrl+G` / `Ctrl+C` to cancel, `Enter` to run the match, any other key to edit it, a `failed` state when nothing matches, and the previous search text reused on an empty search
+- English and Russian messages for the history built-in, its usage and I/O errors, the write warning, the search prompts and the new `KRYNTAL_HISTORY` line of `--help`
+- About 55 new `make check` cases for the history file format, the built-in and its errors, and interactive recording, `Ctrl+R`, `Up` / `Down`, UTF-8, editing keys, wrapping and `history clear` through a pseudo-terminal driver (`tests/ptydrive.py`, needs `python3`; the interactive cases are skipped without it)
+
 #### Changed
+- `kryntal/README.md`: stage 1.2B-2, a new "History and line editing" section and the `history` built-in in the list
+- `AGENTS.md`: the Kryntal layout lists `tests/ptydrive.py`
 - `AGENTS.md`: added `kryntal/` to the layout and its build commands
 - `-c` runs its text line by line, so it can define and call functions; a line that is not a function definition is parsed exactly as before
 - `$#`, `$@`, `$*` and `$1` to `$9` now expand instead of staying literal

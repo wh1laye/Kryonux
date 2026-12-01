@@ -18,6 +18,10 @@
 #define FD_SAVE_BASE 256
 #define FUNC_DEPTH_MAX 200
 #define SCRIPT_MAX (64 * 1024 * 1024)
+#define HIST_MAX 10000
+#define HIST_LINE_MAX 16384
+#define EDIT_LINE_MAX 65536
+#define EDIT_QUERY_MAX 256
 
 enum lang { LANG_EN, LANG_RU, LANG_COUNT };
 enum lang_src { SRC_DEFAULT, SRC_CONFIG, SRC_ENV, SRC_CLI, SRC_SESSION };
@@ -83,8 +87,28 @@ struct frame {
 	int lcap;
 };
 
+struct hentry {
+	long start;
+	long ms;
+	int status;
+	char *cmd;
+};
+
+struct history {
+	char path[PATH_MAX];
+	int has_path;
+	int warned;
+	int skip;
+	struct hentry *e;
+	int n;
+	int cap;
+};
+
+enum edit_rc { EDIT_LINE, EDIT_EOF, EDIT_INTR, EDIT_ERR };
+
 struct state {
 	struct config cfg;
+	struct history hist;
 	enum lang_src src;
 	int status;
 	int quit;
@@ -184,6 +208,8 @@ int lang_parse(const char *s, enum lang *out);
 const char *lang_name(enum lang l);
 const char *src_name(enum lang_src s);
 
+const char *home_dir(void);
+
 void config_init(struct config *c);
 void config_load(struct config *c);
 void config_report(const struct config *c);
@@ -227,6 +253,7 @@ int func_remove(struct state *st, const char *name);
 int func_call(struct state *st, const struct func *f, int argc, char **argv);
 void funcs_free(struct state *st);
 
+void feed_add(struct feed *f, const char *line);
 void feed_line(struct state *st, struct feed *f, const char *line);
 void feed_end(struct state *st, struct feed *f);
 void feed_reset(struct feed *f);
@@ -242,6 +269,16 @@ int run_list(struct state *st, const struct list *l);
 int run_line(struct state *st, const char *line);
 int run_line_plain(struct state *st, const char *line);
 int repl_run(struct state *st);
+
+void hist_init(struct history *h);
+void hist_load(struct history *h);
+void hist_add(struct history *h, const char *cmd, long start, long ms, int status);
+int hist_clear(struct history *h);
+int hist_print(const struct history *h, int limit);
+void hist_free(struct history *h);
+
+int edit_usable(void);
+int edit_readline(struct history *h, const char *prompt, char **out);
 
 char *trim(char *s);
 void die_nomem(void);

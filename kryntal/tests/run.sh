@@ -754,5 +754,151 @@ out=$(run 'help')
 has "help lists alias" "$out" 'alias'
 has "help lists return" "$out" 'return'
 
+HF="$HOME/.config/kryntal/history"
+rm -f "$HF"
+
+out=$(printf 'history\n' | "$BIN")
+eq "history with no file is empty" "$out" "History is empty."
+
+out=$(KRYNTAL_LANG=ru "$BIN" -c 'history')
+eq "history empty message is translated" "$out" "История пуста."
+
+printf 'echo piped\nhistory\n' | "$BIN" >/dev/null
+if [ -e "$HF" ]; then bad "non-interactive input is not recorded"; else ok "non-interactive input is not recorded"; fi
+"$BIN" -c 'echo c' >/dev/null
+if [ -e "$HF" ]; then bad "-c is not recorded"; else ok "-c is not recorded"; fi
+
+mkdir -p "$HOME/.config/kryntal"
+printf '0\t1500\t0\tls -la\n86400\t12\t1\tfalse\njunk\n172800\t61000\t127\tnope\n5\t5\t9\ta\\nb\\\\c\n' > "$HF"
+out=$(TZ=UTC "$BIN" -c 'history')
+has "history lists the first entry" "$out" "    1  1970-01-01 00:00:00  rc=0        1.5s  ls -la"
+has "history shows the exit code" "$out" "rc=127"
+has "history shows a short duration" "$out" "12ms"
+has "history shows minutes" "$out" "1m01s"
+has "history numbers skip bad lines" "$out" "    4  "
+has "history unescapes and shows newlines as \\n" "$out" 'a\nb\c'
+lacks "history skips malformed lines" "$out" "junk"
+
+out=$(TZ=UTC "$BIN" -c 'history 2')
+lacks "history N hides older entries" "$out" "ls -la"
+has "history N keeps the last entries" "$out" "nope"
+has "history N keeps real numbers" "$out" "    3  "
+
+for a in 0 abc -1 "1 2" "clear now"; do
+	err=$("$BIN" -c "history $a" 2>&1 >/dev/null)
+	has "history $a is a usage error" "$err" "usage: history [N | clear]"
+done
+"$BIN" -c 'history abc' >/dev/null 2>&1
+eq "history usage error exits with 2" "$?" "2"
+
+err=$(KRYNTAL_LANG=ru "$BIN" -c 'history abc' 2>&1)
+has "history usage error is translated" "$err" "использование: history"
+
+out=$("$BIN" -c 'config')
+has "config shows the history file" "$out" "History file: $HF"
+
+printf '7\t1\t0\tviaenv\n' > "$TMP/hist-alt"
+out=$(KRYNTAL_HISTORY="$TMP/hist-alt" "$BIN" -c 'history')
+has "KRYNTAL_HISTORY selects the file" "$out" "viaenv"
+out=$(XDG_CONFIG_HOME="$TMP/xdg" "$BIN" -c 'config')
+has "XDG_CONFIG_HOME moves the history file" "$out" "History file: $TMP/xdg/kryntal/history"
+
+out=$("$BIN" -c 'help')
+has "help lists history" "$out" "history [N|clear]"
+has "help mentions Ctrl+R" "$out" "Ctrl+R"
+
+"$BIN" -c 'history clear'
+eq "history clear exits with 0" "$?" "0"
+out=$("$BIN" -c 'history')
+eq "history clear empties the file" "$out" "History is empty."
+if [ -s "$HF" ]; then bad "history clear truncates the file"; else ok "history clear truncates the file"; fi
+
+if command -v python3 >/dev/null 2>&1; then
+	TESTDIR=$(cd "$(dirname "$0")" && pwd)
+	PBIN=$(cd "$(dirname "$BIN")" && pwd)/$(basename "$BIN")
+	pty() { python3 "$TESTDIR/ptydrive.py" "$PBIN" "$@" 2>&1; }
+	fields() { awk -F'\t' -v f="$1" '{ printf "%s%s", (NR > 1 ? "|" : ""), $f }' "$HF"; }
+
+	rm -rf "$HOME/.config/kryntal"
+	pty 'true\r' 'false\r' 'echo hi\r' 'sleep 0.3\r' 'exit 3\r' >/dev/null
+	eq "interactive commands are recorded" "$(fields 4)" "true|false|echo hi|sleep 0.3|exit 3"
+	eq "exit codes are recorded" "$(fields 3)" "0|1|0|0|3"
+	out=$(awk -F'\t' '$4 == "sleep 0.3" && $2 >= 250 && $2 < 5000 { print "ok" }' "$HF")
+	eq "duration is recorded in milliseconds" "$out" "ok"
+	out=$(awk -F'\t' '$1 > 1700000000 { n++ } END { print n }' "$HF")
+	eq "start time is recorded" "$out" "5"
+	eq "history file is private" "$(stat -c %a "$HF")" "600"
+	eq "history directory is private" "$(stat -c %a "$HOME/.config/kryntal")" "700"
+
+	out=$(TZ=UTC "$BIN" -c 'history 1')
+	has "history shows what the session recorded" "$out" "rc=3"
+
+	rm -f "$HF"
+	out=$(pty 'echo hi\r' 'history\r' '\004')
+	has "history shows earlier commands in the session" "$out" "echo hi"
+	has "history shows the exit code in the session" "$out" "rc=0"
+
+	rm -f "$HF"
+	out=$(pty 'echo alpha1\r' 'echo beta2\r' 'echo alpha3\r' '\022alp\r' '\004')
+	has "Ctrl+R shows the search prompt" "$out" "(reverse-i-search)\`alp': echo alpha3"
+	eq "Ctrl+R then Enter runs the match" "$(fields 4)" "echo alpha1|echo beta2|echo alpha3|echo alpha3"
+
+	rm -f "$HF"
+	pty 'echo alpha1\r' 'echo alpha2\r' '\022alp\022\r' '\004' >/dev/null
+	eq "a second Ctrl+R finds an older match" "$(fields 4)" "echo alpha1|echo alpha2|echo alpha1"
+
+	rm -f "$HF"
+	pty 'echo alpha1\r' 'echo alpha2\r' '\022alp\022\022\r' '\004' >/dev/null
+	eq "Ctrl+R past the oldest match keeps the last one" "$(fields 4)" "echo alpha1|echo alpha2|echo alpha1"
+
+	rm -f "$HF"
+	out=$(pty 'echo one\r' '\022zzz' '\033' '\r' '\004')
+	has "Ctrl+R reports a failed search" "$out" "(failed reverse-i-search)\`zzz'"
+	eq "Esc cancels the search and the empty line is not recorded" "$(fields 4)" "echo one"
+
+	rm -f "$HF"
+	pty 'echo one\r' '\022on' '\007' 'echo two\r' '\004' >/dev/null
+	eq "Ctrl+G cancels the search" "$(fields 4)" "echo one|echo two"
+
+	rm -f "$HF"
+	pty 'echo one\r' 'echo two\r' '\022on\033[D\033[C\r' '\004' >/dev/null
+	eq "an arrow key leaves the search with the match" "$(fields 4)" "echo one|echo two|echo one"
+
+	rm -f "$HF"
+	pty 'echo one\r' '\022on\177\177\177\177\177' '\033' 'echo x\r' '\004' >/dev/null
+	eq "Backspace in the search keeps the shell alive" "$(fields 4)" "echo one|echo x"
+
+	rm -f "$HF"
+	out=$(KRYNTAL_LANG=ru pty 'echo one\r' '\022one' '\033' '\004')
+	has "the search prompt is translated" "$out" "(поиск-назад)"
+
+	rm -f "$HF"
+	out=$(pty 'echo привет\r' '\022прив\r' '\004')
+	eq "Ctrl+R matches UTF-8 text" "$(fields 4)" "echo привет|echo привет"
+
+	rm -f "$HF"
+	pty 'echo up1\r' 'echo up2\r' '\033[A\033[A\r' '\033[A\033[A\033[A\033[B\r' '\004' >/dev/null
+	eq "Up and Down browse the history" "$(fields 4)" "echo up1|echo up2|echo up1|echo up2"
+
+	rm -f "$HF"
+	out=$(pty 'echo bcd\001\033[C\033[C\033[C\033[C\033[Ca\r' 'echo xyz\033[D\033[D\013\031\r' 'echo abя\177\r' 'echo no\003echo yes\r' '\004')
+	eq "line editing keys" "$(fields 4)" "echo abcd|echo xyz|echo ab|echo yes"
+
+	rm -f "$HF"
+	pty 'f() {\r' 'echo in-f\r' '}\r' 'f\r' '\004' >/dev/null
+	eq "a multi-line definition is one entry" "$(fields 4)" 'f() {\necho in-f\n}|f'
+
+	rm -f "$HF"
+	out=$(pty 'echo keep\r' 'history clear\r' 'history\r' '\004')
+	eq "history clear in a session leaves only later commands" "$(fields 4)" "history"
+	has "history is empty after clear" "$out" "History is empty."
+
+	rm -f "$HF"
+	out=$(PTY_COLS=20 pty 'echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\033[D\033[D\177\r' '\004')
+	eq "long lines wrap and edit correctly" "$(fields 4)" "echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+else
+	printf 'skip interactive history tests (python3 not found)\n'
+fi
+
 printf '%s: %s tests, %s failed\n' "$0" "$N" "$FAILS"
 [ "$FAILS" -eq 0 ]

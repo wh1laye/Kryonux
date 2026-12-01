@@ -36,6 +36,8 @@
 	  "  lang [en|ru]        показать или сменить язык интерфейса") \
 	X(M_HELP_CONFIG, "  config              show the active configuration", \
 	  "  config              показать действующую конфигурацию") \
+	X(M_HELP_HISTORY, "  history [N|clear]   show or clear the command history", \
+	  "  history [N|clear]   показать или очистить историю команд") \
 	X(M_HELP_VERSION, "  version             print the version", \
 	  "  version             показать версию") \
 	X(M_HELP_TAIL, "Any other command is started as an external program.", \
@@ -43,9 +45,15 @@
 	X(M_HELP_SYNTAX, \
 	  "Syntax: 'text' \"text\" \\c $VAR ${VAR} $? | && || ; < > >> 2> 2>&1", \
 	  "Синтаксис: 'текст' \"текст\" \\c $VAR ${VAR} $? | && || ; < > >> 2> 2>&1") \
+	X(M_HELP_EDIT, \
+	  "Editing: Ctrl+R search history, Up/Down browse, Ctrl+A/E/B/F/K/U/W/Y/L, Ctrl+D", \
+	  "Редактирование: Ctrl+R поиск по истории, Вверх/Вниз обзор, Ctrl+A/E/B/F/K/U/W/Y/L, Ctrl+D") \
 	X(M_HELP_FUNC, \
 	  "Functions: name() { cmd; ... } or fn name { cmd; ... }; $1..$9 $# $@ $* in bodies", \
 	  "Функции: name() { cmd; ... } или fn name { cmd; ... }; $1..$9 $# $@ $* в теле") \
+	X(M_ERR_HISTORY_USAGE, "kryntal: history: usage: history [N | clear]", \
+	  "kryntal: history: использование: history [N | clear]") \
+	X(M_ERR_HISTORY_IO, "kryntal: history: {}", "kryntal: history: {}") \
 	X(M_ERR_ALIAS_NAME, "kryntal: alias: '{}': invalid alias name", \
 	  "kryntal: alias: '{}': недопустимое имя алиаса") \
 	X(M_ERR_ALIAS_NF, "kryntal: alias: {}: not found", \
@@ -126,6 +134,12 @@
 	X(M_CFG_PROMPT, "prompt = {}", "prompt = {}") \
 	X(M_CFG_ALIASES, "aliases = {}", "aliases = {}") \
 	X(M_CFG_FUNCS, "functions = {}", "functions = {}") \
+	X(M_CFG_HISTORY, "History file: {}", "Файл истории: {}") \
+	X(M_HISTORY_EMPTY, "History is empty.", "История пуста.") \
+	X(M_SEARCH_REV, "(reverse-i-search)", "(поиск-назад)") \
+	X(M_SEARCH_REV_FAIL, "(failed reverse-i-search)", "(не найдено, поиск-назад)") \
+	X(M_SEARCH_FWD, "(i-search)", "(поиск-вперёд)") \
+	X(M_SEARCH_FWD_FAIL, "(failed i-search)", "(не найдено, поиск-вперёд)") \
 	X(M_SRC_DEFAULT, "default", "по умолчанию") \
 	X(M_SRC_CONFIG, "config file", "файл конфигурации") \
 	X(M_SRC_ENV, "KRYNTAL_LANG", "KRYNTAL_LANG") \
@@ -139,6 +153,8 @@
 	  "kryntal: {}: неизвестный ключ, пропущен") \
 	X(M_WARN_CFG_VALUE, "kryntal: {}: invalid value, ignored", \
 	  "kryntal: {}: некорректное значение, пропущено") \
+	X(M_WARN_HIST_WRITE, "kryntal: {}: cannot write the history file", \
+	  "kryntal: {}: не удаётся записать файл истории") \
 	X(M_WARN_ENV_LANG, "kryntal: KRYNTAL_LANG: unsupported value '{}', ignored", \
 	  "kryntal: KRYNTAL_LANG: неподдерживаемое значение '{}', пропущено") \
 	X(M_USAGE, \
@@ -155,8 +171,10 @@
 	  "*.sh and *.bash files, which go to /bin/sh and bash.\n\n" \
 	  "Environment:\n" \
 	  "  KRYNTAL_LANG    interface language: en or ru\n" \
-	  "  KRYNTAL_CONFIG  path of the config file\n\n" \
-	  "Default config file: ~/.config/kryntal/config", \
+	  "  KRYNTAL_CONFIG  path of the config file\n" \
+	  "  KRYNTAL_HISTORY path of the history file\n\n" \
+	  "Default config file: ~/.config/kryntal/config\n" \
+	  "Default history file: ~/.config/kryntal/history", \
 	  "Использование: kryntal [ПАРАМЕТРЫ] [СКРИПТ [АРГУМЕНТЫ...]]\n" \
 	  "               kryntal -c КОМАНДА [ИМЯ [АРГУМЕНТЫ...]]\n\n" \
 	  "Параметры:\n" \
@@ -170,7 +188,9 @@
 	  "кроме файлов *.sh и *.bash: они уходят в /bin/sh и bash.\n\n" \
 	  "Окружение:\n" \
 	  "  KRYNTAL_LANG    язык интерфейса: en или ru\n" \
-	  "  KRYNTAL_CONFIG  путь к файлу конфигурации\n\n" \
-	  "Файл конфигурации по умолчанию: ~/.config/kryntal/config")
+	  "  KRYNTAL_CONFIG  путь к файлу конфигурации\n" \
+	  "  KRYNTAL_HISTORY путь к файлу истории\n\n" \
+	  "Файл конфигурации по умолчанию: ~/.config/kryntal/config\n" \
+	  "Файл истории по умолчанию: ~/.config/kryntal/history")
 
 #endif

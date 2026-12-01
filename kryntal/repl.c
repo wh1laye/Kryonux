@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
+#include <time.h>
 
 #include "kryntal.h"
 
@@ -69,19 +70,74 @@ int run_line(struct state *st, const char *line)
 	return st->status;
 }
 
+static void submit(struct state *st, struct feed *fd, struct feed *acc, const char *text)
+{
+	struct timespec t0;
+	struct timespec t1;
+	long wall = 0;
+	long ms;
+	int rec = st->interactive;
+
+	if (rec) {
+		feed_add(acc, text);
+		wall = (long)time(NULL);
+		clock_gettime(CLOCK_MONOTONIC, &t0);
+	}
+	feed_line(st, fd, text);
+	if (!rec || fd->len > 0)
+		return;
+	clock_gettime(CLOCK_MONOTONIC, &t1);
+	ms = ((long)t1.tv_sec - (long)t0.tv_sec) * 1000L +
+	     (t1.tv_nsec - t0.tv_nsec) / 1000000L;
+	if (ms < 0)
+		ms = 0;
+	hist_add(&st->hist, acc->buf, wall, ms, st->status);
+	feed_reset(acc);
+}
+
 int repl_run(struct state *st)
 {
 	char *line = NULL;
 	size_t cap = 0;
 	struct feed fd = { NULL, 0, 0 };
+	struct feed acc = { NULL, 0, 0 };
+	int use_edit = 0;
+	int eof = 0;
 
-	if (st->interactive)
+	if (st->interactive) {
 		install_signals();
-	while (!st->quit) {
+		hist_load(&st->hist);
+		use_edit = edit_usable();
+	}
+	while (!st->quit && !eof) {
+		const char *prompt = fd.len > 0 ? CONT_PROMPT : st->cfg.prompt;
 		ssize_t n;
 
+		if (use_edit) {
+			char *typed = NULL;
+
+			fflush(stdout);
+			switch (edit_readline(&st->hist, prompt, &typed)) {
+			case EDIT_LINE:
+				submit(st, &fd, &acc, typed);
+				free(typed);
+				fflush(stdout);
+				continue;
+			case EDIT_INTR:
+				feed_reset(&fd);
+				feed_reset(&acc);
+				continue;
+			case EDIT_EOF:
+				feed_end(st, &fd);
+				eof = 1;
+				continue;
+			default:
+				use_edit = 0;
+				break;
+			}
+		}
 		if (st->interactive) {
-			fputs(fd.len > 0 ? CONT_PROMPT : st->cfg.prompt, stdout);
+			fputs(prompt, stdout);
 			fflush(stdout);
 		}
 		got_int = 0;
@@ -91,6 +147,7 @@ int repl_run(struct state *st)
 			if (errno == EINTR && got_int) {
 				clearerr(stdin);
 				feed_reset(&fd);
+				feed_reset(&acc);
 				if (st->interactive)
 					fputc('\n', stdout);
 				continue;
@@ -102,10 +159,11 @@ int repl_run(struct state *st)
 		}
 		if (n > 0 && line[n - 1] == '\n')
 			line[n - 1] = '\0';
-		feed_line(st, &fd, line);
+		submit(st, &fd, &acc, line);
 		fflush(stdout);
 	}
 	feed_free(&fd);
+	feed_free(&acc);
 	free(line);
 	return st->status;
 }

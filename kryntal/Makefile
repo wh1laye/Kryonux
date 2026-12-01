@@ -5,7 +5,7 @@ LDFLAGS += -pie -Wl,-z,relro,-z,now
 PREFIX ?= /usr/local
 DESTDIR ?=
 
-SRCS := main.c util.c lang.c config.c parse.c expand.c env.c builtin.c exec.c repl.c alias.c func.c script.c
+SRCS := main.c util.c lang.c config.c parse.c expand.c env.c builtin.c exec.c repl.c alias.c func.c script.c history.c edit.c
 HDRS := kryntal.h messages.h
 TRIPLE := $(shell $(CC) -dumpmachine 2>/dev/null)
 

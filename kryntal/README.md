@@ -1,6 +1,6 @@
 # 🐚 Kryntal
 
-Kryntal is the Kryonux command shell. This is stage 1.2B-1 of 6: a source build, an interactive read-eval-print loop, the config reader, the language engine, a command line parser with variable expansion, pipes, redirects, command chains, the environment built-ins, aliases, functions and script mode with POSIX and Bash hand-off.
+Kryntal is the Kryonux command shell. This is stage 1.2B-2 of 6: a source build, an interactive read-eval-print loop, the config reader, the language engine, a command line parser with variable expansion, pipes, redirects, command chains, the environment built-ins, aliases, functions, script mode with POSIX and Bash hand-off, a persistent command history and an interactive line editor with incremental history search.
 
 ## Platforms
 
@@ -18,7 +18,7 @@ make -C kryntal check
 ./kryntal/uninstall.sh
 ```
 
-`install.sh` builds the sources and installs `kryntal` to `/usr/local` as root or to `~/.local` otherwise. Use `--prefix DIR` and `--destdir DIR` to change that. `uninstall.sh --purge` also removes `~/.config/kryntal`.
+`install.sh` builds the sources and installs `kryntal` to `/usr/local` as root or to `~/.local` otherwise. Use `--prefix DIR` and `--destdir DIR` to change that. `uninstall.sh --purge` also removes `~/.config/kryntal` (config and history).
 
 Requirements: a C compiler with C17 support (`gcc` or `clang`), `make` and `install`. Nothing else is needed.
 
@@ -60,7 +60,7 @@ mkcd() { mkdir -p "$1" && cd "$1"; }
 
 ## Shell
 
-Built-ins: `help`, `exit [CODE]`, `cd [DIR|-]`, `pwd`, `export [NAME[=VALUE]...]`, `unset [-v|-f] NAME...`, `env`, `alias`, `unalias`, `return`, `local`, `:`, `command`, `builtin`, `echo [-n]`, `lang [en|ru]`, `config` and `version`. Any other command is started as an external program through `PATH`. `env` with arguments runs the external `env`. `Ctrl+C` returns to the prompt and `Ctrl+D` leaves the shell. The exit status of the last command is kept and returned by `exit`.
+Built-ins: `help`, `exit [CODE]`, `cd [DIR|-]`, `pwd`, `export [NAME[=VALUE]...]`, `unset [-v|-f] NAME...`, `env`, `alias`, `unalias`, `return`, `local`, `:`, `command`, `builtin`, `echo [-n]`, `lang [en|ru]`, `config`, `history [N|clear]` and `version`. Any other command is started as an external program through `PATH`. `env` with arguments runs the external `env`. `Ctrl+C` returns to the prompt and `Ctrl+D` on an empty line leaves the shell. The exit status of the last command is kept and returned by `exit`.
 
 Options: `-c COMMAND [NAME [ARGS...]]`, `--lang LANG`, `-V`, `-h`, and `SCRIPT [ARGS...]` (see Scripts). `--` ends the options.
 
@@ -135,6 +135,43 @@ A script is handed over before the config file is read, so no Kryntal message or
 Scripts started from the shell as commands (`./deploy.sh`) are executed by the system as before: the kernel honours the shebang, and a file without one falls back to `/bin/sh`, so existing system scripts are not affected. `kryntal -c COMMAND NAME ARGS...` sets `$0` to `NAME` and `$1...` to `ARGS`.
 
 A Kryntal script uses the same syntax as the shell: one command per line, functions, `exit CODE`, `$1...` for the arguments and `#` comments. Its exit status is the status of the last command.
+
+### History and line editing
+
+Every command line you run in an interactive session is appended to `~/.config/kryntal/history` (`$XDG_CONFIG_HOME/kryntal/history` when set; `KRYNTAL_HISTORY` selects another file). Scripts, `-c COMMAND` and commands read from a pipe are never recorded. The directory is created with mode `0700` and the file with `0600`.
+
+The file has one entry per line with four tab separated fields: the start time (Unix seconds), the duration in milliseconds, the exit status and the command. Backslash, newline, tab and carriage return inside a command are written as `\\`, `\n`, `\t` and `\r`, so a multi-line function definition is one entry. An entry is written after the command finishes, so `history` does not list itself until the next command, and a failed write is reported once per session. Lines that do not parse are skipped, blank lines are not recorded, and when the file grows past 10000 entries it is cut to the newest 10000 when an interactive session starts.
+
+| Command | Result |
+| :--- | :--- |
+| `history` | all entries as `NUMBER  DATE TIME  rc=STATUS  DURATION  COMMAND`; the duration reads `12ms`, `1.5s`, `1m05s` or `1h02m` and the time is local |
+| `history N` | the last `N` entries with their real numbers |
+| `history clear` | empties the file and the session list; the `history clear` command itself is not recorded |
+
+`history` reads the file each time, so it also shows what other sessions wrote. A usage error gives status 2.
+
+In a terminal (`TERM` set and not `dumb`) the prompt uses a built-in line editor; without one, input is read line by line as before and is still recorded.
+
+| Key | Action |
+| :--- | :--- |
+| `Left`, `Right`, `Ctrl+B`, `Ctrl+F` | move by one character (UTF-8 aware) |
+| `Ctrl+Left`, `Ctrl+Right`, `Alt+B`, `Alt+F` | move by one word |
+| `Home`, `End`, `Ctrl+A`, `Ctrl+E` | go to the start or the end of the line |
+| `Backspace`, `Delete`, `Ctrl+D` | delete a character (`Ctrl+D` on an empty line leaves the shell) |
+| `Ctrl+K`, `Ctrl+U`, `Ctrl+W`, `Ctrl+Y` | cut to the end, cut to the start, cut the previous word, paste |
+| `Up`, `Down`, `Ctrl+P`, `Ctrl+N` | browse the history; the line you were typing comes back after the newest entry |
+| `Ctrl+L` | clear the screen |
+| `Ctrl+C` | drop the current line |
+| `Ctrl+R` | incremental reverse history search |
+
+Long lines wrap and are redrawn correctly. In the search, the prompt reads `(reverse-i-search)`TEXT': MATCH` and the first match is the newest entry that contains `TEXT`:
+
+- typing extends `TEXT` and `Backspace` shortens it; `Ctrl+R` again jumps to the next older entry with a different command line, and `Ctrl+S` goes forward again; `Ctrl+R` on an empty search reuses the previous search text
+- when nothing matches the prompt reads `(failed reverse-i-search)` and the last match stays on the line
+- `Enter` runs the match; any editing or arrow key puts the match on the line and acts on it, with the cursor at the start of the matched text
+- `Esc`, `Ctrl+G` and `Ctrl+C` leave the search and keep the line as it was
+
+The search and `Up` / `Down` skip entries that contain a newline or another control character (such as a multi-line function); `history` still lists them. The search is case sensitive.
 
 ## Adding a message
 

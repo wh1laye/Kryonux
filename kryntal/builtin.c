@@ -32,9 +32,11 @@ static int bi_help(struct state *st, int argc, char **argv)
 	say(stdout, M_HELP_ECHO, NULL);
 	say(stdout, M_HELP_LANG, NULL);
 	say(stdout, M_HELP_CONFIG, NULL);
+	say(stdout, M_HELP_HISTORY, NULL);
 	say(stdout, M_HELP_VERSION, NULL);
 	say(stdout, M_HELP_TAIL, NULL);
 	say(stdout, M_HELP_SYNTAX, NULL);
+	say(stdout, M_HELP_EDIT, NULL);
 	say(stdout, M_HELP_FUNC, NULL);
 	return 0;
 }
@@ -430,6 +432,8 @@ static int bi_config(struct state *st, int argc, char **argv)
 	say(stdout, M_CFG_LANG, lang_name(lang_get()));
 	say(stdout, M_CFG_SRC, src_name(st->src));
 	say(stdout, M_CFG_PROMPT, st->cfg.prompt);
+	if (st->hist.has_path)
+		say(stdout, M_CFG_HISTORY, st->hist.path);
 	{
 		char num[16];
 
@@ -439,6 +443,38 @@ static int bi_config(struct state *st, int argc, char **argv)
 		say(stdout, M_CFG_FUNCS, num);
 	}
 	return 0;
+}
+
+static int bi_history(struct state *st, int argc, char **argv)
+{
+	int limit = 0;
+
+	if (argc > 2) {
+		say(stderr, M_ERR_HISTORY_USAGE, NULL);
+		return 2;
+	}
+	if (argc == 2 && strcmp(argv[1], "clear") == 0) {
+		int err = hist_clear(&st->hist);
+
+		if (err) {
+			err_with(M_ERR_HISTORY_IO, st->hist.path, err);
+			return 1;
+		}
+		return 0;
+	}
+	if (argc == 2) {
+		char *end;
+		long v;
+
+		errno = 0;
+		v = strtol(argv[1], &end, 10);
+		if (errno || end == argv[1] || *end || v < 1 || v > INT_MAX) {
+			say(stderr, M_ERR_HISTORY_USAGE, NULL);
+			return 2;
+		}
+		limit = (int)v;
+	}
+	return hist_print(&st->hist, limit);
 }
 
 static int bi_version(struct state *st, int argc, char **argv)
@@ -466,6 +502,7 @@ static const struct builtin builtins[] = {
 	{ "echo", bi_echo },
 	{ "lang", bi_lang },
 	{ "config", bi_config },
+	{ "history", bi_history },
 	{ "version", bi_version },
 };
 
