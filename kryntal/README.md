@@ -1,6 +1,6 @@
 # 🐚 Kryntal
 
-Kryntal is the Kryonux command shell. This is stage 1.2B-2 of 6: a source build, an interactive read-eval-print loop, the config reader, the language engine, a command line parser with variable expansion, pipes, redirects, command chains, the environment built-ins, aliases, functions, script mode with POSIX and Bash hand-off, a persistent command history and an interactive line editor with incremental history search.
+Kryntal is the Kryonux command shell. This is stage 2.1 of 6: a source build, an interactive read-eval-print loop, the config reader, the language engine, a command line parser with variable expansion, pipes, redirects, command chains, the environment built-ins, aliases, functions, script mode with POSIX and Bash hand-off, a persistent command history and an interactive line editor with incremental history search, live syntax highlighting, `Tab` completion and history suggestions.
 
 ## Platforms
 
@@ -41,6 +41,8 @@ The file is `~/.config/kryntal/config` (`$XDG_CONFIG_HOME/kryntal/config` when s
 | :--- | :--- | :--- |
 | `lang` | `en`, `ru` | `en` |
 | `prompt` | text up to 127 bytes | `kryntal> ` |
+| `highlight` | `on` or `off` (also `yes`, `no`, `true`, `false`, `1`, `0`) | `on` |
+| `suggest` | `on` or `off` (same values) | `on` |
 
 A prompt with trailing spaces needs quotes: `prompt = "kryntal> "`. See `config.example`.
 
@@ -154,8 +156,9 @@ In a terminal (`TERM` set and not `dumb`) the prompt uses a built-in line editor
 
 | Key | Action |
 | :--- | :--- |
-| `Left`, `Right`, `Ctrl+B`, `Ctrl+F` | move by one character (UTF-8 aware) |
-| `Ctrl+Left`, `Ctrl+Right`, `Alt+B`, `Alt+F` | move by one word |
+| `Left`, `Right`, `Ctrl+B`, `Ctrl+F` | move by one character (UTF-8 aware); at the end of the line `Right` and `Ctrl+F` accept the history suggestion |
+| `Ctrl+Left`, `Ctrl+Right`, `Alt+B`, `Alt+F` | move by one word; at the end of the line `Ctrl+Right` and `Alt+F` accept one word of the suggestion |
+| `Tab` | complete the word under the cursor (see below) |
 | `Home`, `End`, `Ctrl+A`, `Ctrl+E` | go to the start or the end of the line |
 | `Backspace`, `Delete`, `Ctrl+D` | delete a character (`Ctrl+D` on an empty line leaves the shell) |
 | `Ctrl+K`, `Ctrl+U`, `Ctrl+W`, `Ctrl+Y` | cut to the end, cut to the start, cut the previous word, paste |
@@ -172,6 +175,41 @@ Long lines wrap and are redrawn correctly. In the search, the prompt reads `(rev
 - `Esc`, `Ctrl+G` and `Ctrl+C` leave the search and keep the line as it was
 
 The search and `Up` / `Down` skip entries that contain a newline or another control character (such as a multi-line function); `history` still lists them. The search is case sensitive.
+
+### Syntax highlighting
+
+While you type, the line is coloured in real time (`highlight = off` in the config or a non-empty `NO_COLOR` turns it off):
+
+| Part | Colour |
+| :--- | :--- |
+| built-in command, `fn`, `function`, `{`, `}` | bold green |
+| external program found in `PATH` (or an executable path) | green |
+| alias | bold cyan |
+| function (also the name in a definition) | bold magenta |
+| command that does not exist | red |
+| flag such as `-f` or `--flag` | cyan |
+| `'text'`, `"text"` | yellow |
+| `$VAR`, `${VAR}`, `$?` | blue |
+| an argument or redirect target that exists as a path | underlined |
+| `\|`, `&&`, `\|\|`, `;`, `<`, `>`, `>>`, `2>&1` | magenta |
+| `# comment` | grey |
+
+The command word is checked as you type, so it stays red until the name is complete. A command word that contains `$` is not checked. Aliases are looked up in command position, functions before built-ins, and `PATH` last; `command` and `builtin` keep the next word in command position.
+
+### Tab completion
+
+`Tab` completes the word before the cursor and keeps the text after it:
+
+- command position: built-ins, `command`, `builtin`, `fn`, `function`, aliases, functions and the executables of every `PATH` directory; a word with `/` or `~` completes executables and directories instead
+- a word that starts with `-`: the flags of the built-ins, a table of common tools (`ls`, `cp`, `mv`, `rm`, `mkdir`, `cat`, `grep`, `head`, `tail`, `sort`, `wc`, `touch`, `ln`, `du`, `df`, `chmod`, `chown`, `tar`, `find`, `ps`, `diff`, `kryntal`), `--help` and `--version` for programs, and every flag you used with that command before (read from the history); programs are never run to find their flags
+- arguments: files and directories (`~/` works; hidden names only after a leading `.`), directories only for `cd`, `en` / `ru` for `lang`, `clear` for `history`, alias names for `unalias` and `alias`, variable names for `unset` and `export`, function names for `unset -f`, and redirect targets are files
+- `$NAME` and `${NAME}` complete variable names from the environment and the shell variables
+- special characters in a name are escaped with a backslash (`my\ file`); inside `'...'` or `"..."` the text is kept in the quotes and the closing quote is added
+- one match is inserted with a trailing space (a directory gets `/` instead); several matches insert their common prefix, and when nothing more can be added the variants are listed in columns and the line is redrawn below; more than 100 variants ask `Display all N possibilities? (y or n)` first; no match rings the bell
+
+### History suggestions
+
+When the cursor is at the end of a non-empty line, the newest history entry that starts with the typed text is shown after the cursor in grey (`suggest = off` in the config turns it off; without colour the text is dim). `Right` or `Ctrl+F` appends all of it, `Ctrl+Right` or `Alt+F` appends the next word, and any other key edits the line and recomputes the suggestion. `Enter` runs only what you typed. Entries with a newline or another control character, such as multi-line functions, are never suggested.
 
 ## Adding a message
 

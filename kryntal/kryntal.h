@@ -49,6 +49,8 @@ struct config {
 	int has_lang;
 	enum lang lang;
 	char prompt[PROMPT_MAX];
+	int highlight;
+	int suggest;
 	struct issue issues[ISSUES_MAX];
 	int nissues;
 	struct cfgdef *defs;
@@ -105,6 +107,52 @@ struct history {
 };
 
 enum edit_rc { EDIT_LINE, EDIT_EOF, EDIT_INTR, EDIT_ERR };
+
+enum syn_kind { SYN_WORD, SYN_OP, SYN_REDIR, SYN_COMMENT };
+
+struct syn_tok {
+	size_t s;
+	size_t e;
+	enum syn_kind kind;
+	int cmdpos;
+	int target;
+	int cmd;
+	int kw;
+	int fndef;
+	int assign;
+};
+
+struct syn {
+	struct syn_tok *v;
+	int n;
+	int cap;
+	int next_cmdpos;
+	int next_target;
+	int next_fnhdr;
+	int cur_cmd;
+};
+
+enum cmd_kind { CK_ALIAS, CK_FUNC, CK_BUILTIN, CK_EXT, CK_BAD };
+
+enum comp_kind { COMP_NONE, COMP_CMD, COMP_FLAG, COMP_PATH, COMP_VAR, COMP_ARG };
+
+struct comp_item {
+	char *word;
+	int dir;
+};
+
+struct comp {
+	enum comp_kind kind;
+	size_t from;
+	char *prefix;
+	int quote;
+	int tilde;
+	int brace;
+	int nospace;
+	struct comp_item *items;
+	int n;
+	int cap;
+};
 
 struct state {
 	struct config cfg;
@@ -264,6 +312,8 @@ int run_script(struct state *st, const char *path, int argc, char **argv);
 int script_delegate(const char *path, char **args, int nargs, int *handled);
 
 builtin_fn builtin_find(const char *name, int argc);
+size_t builtin_count(void);
+const char *builtin_name(size_t i);
 
 int run_list(struct state *st, const struct list *l);
 int run_line(struct state *st, const char *line);
@@ -278,7 +328,21 @@ int hist_print(const struct history *h, int limit);
 void hist_free(struct history *h);
 
 int edit_usable(void);
-int edit_readline(struct history *h, const char *prompt, char **out);
+int edit_readline(struct state *st, const char *prompt, char **out);
+
+void syn_scan(const char *text, size_t len, struct syn *s);
+void syn_free(struct syn *s);
+char *syn_unquote(const char *raw, size_t n, int *dyn, int *quote);
+enum cmd_kind syn_cmd_kind(struct state *st, const char *name);
+void syn_cache_reset(void);
+char *syn_highlight(struct state *st, const char *text);
+
+int comp_run(struct state *st, const char *text, size_t cur, struct comp *c);
+char *comp_replacement(const struct comp *c);
+char *comp_label(const struct comp *c, int i);
+void comp_free(struct comp *c);
+const char *sug_find(const struct history *h, const char *buf);
+size_t sug_word(const char *s);
 
 char *trim(char *s);
 void die_nomem(void);

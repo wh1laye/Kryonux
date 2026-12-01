@@ -117,7 +117,7 @@ int repl_run(struct state *st)
 			char *typed = NULL;
 
 			fflush(stdout);
-			switch (edit_readline(&st->hist, prompt, &typed)) {
+			switch (edit_readline(st, prompt, &typed)) {
 			case EDIT_LINE:
 				submit(st, &fd, &acc, typed);
 				free(typed);

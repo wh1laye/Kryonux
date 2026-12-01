@@ -896,6 +896,169 @@ if command -v python3 >/dev/null 2>&1; then
 	rm -f "$HF"
 	out=$(PTY_COLS=20 pty 'echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\033[D\033[D\177\r' '\004')
 	eq "long lines wrap and edit correctly" "$(fields 4)" "echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+
+	E=$(printf '\033')
+	BEL=$(printf '\007')
+	TD="$TMP/tabdir"
+	mkdir -p "$TD/subdir"
+	: > "$TD/alpha_one.txt"
+	: > "$TD/alpha_two.txt"
+	: > "$TD/beta file.txt"
+
+	rm -f "$HF"
+	out=$(pty 'echo "a b" -x $HOME | ls\r' '\004')
+	has "a built-in is highlighted bold green" "$out" "${E}[1;32mecho${E}[0m"
+	has "a quoted string is highlighted yellow" "$out" "${E}[33m\"a b\""
+	has "a flag is highlighted cyan" "$out" "${E}[36m-x"
+	has "a variable is highlighted blue" "$out" "${E}[34m\$HOME"
+	has "a pipe is highlighted magenta" "$out" "${E}[35m|"
+	has "an external command is highlighted green" "$out" "${E}[32mls${E}[0m"
+
+	out=$(pty 'nosuchcmd_zq\r' '\004')
+	has "an unknown command is highlighted red" "$out" "${E}[31mnosuchcmd_zq"
+
+	out=$(pty 'alias zzq=ls\r' 'zzq' '\003' 'zq_fn() { :; }\r' 'zq_fn' '\003' '\004')
+	has "an alias is highlighted bold cyan" "$out" "${E}[1;36mzzq"
+	has "a function is highlighted bold magenta" "$out" "${E}[1;35mzq_fn"
+
+	out=$(pty 'echo /tmp "x y" # note\r' '\004')
+	has "an existing path is underlined" "$out" "${E}[4m/tmp"
+	has "a comment is highlighted grey" "$out" "${E}[90m# note"
+
+	out=$(pty "cd $TD\r" 'echo subdir nothere\r' '\004')
+	has "a relative path is underlined" "$out" "${E}[4msubdir"
+	lacks "a missing path is not underlined" "$out" "${E}[4mnothere"
+
+	out=$(pty 'echo "unterminated' '\003' '\004')
+	has "an unterminated quote is highlighted" "$out" "${E}[33m\"unterminated"
+
+	out=$(pty 'echo привет "мир"\r' '\004')
+	has "UTF-8 words survive highlighting" "$out" "привет"
+
+	out=$(NO_COLOR=1 pty 'echo hi\r' '\004')
+	lacks "NO_COLOR disables highlighting" "$out" "${E}[1;32m"
+
+	printf 'highlight = off\n' > "$HOME/.config/kryntal/config"
+	out=$(pty 'echo hi\r' '\004')
+	lacks "highlight = off disables highlighting" "$out" "${E}[1;32m"
+	out=$(printf 'config\n' | "$BIN")
+	has "config shows highlight off" "$out" "highlight = off"
+	has "config shows suggest on" "$out" "suggest = on"
+	printf 'highlight = maybe\nsuggest = 2\n' > "$HOME/.config/kryntal/config"
+	err=$(printf 'lang\n' | "$BIN" 2>&1 >/dev/null)
+	has "bad highlight value is reported" "$err" "config:1: invalid value, ignored"
+	has "bad suggest value is reported" "$err" "config:2: invalid value, ignored"
+	rm -f "$HOME/.config/kryntal/config"
+
+	rm -f "$HF"
+	pty 'ech\thi\r' '\004' >/dev/null
+	eq "Tab completes a command name" "$(fields 4)" "echo hi"
+
+	rm -f "$HF"
+	pty 'histo\t5\r' '\004' >/dev/null
+	eq "Tab completes a Kryntal built-in" "$(fields 4)" "history 5"
+
+	rm -f "$HF"
+	pty 'alias zzq=true\r' 'zz\tX\r' 'zq_fn() { :; }\r' 'zq_f\tX\r' '\004' >/dev/null
+	eq "Tab completes aliases and functions" "$(fields 4)" 'alias zzq=true|zzq X|zq_fn() { :; }|zq_fn X'
+
+	rm -f "$HF"
+	out=$(pty 'echo zzzqq_none\t' '\003' '\004')
+	has "Tab with no match rings the bell" "$out" "$BEL"
+
+	rm -f "$HF"
+	pty "cd $TD\r" 'echo alpha_o\tX\r' 'echo sub\tX\r' 'echo be\tX\r' '\004' >/dev/null
+	eq "Tab completes files, directories and escapes spaces" "$(fields 4)" "cd $TD|echo alpha_one.txt X|echo subdir/X|echo beta\\\\ file.txt X"
+
+	rm -f "$HF"
+	pty "cd $TD\r" 'echo "be\tX\r' "echo 'be\tX\r" '\004' >/dev/null
+	eq "Tab completes inside quotes and closes them" "$(fields 4)" "cd $TD|echo \"beta file.txt\" X|echo 'beta file.txt' X"
+
+	rm -f "$HF"
+	out=$(pty "cd $TD\r" 'echo alp\t' '\t' '\003' '\004')
+	has "a second Tab lists the variants" "$out" "alpha_one.txt  alpha_two.txt"
+
+	rm -f "$HF"
+	pty "cd $TD\r" 'echo alp\to\tX\r' '\004' >/dev/null
+	eq "Tab extends the common prefix first" "$(fields 4)" "cd $TD|echo alpha_one.txt X"
+
+	rm -f "$HF"
+	pty "cd $TD\r" ': < alpha_o\tX\r' 'cd su\t\r' '\004' >/dev/null
+	eq "cd completes directories and redirects complete files" "$(fields 4)" "cd $TD|: < alpha_one.txt X|cd subdir/"
+
+	rm -f "$HF"
+	pty 'ls --versi\tX\r' 'echo -\tX\r' '\004' >/dev/null
+	eq "Tab completes flags" "$(fields 4)" "ls --version X|echo -n X"
+
+	rm -f "$HF"
+	pty 'true --learned-flag\r' 'true --lea\tX\r' '\004' >/dev/null
+	eq "Tab completes flags seen in the history" "$(fields 4)" "true --learned-flag|true --learned-flag X"
+
+	rm -f "$HF"
+	KRYNTAL_TVARX=1 pty 'echo $KRYNTAL_TV\t/x\r' 'echo ${KRYNTAL_TV\tX\r' '\004' >/dev/null
+	eq "Tab completes variable names" "$(fields 4)" 'echo $KRYNTAL_TVARX/x|echo ${KRYNTAL_TVARX}X'
+
+	rm -f "$HF"
+	pty 'lang e\tX\r' 'export KRYNTAL_ZQV=1\r' 'unset KRYNTAL_ZQ\tX\r' '\004' >/dev/null
+	eq "Tab completes built-in arguments" "$(fields 4)" 'lang en X|export KRYNTAL_ZQV=1|unset KRYNTAL_ZQV X'
+
+	PB="$TMP/pbin"
+	mkdir -p "$PB"
+	n=100
+	while [ "$n" -le 210 ]; do
+		: > "$PB/kzq$n"
+		chmod 755 "$PB/kzq$n"
+		n=$((n + 1))
+	done
+	out=$(PATH="$PB:$PATH" pty 'kzq\t' 'n' '\004')
+	has "many variants ask before listing" "$out" "Display all 111 possibilities? (y or n)"
+	lacks "answering n does not list" "$out" "kzq150"
+	out=$(PATH="$PB:$PATH" pty 'kzq\t' 'y' '\004')
+	has "answering y lists the variants" "$out" "kzq150"
+	out=$(PATH="$PB:$PATH" KRYNTAL_LANG=ru pty 'kzq\t' 'n' '\004')
+	has "the list question is translated" "$out" "Показать все варианты (111)"
+
+	rm -f "$HF"
+	out=$(pty 'echo alpha-beta\r' 'echo al' '\003' '\004')
+	has "a history suggestion is shown in grey" "$out" "${E}[90mpha-beta"
+
+	rm -f "$HF"
+	pty 'echo alpha-beta\r' 'echo al\033[C\r' '\004' >/dev/null
+	eq "Right accepts the suggestion" "$(fields 4)" "echo alpha-beta|echo alpha-beta"
+
+	rm -f "$HF"
+	pty 'echo alpha-beta\r' 'echo al\006\r' '\004' >/dev/null
+	eq "Ctrl+F accepts the suggestion" "$(fields 4)" "echo alpha-beta|echo alpha-beta"
+
+	rm -f "$HF"
+	pty 'echo alpha-beta\r' 'echo al\r' '\004' >/dev/null
+	eq "Enter does not take the suggestion" "$(fields 4)" "echo alpha-beta|echo al"
+
+	rm -f "$HF"
+	pty 'echo alpha-beta\r' 'echo al\033[D\033[C\r' '\004' >/dev/null
+	eq "Right inside the line only moves the cursor" "$(fields 4)" "echo alpha-beta|echo al"
+
+	rm -f "$HF"
+	pty 'echo alpha-beta gamma\r' 'echo al\033[1;5C\r' '\004' >/dev/null
+	eq "Ctrl+Right accepts one word of the suggestion" "$(fields 4)" "echo alpha-beta gamma|echo alpha-beta"
+
+	rm -f "$HF"
+	pty 'echo one\r' 'echo two\r' 'echo \033[C\r' '\004' >/dev/null
+	eq "the newest matching entry is suggested" "$(fields 4)" "echo one|echo two|echo two"
+
+	rm -f "$HF"
+	pty 'echo alpha-beta\r' 'zzz\033[C\r' '\004' >/dev/null
+	eq "Right without a suggestion does nothing" "$(fields 4)" "echo alpha-beta|zzz"
+
+	printf 'suggest = off\n' > "$HOME/.config/kryntal/config"
+	rm -f "$HF"
+	out=$(pty 'echo alpha-beta\r' 'echo al' '\003' '\004')
+	lacks "suggest = off hides the suggestion" "$out" "${E}[90m"
+	rm -f "$HOME/.config/kryntal/config"
+
+	rm -f "$HF"
+	out=$(PTY_COLS=20 pty 'echo aaaaaaaaaaaaaaaaaaaaaaaaaa\r' 'echo aaaaaaaaaaaaaaaaaa\033[C\r' '\004')
+	eq "a wrapped suggestion is accepted" "$(fields 4)" "echo aaaaaaaaaaaaaaaaaaaaaaaaaa|echo aaaaaaaaaaaaaaaaaaaaaaaaaa"
 else
 	printf 'skip interactive history tests (python3 not found)\n'
 fi

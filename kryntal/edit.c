@@ -38,7 +38,13 @@ struct obuf {
 };
 
 struct ed {
+	struct state *st;
 	struct history *h;
+	int color;
+	int hl;
+	int sug;
+	int noghost;
+	size_t below;
 	char *buf;
 	size_t len;
 	size_t cap;
@@ -193,14 +199,16 @@ static size_t vis_cols(const char *s, size_t n)
 	return cols;
 }
 
-static void redraw(struct ed *e, const char *prompt, const char *text, size_t cur)
+static void redraw(struct ed *e, const char *prompt, const char *shown, const char *plain,
+		   const char *ghost, size_t cur)
 {
 	struct obuf o = { NULL, 0, 0 };
 	size_t w = term_width();
 	size_t pw = vis_cols(prompt, strlen(prompt));
-	size_t tw = vis_cols(text, strlen(text));
-	size_t cw = vis_cols(text, cur);
-	size_t total = pw + tw;
+	size_t tw = vis_cols(plain, strlen(plain));
+	size_t gw = vis_cols(ghost, strlen(ghost));
+	size_t cw = vis_cols(plain, cur);
+	size_t total = pw + tw + gw;
 	size_t endrow = total / w;
 	size_t crow = (pw + cw) / w;
 	size_t ccol = (pw + cw) % w;
@@ -208,7 +216,12 @@ static void redraw(struct ed *e, const char *prompt, const char *text, size_t cu
 	ob_move(&o, e->crow, 'A');
 	ob_str(&o, "\r\x1b[J");
 	ob_str(&o, prompt);
-	ob_str(&o, text);
+	ob_str(&o, shown);
+	if (gw > 0) {
+		ob_str(&o, e->color ? "\x1b[90m" : "\x1b[2m");
+		ob_str(&o, ghost);
+		ob_str(&o, "\x1b[0m");
+	}
 	if (total > 0 && total % w == 0)
 		ob_str(&o, "\r\n");
 	ob_move(&o, endrow - crow, 'A');
@@ -217,11 +230,24 @@ static void redraw(struct ed *e, const char *prompt, const char *text, size_t cu
 	out_write(o.b, o.n);
 	free(o.b);
 	e->crow = crow;
+	e->below = endrow - crow;
 }
 
 static void redraw_normal(struct ed *e)
 {
-	redraw(e, e->prompt, e->buf, e->cur);
+	const char *ghost = "";
+	char *shown = NULL;
+
+	if (e->sug && !e->noghost && !e->searching && e->cur == e->len && e->len > 0) {
+		const char *g = sug_find(&e->st->hist, e->buf);
+
+		if (g)
+			ghost = g;
+	}
+	if (e->hl)
+		shown = syn_highlight(e->st, e->buf);
+	redraw(e, e->prompt, shown ? shown : e->buf, e->buf, ghost, e->cur);
+	free(shown);
 }
 
 static int read_byte(int timeout_ms)
@@ -580,7 +606,7 @@ static void search_draw(struct ed *e)
 	ob_str(&p, "`");
 	ob_str(&p, e->q);
 	ob_str(&p, "': ");
-	redraw(e, p.b, text, e->midx >= 0 ? e->moff : 0);
+	redraw(e, p.b, text, text, "", e->midx >= 0 ? e->moff : 0);
 	free(p.b);
 }
 
@@ -673,6 +699,158 @@ static int search_key(struct ed *e, int k)
 	return CONT;
 }
 
+static int ask_yes(void)
+{
+	int k = read_key();
+
+	return k == 'y' || k == 'Y' || k == ' ';
+}
+
+static void list_show(struct ed *e, const struct comp *c)
+{
+	struct obuf o = { NULL, 0, 0 };
+	char **labels;
+	size_t w = term_width();
+	size_t maxw = 0;
+	size_t colw;
+	size_t ncols;
+	size_t nrows;
+	size_t r;
+	int i;
+
+	e->noghost = 1;
+	redraw_normal(e);
+	e->noghost = 0;
+	ob_move(&o, e->below, 'B');
+	ob_str(&o, "\r\n");
+	if (c->n > 100) {
+		const char *tmpl = tr(M_COMP_QUERY);
+		const char *br = strstr(tmpl, "{}");
+		char num[16];
+		int yes;
+
+		snprintf(num, sizeof(num), "%d", c->n);
+		if (br) {
+			ob_put(&o, tmpl, (size_t)(br - tmpl));
+			ob_str(&o, num);
+			ob_str(&o, br + 2);
+		} else {
+			ob_str(&o, tmpl);
+		}
+		ob_str(&o, " ");
+		out_write(o.b, o.n);
+		free(o.b);
+		o.b = NULL;
+		o.n = 0;
+		o.cap = 0;
+		yes = ask_yes();
+		ob_str(&o, "\r\n");
+		if (!yes) {
+			out_write(o.b, o.n);
+			free(o.b);
+			e->crow = 0;
+			redraw_normal(e);
+			return;
+		}
+	}
+	labels = xmalloc((size_t)c->n * sizeof(*labels));
+	for (i = 0; i < c->n; i++) {
+		size_t lw;
+
+		labels[i] = comp_label(c, i);
+		lw = vis_cols(labels[i], strlen(labels[i]));
+		if (lw > maxw)
+			maxw = lw;
+	}
+	colw = maxw + 2;
+	ncols = w / colw;
+	if (ncols == 0)
+		ncols = 1;
+	nrows = ((size_t)c->n + ncols - 1) / ncols;
+	for (r = 0; r < nrows; r++) {
+		size_t col;
+
+		for (col = 0; col < ncols; col++) {
+			size_t idx = col * nrows + r;
+			size_t lw;
+			int isdir;
+
+			if (idx >= (size_t)c->n)
+				break;
+			isdir = c->items[idx].dir;
+			lw = vis_cols(labels[idx], strlen(labels[idx]));
+			if (e->color && isdir)
+				ob_str(&o, "\x1b[1;34m");
+			ob_str(&o, labels[idx]);
+			if (e->color && isdir)
+				ob_str(&o, "\x1b[0m");
+			if (col + 1 < ncols && (col + 1) * nrows + r < (size_t)c->n) {
+				size_t pad = colw - lw;
+
+				while (pad-- > 0)
+					ob_str(&o, " ");
+			}
+		}
+		ob_str(&o, "\r\n");
+	}
+	for (i = 0; i < c->n; i++)
+		free(labels[i]);
+	free(labels);
+	out_write(o.b, o.n);
+	free(o.b);
+	e->crow = 0;
+	redraw_normal(e);
+}
+
+static void complete_tab(struct ed *e)
+{
+	struct comp c;
+	char *rep;
+
+	comp_run(e->st, e->buf, e->cur, &c);
+	if (c.n == 0) {
+		out_write("\a", 1);
+		comp_free(&c);
+		return;
+	}
+	rep = comp_replacement(&c);
+	if (rep) {
+		size_t rl = strlen(rep);
+
+		if (e->len - (e->cur - c.from) + rl <= EDIT_LINE_MAX) {
+			buf_delete(e, c.from, e->cur);
+			buf_insert(e, rep, rl);
+		}
+		free(rep);
+		redraw_normal(e);
+		comp_free(&c);
+		return;
+	}
+	if (c.n > 1) {
+		list_show(e, &c);
+	} else {
+		redraw_normal(e);
+	}
+	comp_free(&c);
+}
+
+static int accept_suggestion(struct ed *e, int word)
+{
+	const char *g;
+	size_t n;
+
+	if (!e->sug || e->cur != e->len || e->len == 0)
+		return 0;
+	g = sug_find(&e->st->hist, e->buf);
+	if (!g)
+		return 0;
+	n = word ? sug_word(g) : strlen(g);
+	if (n == 0 || e->len + n > EDIT_LINE_MAX)
+		return 0;
+	buf_insert(e, g, n);
+	return 1;
+}
+
 static void kill_set(struct ed *e, size_t from, size_t to)
 {
 	if (to <= from)
@@ -687,6 +865,7 @@ static int normal_key(struct ed *e, int k)
 	switch (k) {
 	case K_ENTER:
 		e->cur = e->len;
+		e->noghost = 1;
 		redraw_normal(e);
 		out_write("\r\n", 2);
 		return EDIT_LINE;
@@ -694,6 +873,8 @@ static int normal_key(struct ed *e, int k)
 		out_write("\r\n", 2);
 		return EDIT_EOF;
 	case KCTRL('c'):
+		e->noghost = 1;
+		redraw_normal(e);
 		out_write("^C\r\n", 4);
 		return EDIT_INTR;
 	case KCTRL('d'):
@@ -719,6 +900,8 @@ static int normal_key(struct ed *e, int k)
 		break;
 	case K_RIGHT:
 	case KCTRL('f'):
+		if (accept_suggestion(e, 0))
+			break;
 		if (e->cur < e->len)
 			e->cur = next_cp(e, e->cur);
 		break;
@@ -726,8 +909,13 @@ static int normal_key(struct ed *e, int k)
 		e->cur = word_left(e);
 		break;
 	case K_WRIGHT:
+		if (accept_suggestion(e, 1))
+			break;
 		e->cur = word_right(e);
 		break;
+	case K_TAB:
+		complete_tab(e);
+		return CONT;
 	case K_HOME:
 	case KCTRL('a'):
 		e->cur = 0;
@@ -765,7 +953,6 @@ static int normal_key(struct ed *e, int k)
 		search_begin(e);
 		return CONT;
 	case K_NONE:
-	case K_TAB:
 	case K_ESC:
 		return CONT;
 	default:
@@ -781,15 +968,28 @@ static int normal_key(struct ed *e, int k)
 	return CONT;
 }
 
-int edit_readline(struct history *h, const char *prompt, char **out)
+static int color_ok(void)
+{
+	const char *nc = getenv("NO_COLOR");
+
+	return !(nc && *nc);
+}
+
+int edit_readline(struct state *st, const char *prompt, char **out)
 {
 	struct ed e;
 	int rc;
 
 	memset(&e, 0, sizeof(e));
-	e.h = h;
+	e.st = st;
+	e.h = &st->hist;
+	e.color = color_ok();
+	e.hl = e.color && st->cfg.highlight;
+	e.sug = st->cfg.suggest;
+	e.below = 0;
+	syn_cache_reset();
 	e.prompt = prompt;
-	e.hpos = h->n;
+	e.hpos = e.h->n;
 	e.midx = -1;
 	e.buf = xmalloc(256);
 	e.buf[0] = '\0';

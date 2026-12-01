@@ -46,8 +46,8 @@
 	  "Syntax: 'text' \"text\" \\c $VAR ${VAR} $? | && || ; < > >> 2> 2>&1", \
 	  "Синтаксис: 'текст' \"текст\" \\c $VAR ${VAR} $? | && || ; < > >> 2> 2>&1") \
 	X(M_HELP_EDIT, \
-	  "Editing: Ctrl+R search history, Up/Down browse, Ctrl+A/E/B/F/K/U/W/Y/L, Ctrl+D", \
-	  "Редактирование: Ctrl+R поиск по истории, Вверх/Вниз обзор, Ctrl+A/E/B/F/K/U/W/Y/L, Ctrl+D") \
+	  "Editing: Tab complete, Right/Ctrl+F accept suggestion, Ctrl+R search history, Up/Down browse, Ctrl+A/E/B/F/K/U/W/Y/L, Ctrl+D", \
+	  "Редактирование: Tab дополнение, Вправо/Ctrl+F принять подсказку, Ctrl+R поиск по истории, Вверх/Вниз обзор, Ctrl+A/E/B/F/K/U/W/Y/L, Ctrl+D") \
 	X(M_HELP_FUNC, \
 	  "Functions: name() { cmd; ... } or fn name { cmd; ... }; $1..$9 $# $@ $* in bodies", \
 	  "Функции: name() { cmd; ... } или fn name { cmd; ... }; $1..$9 $# $@ $* в теле") \
@@ -132,6 +132,10 @@
 	X(M_CFG_LANG, "lang = {}", "lang = {}") \
 	X(M_CFG_SRC, "Language source: {}", "Источник языка: {}") \
 	X(M_CFG_PROMPT, "prompt = {}", "prompt = {}") \
+	X(M_CFG_HIGHLIGHT, "highlight = {}", "highlight = {}") \
+	X(M_CFG_SUGGEST, "suggest = {}", "suggest = {}") \
+	X(M_COMP_QUERY, "Display all {} possibilities? (y or n)", \
+	  "Показать все варианты ({})? (y или n)") \
 	X(M_CFG_ALIASES, "aliases = {}", "aliases = {}") \
 	X(M_CFG_FUNCS, "functions = {}", "functions = {}") \
 	X(M_CFG_HISTORY, "History file: {}", "Файл истории: {}") \

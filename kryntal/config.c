@@ -57,8 +57,25 @@ static char *unquote(char *v)
 	return v;
 }
 
+static int parse_bool(const char *v, int *out)
+{
+	if (strcasecmp(v, "on") == 0 || strcasecmp(v, "yes") == 0 ||
+	    strcasecmp(v, "true") == 0 || strcmp(v, "1") == 0) {
+		*out = 1;
+		return 0;
+	}
+	if (strcasecmp(v, "off") == 0 || strcasecmp(v, "no") == 0 ||
+	    strcasecmp(v, "false") == 0 || strcmp(v, "0") == 0) {
+		*out = 0;
+		return 0;
+	}
+	return -1;
+}
+
 static void apply(struct config *c, char *key, char *val, int line)
 {
+	int b;
+
 	enum lang l;
 
 	val = unquote(val);
@@ -74,6 +91,16 @@ static void apply(struct config *c, char *key, char *val, int line)
 			snprintf(c->prompt, sizeof(c->prompt), "%s", val);
 		else
 			add_issue(c, M_WARN_CFG_VALUE, line);
+	} else if (strcasecmp(key, "highlight") == 0) {
+		if (parse_bool(val, &b) == 0)
+			c->highlight = b;
+		else
+			add_issue(c, M_WARN_CFG_VALUE, line);
+	} else if (strcasecmp(key, "suggest") == 0) {
+		if (parse_bool(val, &b) == 0)
+			c->suggest = b;
+		else
+			add_issue(c, M_WARN_CFG_VALUE, line);
 	} else {
 		add_issue(c, M_WARN_CFG_KEY, line);
 	}
@@ -83,6 +110,8 @@ void config_init(struct config *c)
 {
 	memset(c, 0, sizeof(*c));
 	c->lang = LANG_EN;
+	c->highlight = 1;
+	c->suggest = 1;
 	snprintf(c->prompt, sizeof(c->prompt), "%s", DEFAULT_PROMPT);
 }
 

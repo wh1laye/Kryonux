@@ -432,6 +432,8 @@ static int bi_config(struct state *st, int argc, char **argv)
 	say(stdout, M_CFG_LANG, lang_name(lang_get()));
 	say(stdout, M_CFG_SRC, src_name(st->src));
 	say(stdout, M_CFG_PROMPT, st->cfg.prompt);
+	say(stdout, M_CFG_HIGHLIGHT, st->cfg.highlight ? "on" : "off");
+	say(stdout, M_CFG_SUGGEST, st->cfg.suggest ? "on" : "off");
 	if (st->hist.has_path)
 		say(stdout, M_CFG_HISTORY, st->hist.path);
 	{
@@ -518,4 +520,14 @@ builtin_fn builtin_find(const char *name, int argc)
 		return builtins[i].fn;
 	}
 	return NULL;
+}
+
+size_t builtin_count(void)
+{
+	return sizeof(builtins) / sizeof(builtins[0]);
+}
+
+const char *builtin_name(size_t i)
+{
+	return i < sizeof(builtins) / sizeof(builtins[0]) ? builtins[i].name : NULL;
 }

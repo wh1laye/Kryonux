@@ -3,6 +3,11 @@
 lang = en
 prompt = "kryntal> "
 
+# highlight = on | off; colours the command line while you type
+# suggest = on | off; grey history suggestion after the cursor
+highlight = on
+suggest = on
+
 # alias NAME = VALUE; loaded for interactive sessions, -c and standard input
 # alias ll = "ls -l"
 # alias gs='git status'
