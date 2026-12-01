@@ -6,6 +6,16 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### 🐚 Kryntal
+#### Added
+- New `kryntal/` directory with stage 1.1 of the Kryntal shell: a C17 source build (`Makefile` with `-Werror`, hardening flags and a target check that accepts only Linux `x86_64` and ARM64), `install.sh` and `uninstall.sh` (prefix, `DESTDIR` and `--purge` support, no prebuilt binaries) and `make check` with a shell test suite
+- Interactive read-eval-print loop with quoting, a built-in set (`help`, `exit`, `cd`, `pwd`, `echo`, `lang`, `config`, `version`), external command execution with exit status tracking and `Ctrl+C` / `Ctrl+D` handling
+- Config reader for `~/.config/kryntal/config` (`lang`, `prompt`, `KRYNTAL_CONFIG` and `XDG_CONFIG_HOME` overrides) with line-numbered warnings for invalid lines, unknown keys and bad values
+- Language engine with English (`en`) as the default for every message and Russian (`ru`) on request through `--lang`, `KRYNTAL_LANG` or `lang = en | ru`; all messages live in one table in `kryntal/messages.h`, so a missing translation fails the build
+
+#### Changed
+- `AGENTS.md`: added `kryntal/` to the layout and its build commands
+
 ### 📦 kpkg
 #### Changed
 - The package record in the database is now written as one atomic unit: `files`, `dirs` and `meta` are written and synced in a `.stg-<version>` staging entry and published with a single `rename`; `txn.journal` gets a new `db_staged` state, so recovery rolls an unfinished write back (`db_commit`) or completes it (`db_staged`) and never mixes old and new data; `kpkg doctor` reports leftover staging entries and `kpkg doctor --fix` removes them

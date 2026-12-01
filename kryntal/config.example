@@ -1,0 +1,4 @@
+# Kryntal configuration, copied to ~/.config/kryntal/config
+# lang = en | ru; the KRYNTAL_LANG variable overrides it
+lang = en
+prompt = "kryntal> "

@@ -1,0 +1,38 @@
+CC ?= gcc
+CFLAGS ?= -O2
+CFLAGS += -std=gnu17 -Wall -Wextra -Wsign-conversion -Wformat=2 -Werror -Wformat-truncation -fstack-protector-strong -fPIE -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3
+LDFLAGS += -pie -Wl,-z,relro,-z,now
+PREFIX ?= /usr/local
+DESTDIR ?=
+
+SRCS := main.c util.c lang.c config.c parse.c exec.c repl.c
+HDRS := kryntal.h messages.h
+TRIPLE := $(shell $(CC) -dumpmachine 2>/dev/null)
+
+all: kryntal
+
+kryntal: platform $(SRCS) $(HDRS)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(SRCS)
+
+platform:
+	@case "$(TRIPLE)" in \
+	  x86_64-*linux*|aarch64-*linux*|arm64-*linux*) ;; \
+	  *) echo "kryntal: unsupported target '$(TRIPLE)': only Linux x86_64 and ARM64 are supported" >&2; exit 1 ;; \
+	esac
+
+check: kryntal
+	sh tests/run.sh ./kryntal
+
+install: kryntal
+	install -Dm755 kryntal $(DESTDIR)$(PREFIX)/bin/kryntal
+	install -Dm644 config.example $(DESTDIR)$(PREFIX)/share/kryntal/config.example
+
+uninstall:
+	rm -f $(DESTDIR)$(PREFIX)/bin/kryntal
+	rm -f $(DESTDIR)$(PREFIX)/share/kryntal/config.example
+	-rmdir $(DESTDIR)$(PREFIX)/share/kryntal
+
+clean:
+	rm -f kryntal
+
+.PHONY: all platform check install uninstall clean
