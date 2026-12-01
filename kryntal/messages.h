@@ -14,6 +14,12 @@
 	  "  cd [DIR]            сменить рабочий каталог") \
 	X(M_HELP_PWD, "  pwd                 print the working directory", \
 	  "  pwd                 показать рабочий каталог") \
+	X(M_HELP_EXPORT, "  export [NAME[=V]]   export variables or list them", \
+	  "  export [ИМЯ[=З]]    экспортировать переменные или показать их") \
+	X(M_HELP_UNSET, "  unset NAME...       remove variables", \
+	  "  unset ИМЯ...        удалить переменные") \
+	X(M_HELP_ENV, "  env                 print the environment", \
+	  "  env                 показать окружение") \
 	X(M_HELP_ECHO, "  echo [-n] [ARGS]    print the arguments", \
 	  "  echo [-n] [ARGS]    вывести аргументы") \
 	X(M_HELP_LANG, "  lang [en|ru]        show or switch the interface language", \
@@ -24,6 +30,28 @@
 	  "  version             показать версию") \
 	X(M_HELP_TAIL, "Any other command is started as an external program.", \
 	  "Любая другая команда запускается как внешняя программа.") \
+	X(M_HELP_SYNTAX, \
+	  "Syntax: 'text' \"text\" \\c $VAR ${VAR} $? | && || ; < > >> 2> 2>&1", \
+	  "Синтаксис: 'текст' \"текст\" \\c $VAR ${VAR} $? | && || ; < > >> 2> 2>&1") \
+	X(M_ERR_ARGS, "kryntal: {}: too many arguments", \
+	  "kryntal: {}: слишком много аргументов") \
+	X(M_ERR_TOKEN, "kryntal: syntax error near unexpected token '{}'", \
+	  "kryntal: синтаксическая ошибка рядом с '{}'") \
+	X(M_ERR_EOL, "kryntal: syntax error: unexpected end of line", \
+	  "kryntal: синтаксическая ошибка: неожиданный конец строки") \
+	X(M_ERR_SUBST, "kryntal: {}: bad substitution", \
+	  "kryntal: {}: неверная подстановка") \
+	X(M_ERR_AMBIG, "kryntal: {}: ambiguous redirect", \
+	  "kryntal: {}: неоднозначное перенаправление") \
+	X(M_ERR_BADFD, "kryntal: {}: bad file descriptor", \
+	  "kryntal: {}: неверный файловый дескриптор") \
+	X(M_ERR_REDIR, "kryntal: {}", "kryntal: {}") \
+	X(M_ERR_PIPE, "kryntal: cannot create a pipe: {}", \
+	  "kryntal: не удаётся создать канал: {}") \
+	X(M_ERR_IDENT, "kryntal: {}: not a valid identifier", \
+	  "kryntal: {}: недопустимый идентификатор") \
+	X(M_ERR_BADOPT, "kryntal: {}: invalid option", \
+	  "kryntal: {}: недопустимый параметр") \
 	X(M_ERR_NOT_FOUND, "kryntal: {}: command not found", \
 	  "kryntal: {}: команда не найдена") \
 	X(M_ERR_EXEC, "kryntal: {}: cannot execute", \

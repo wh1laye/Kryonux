@@ -1,5 +1,5 @@
 #include <errno.h>
-#include <limits.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,228 +8,264 @@
 
 #include "kryntal.h"
 
-struct builtin {
-	const char *name;
-	int (*fn)(struct state *, int, char **);
+struct assign {
+	char *name;
+	char *value;
 };
 
-static void err_with(enum msg id, const char *name, int err)
-{
-	char buf[PATH_MAX + 128];
+struct rredir {
+	enum redir_kind kind;
+	int fd;
+	int dupfd;
+	char *path;
+};
 
-	snprintf(buf, sizeof(buf), "%s: %s", name, strerror(err));
-	say(stderr, id, buf);
+struct rcmd {
+	struct strv argv;
+	struct assign *as;
+	int nas;
+	struct rredir *rd;
+	int nrd;
+};
+
+struct saved {
+	int fd;
+	int backup;
+};
+
+struct envsave {
+	char *name;
+	char *old;
+};
+
+static int is_assign_word(const char *raw)
+{
+	size_t n = name_len(raw);
+
+	return n > 0 && raw[n] == '=';
 }
 
-static int bi_help(struct state *st, int argc, char **argv)
+static void rcmd_free(struct rcmd *rc)
 {
-	(void)st;
-	(void)argc;
-	(void)argv;
-	say(stdout, M_HELP_HEAD, NULL);
-	say(stdout, M_HELP_HELP, NULL);
-	say(stdout, M_HELP_EXIT, NULL);
-	say(stdout, M_HELP_CD, NULL);
-	say(stdout, M_HELP_PWD, NULL);
-	say(stdout, M_HELP_ECHO, NULL);
-	say(stdout, M_HELP_LANG, NULL);
-	say(stdout, M_HELP_CONFIG, NULL);
-	say(stdout, M_HELP_VERSION, NULL);
-	say(stdout, M_HELP_TAIL, NULL);
-	return 0;
+	int i;
+
+	strv_free(&rc->argv);
+	for (i = 0; i < rc->nas; i++) {
+		free(rc->as[i].name);
+		free(rc->as[i].value);
+	}
+	for (i = 0; i < rc->nrd; i++)
+		free(rc->rd[i].path);
+	free(rc->as);
+	free(rc->rd);
+	memset(rc, 0, sizeof(*rc));
 }
 
-static int bi_exit(struct state *st, int argc, char **argv)
+static int rcmd_expand(struct state *st, const struct simple *s, struct rcmd *rc)
 {
-	if (argc > 2) {
-		say(stderr, M_ERR_EXIT_ARGS, NULL);
-		return 1;
-	}
-	if (argc == 2) {
-		char *end;
-		long v;
+	int i = 0;
+	int declare;
 
-		errno = 0;
-		v = strtol(argv[1], &end, 10);
-		if (errno || end == argv[1] || *end) {
-			say(stderr, M_ERR_EXIT_NUM, argv[1]);
-			st->status = 2;
-			st->quit = 1;
-			return 2;
-		}
-		st->status = (int)(v & 0xff);
-	}
-	st->quit = 1;
-	return st->status;
-}
+	memset(rc, 0, sizeof(*rc));
+	rc->as = xmalloc((size_t)(s->nwords + 1) * sizeof(*rc->as));
+	rc->rd = xmalloc((size_t)(s->nredirs + 1) * sizeof(*rc->rd));
+	while (i < s->nwords && is_assign_word(s->words[i])) {
+		size_t n = name_len(s->words[i]);
+		char *val = expand_assign(st, s->words[i] + n + 1);
 
-static void set_pwd(const char *old)
-{
-	char cwd[PATH_MAX];
-
-	if (old)
-		setenv("OLDPWD", old, 1);
-	if (getcwd(cwd, sizeof(cwd)))
-		setenv("PWD", cwd, 1);
-}
-
-static int bi_cd(struct state *st, int argc, char **argv)
-{
-	const char *target;
-	char old[PATH_MAX];
-	int have_old = getcwd(old, sizeof(old)) != NULL;
-	int back = 0;
-
-	(void)st;
-	if (argc > 2) {
-		say(stderr, M_ERR_EXIT_ARGS, NULL);
-		return 1;
-	}
-	if (argc == 1) {
-		target = getenv("HOME");
-		if (!target || !*target) {
-			say(stderr, M_ERR_CD_NOHOME, NULL);
-			return 1;
-		}
-	} else if (strcmp(argv[1], "-") == 0) {
-		target = getenv("OLDPWD");
-		if (!target || !*target) {
-			say(stderr, M_ERR_CD_NOOLD, NULL);
-			return 1;
-		}
-		back = 1;
-	} else {
-		target = argv[1];
-	}
-	if (chdir(target) != 0) {
-		err_with(M_ERR_CD, target, errno);
-		return 1;
-	}
-	set_pwd(have_old ? old : NULL);
-	if (back) {
-		char cwd[PATH_MAX];
-
-		if (getcwd(cwd, sizeof(cwd)))
-			printf("%s\n", cwd);
-	}
-	return 0;
-}
-
-static int bi_pwd(struct state *st, int argc, char **argv)
-{
-	char cwd[PATH_MAX];
-
-	(void)st;
-	(void)argc;
-	(void)argv;
-	if (!getcwd(cwd, sizeof(cwd))) {
-		say(stderr, M_ERR_PWD, strerror(errno));
-		return 1;
-	}
-	printf("%s\n", cwd);
-	return 0;
-}
-
-static int bi_echo(struct state *st, int argc, char **argv)
-{
-	int i = 1;
-	int newline = 1;
-
-	(void)st;
-	if (i < argc && strcmp(argv[i], "-n") == 0) {
-		newline = 0;
+		if (!val)
+			goto fail;
+		rc->as[rc->nas].name = xstrndup(s->words[i], n);
+		rc->as[rc->nas].value = val;
+		rc->nas++;
 		i++;
 	}
-	for (; i < argc; i++) {
-		fputs(argv[i], stdout);
-		if (i + 1 < argc)
-			fputc(' ', stdout);
+	declare = i < s->nwords && strcmp(s->words[i], "export") == 0;
+	for (; i < s->nwords; i++) {
+		if (declare && rc->argv.n > 0 && is_assign_word(s->words[i])) {
+			size_t n = name_len(s->words[i]);
+			char *val = expand_assign(st, s->words[i] + n + 1);
+			char *full;
+
+			if (!val)
+				goto fail;
+			full = xmalloc(n + strlen(val) + 2);
+			memcpy(full, s->words[i], n);
+			full[n] = '=';
+			strcpy(full + n + 1, val);
+			free(val);
+			strv_push(&rc->argv, full);
+		} else if (expand_fields(st, s->words[i], &rc->argv) < 0) {
+			goto fail;
+		}
 	}
-	if (newline)
-		fputc('\n', stdout);
+	for (i = 0; i < s->nredirs; i++) {
+		const struct redir *r = &s->redirs[i];
+		struct rredir *o = &rc->rd[rc->nrd];
+
+		o->kind = r->kind;
+		o->fd = r->fd;
+		o->dupfd = r->dupfd;
+		o->path = NULL;
+		if (r->kind != R_DUP) {
+			struct strv tmp = { NULL, 0, 0 };
+
+			if (expand_fields(st, r->target, &tmp) < 0) {
+				strv_free(&tmp);
+				goto fail;
+			}
+			if (tmp.n != 1) {
+				say(stderr, M_ERR_AMBIG, r->target);
+				strv_free(&tmp);
+				goto fail;
+			}
+			o->path = tmp.v[0];
+			tmp.v[0] = xstrdup("");
+			strv_free(&tmp);
+		}
+		rc->nrd++;
+	}
+	return 0;
+
+fail:
+	rcmd_free(rc);
+	return -1;
+}
+
+static int save_fd(struct saved *sv, int *n, int fd)
+{
+	int j;
+	int b;
+
+	for (j = 0; j < *n; j++) {
+		if (sv[j].fd == fd)
+			return 0;
+	}
+	b = fcntl(fd, F_DUPFD_CLOEXEC, FD_SAVE_BASE);
+	if (b < 0 && errno != EBADF)
+		return -1;
+	sv[*n].fd = fd;
+	sv[*n].backup = b;
+	(*n)++;
 	return 0;
 }
 
-static int bi_lang(struct state *st, int argc, char **argv)
+static void restore_fds(struct saved *sv, int n)
 {
-	enum lang l;
+	int j;
 
-	if (argc > 2) {
-		say(stderr, M_ERR_EXIT_ARGS, NULL);
-		return 1;
+	for (j = n - 1; j >= 0; j--) {
+		if (sv[j].backup >= 0) {
+			dup2(sv[j].backup, sv[j].fd);
+			close(sv[j].backup);
+		} else {
+			close(sv[j].fd);
+		}
 	}
-	if (argc == 1) {
-		say(stdout, M_LANG_CURRENT, lang_name(lang_get()));
-		return 0;
+}
+
+static int apply_redirs(const struct rcmd *rc, struct saved *sv, int *nsv)
+{
+	int i;
+
+	for (i = 0; i < rc->nrd; i++) {
+		const struct rredir *r = &rc->rd[i];
+		int fd;
+		int flags;
+		char num[16];
+
+		if (r->kind == R_DUP) {
+			if (fcntl(r->dupfd, F_GETFD) < 0) {
+				snprintf(num, sizeof(num), "%d", r->dupfd);
+				say(stderr, M_ERR_BADFD, num);
+				return -1;
+			}
+			if (r->dupfd == r->fd)
+				continue;
+			if (sv && save_fd(sv, nsv, r->fd) < 0) {
+				err_with(M_ERR_REDIR, "fd", errno);
+				return -1;
+			}
+			if (dup2(r->dupfd, r->fd) < 0) {
+				err_with(M_ERR_REDIR, "fd", errno);
+				return -1;
+			}
+			continue;
+		}
+		flags = r->kind == R_IN ? O_RDONLY :
+			O_WRONLY | O_CREAT | (r->kind == R_APPEND ? O_APPEND : O_TRUNC);
+		fd = open(r->path, flags, 0666);
+		if (fd < 0) {
+			err_with(M_ERR_REDIR, r->path, errno);
+			return -1;
+		}
+		if (fd == r->fd)
+			continue;
+		if (sv && save_fd(sv, nsv, r->fd) < 0) {
+			err_with(M_ERR_REDIR, r->path, errno);
+			close(fd);
+			return -1;
+		}
+		if (dup2(fd, r->fd) < 0) {
+			err_with(M_ERR_REDIR, r->path, errno);
+			close(fd);
+			return -1;
+		}
+		close(fd);
 	}
-	if (lang_parse(argv[1], &l) != 0) {
-		say(stderr, M_ERR_LANG_UNKNOWN, argv[1]);
-		return 1;
-	}
-	lang_set(l);
-	st->src = SRC_SESSION;
-	say(stdout, M_LANG_SET, lang_name(l));
 	return 0;
 }
 
-static int bi_config(struct state *st, int argc, char **argv)
+static void reset_signals(void)
 {
-	(void)argc;
-	(void)argv;
-	if (st->cfg.path[0])
-		say(stdout, M_CFG_PATH, st->cfg.path);
-	if (!st->cfg.found)
-		say(stdout, M_CFG_MISSING, NULL);
-	say(stdout, M_CFG_LANG, lang_name(lang_get()));
-	say(stdout, M_CFG_SRC, src_name(st->src));
-	say(stdout, M_CFG_PROMPT, st->cfg.prompt);
-	return 0;
+	signal(SIGINT, SIG_DFL);
+	signal(SIGQUIT, SIG_DFL);
+	signal(SIGTSTP, SIG_DFL);
+	signal(SIGTTIN, SIG_DFL);
+	signal(SIGTTOU, SIG_DFL);
 }
 
-static int bi_version(struct state *st, int argc, char **argv)
+static void apply_env(const struct rcmd *rc)
 {
-	(void)st;
-	(void)argc;
-	(void)argv;
-	printf("Kryntal %s\n", KRYNTAL_VERSION);
-	return 0;
+	int i;
+
+	for (i = 0; i < rc->nas; i++) {
+		if (setenv(rc->as[i].name, rc->as[i].value, 1) != 0)
+			die_nomem();
+	}
 }
 
-static const struct builtin builtins[] = {
-	{ "help", bi_help },
-	{ "exit", bi_exit },
-	{ "cd", bi_cd },
-	{ "pwd", bi_pwd },
-	{ "echo", bi_echo },
-	{ "lang", bi_lang },
-	{ "config", bi_config },
-	{ "version", bi_version },
-};
+static void child_exec(struct state *st, struct rcmd *rc) __attribute__((noreturn));
 
-static int run_external(struct cmd *c)
+static void child_exec(struct state *st, struct rcmd *rc)
 {
-	pid_t pid;
+	builtin_fn fn;
+	int code;
+
+	reset_signals();
+	if (apply_redirs(rc, NULL, NULL) < 0)
+		_exit(1);
+	if (rc->argv.n == 0)
+		_exit(0);
+	apply_env(rc);
+	fn = builtin_find(rc->argv.v[0], rc->argv.n);
+	if (fn) {
+		code = fn(st, rc->argv.n, rc->argv.v);
+		fflush(NULL);
+		_exit(code & 0xff);
+	}
+	execvp(rc->argv.v[0], rc->argv.v);
+	if (errno == ENOENT || errno == ENOTDIR)
+		say(stderr, M_ERR_NOT_FOUND, rc->argv.v[0]);
+	else
+		err_with(M_ERR_EXEC, rc->argv.v[0], errno);
+	_exit(errno == ENOENT || errno == ENOTDIR ? 127 : 126);
+}
+
+static int wait_pid(pid_t pid, int *interrupted)
+{
 	int ws;
 
-	fflush(NULL);
-	pid = fork();
-	if (pid < 0) {
-		say(stderr, M_ERR_FORK, strerror(errno));
-		return 1;
-	}
-	if (pid == 0) {
-		signal(SIGINT, SIG_DFL);
-		signal(SIGQUIT, SIG_DFL);
-		signal(SIGTSTP, SIG_DFL);
-		signal(SIGTTIN, SIG_DFL);
-		signal(SIGTTOU, SIG_DFL);
-		execvp(c->argv[0], c->argv);
-		if (errno == ENOENT || errno == ENOTDIR)
-			say(stderr, M_ERR_NOT_FOUND, c->argv[0]);
-		else
-			err_with(M_ERR_EXEC, c->argv[0], errno);
-		_exit(errno == ENOENT || errno == ENOTDIR ? 127 : 126);
-	}
 	while (waitpid(pid, &ws, 0) < 0) {
 		if (errno != EINTR)
 			return 1;
@@ -238,25 +274,180 @@ static int run_external(struct cmd *c)
 		return WEXITSTATUS(ws);
 	if (WIFSIGNALED(ws)) {
 		if (WTERMSIG(ws) == SIGINT)
-			fputc('\n', stdout);
+			*interrupted = 1;
 		return 128 + WTERMSIG(ws);
 	}
 	return 1;
 }
 
-int run_command(struct state *st, struct cmd *c)
+static int run_single(struct state *st, struct rcmd *rc, int *interrupted)
 {
-	size_t i;
+	builtin_fn fn = NULL;
+	struct saved *sv;
+	int nsv = 0;
+	int code;
+	pid_t pid;
 
-	if (c->argc == 0)
-		return st->status;
-	for (i = 0; i < sizeof(builtins) / sizeof(builtins[0]); i++) {
-		if (strcmp(c->argv[0], builtins[i].name) == 0) {
-			st->status = builtins[i].fn(st, c->argc, c->argv);
-			fflush(NULL);
-			return st->status;
+	fflush(NULL);
+	if (rc->argv.n > 0)
+		fn = builtin_find(rc->argv.v[0], rc->argv.n);
+	if (rc->argv.n == 0 || fn) {
+		struct envsave *es = NULL;
+		int i;
+
+		sv = xmalloc((size_t)(rc->nrd + 1) * sizeof(*sv));
+		if (apply_redirs(rc, sv, &nsv) < 0) {
+			restore_fds(sv, nsv);
+			free(sv);
+			return 1;
 		}
+		if (rc->argv.n == 0) {
+			for (i = 0; i < rc->nas; i++)
+				var_assign(st, rc->as[i].name, rc->as[i].value);
+			restore_fds(sv, nsv);
+			free(sv);
+			return 0;
+		}
+		es = xmalloc((size_t)(rc->nas + 1) * sizeof(*es));
+		for (i = 0; i < rc->nas; i++) {
+			const char *old = getenv(rc->as[i].name);
+
+			es[i].name = rc->as[i].name;
+			es[i].old = old ? xstrdup(old) : NULL;
+		}
+		apply_env(rc);
+		code = fn(st, rc->argv.n, rc->argv.v);
+		fflush(NULL);
+		for (i = 0; i < rc->nas; i++) {
+			if (es[i].old)
+				setenv(es[i].name, es[i].old, 1);
+			else
+				unsetenv(es[i].name);
+			free(es[i].old);
+		}
+		free(es);
+		restore_fds(sv, nsv);
+		free(sv);
+		return code;
 	}
-	st->status = run_external(c);
+	pid = fork();
+	if (pid < 0) {
+		say(stderr, M_ERR_FORK, strerror(errno));
+		return 1;
+	}
+	if (pid == 0)
+		child_exec(st, rc);
+	return wait_pid(pid, interrupted);
+}
+
+static int run_multi(struct state *st, struct rcmd *rcs, int n, int *interrupted)
+{
+	pid_t *pids = xmalloc((size_t)n * sizeof(*pids));
+	int started = 0;
+	int prev = -1;
+	int failed = 0;
+	int status = 1;
+	int i;
+
+	fflush(NULL);
+	for (i = 0; i < n; i++) {
+		int p[2] = { -1, -1 };
+		pid_t pid;
+
+		if (i < n - 1 && pipe(p) < 0) {
+			say(stderr, M_ERR_PIPE, strerror(errno));
+			failed = 1;
+			break;
+		}
+		pid = fork();
+		if (pid < 0) {
+			say(stderr, M_ERR_FORK, strerror(errno));
+			if (p[0] >= 0)
+				close(p[0]);
+			if (p[1] >= 0)
+				close(p[1]);
+			failed = 1;
+			break;
+		}
+		if (pid == 0) {
+			if (prev >= 0 && prev != 0) {
+				dup2(prev, 0);
+				close(prev);
+			}
+			if (p[0] >= 0 && p[0] != 0)
+				close(p[0]);
+			if (p[1] >= 0 && p[1] != 1) {
+				dup2(p[1], 1);
+				close(p[1]);
+			}
+			child_exec(st, &rcs[i]);
+		}
+		if (prev >= 0)
+			close(prev);
+		if (p[1] >= 0)
+			close(p[1]);
+		prev = p[0];
+		pids[started++] = pid;
+	}
+	if (prev >= 0)
+		close(prev);
+	for (i = 0; i < started; i++) {
+		int code = wait_pid(pids[i], interrupted);
+
+		if (i == started - 1)
+			status = code;
+	}
+	free(pids);
+	return failed ? 1 : status;
+}
+
+static int run_pipeline(struct state *st, const struct pipeline *pl, int *interrupted)
+{
+	struct rcmd *rcs = xmalloc((size_t)pl->ncmds * sizeof(*rcs));
+	int done = 0;
+	int status;
+	int i;
+
+	for (i = 0; i < pl->ncmds; i++) {
+		if (rcmd_expand(st, &pl->cmds[i], &rcs[i]) < 0) {
+			status = 1;
+			goto out;
+		}
+		done++;
+	}
+	if (pl->ncmds == 1)
+		status = run_single(st, &rcs[0], interrupted);
+	else
+		status = run_multi(st, rcs, pl->ncmds, interrupted);
+	if (*interrupted) {
+		fputc('\n', stdout);
+		fflush(stdout);
+	}
+out:
+	for (i = 0; i < done; i++)
+		rcmd_free(&rcs[i]);
+	free(rcs);
+	return status;
+}
+
+int run_list(struct state *st, const struct list *l)
+{
+	int i;
+
+	for (i = 0; i < l->n; i++) {
+		const struct item *it = &l->items[i];
+		int interrupted = 0;
+
+		if (i > 0) {
+			if (it->conn == CONN_AND && st->status != 0)
+				continue;
+			if (it->conn == CONN_OR && st->status == 0)
+				continue;
+		}
+		st->status = run_pipeline(st, &it->pl, &interrupted);
+		fflush(NULL);
+		if (st->quit || interrupted)
+			break;
+	}
 	return st->status;
 }

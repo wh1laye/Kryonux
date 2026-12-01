@@ -31,21 +31,32 @@ static void install_signals(void)
 
 int run_line(struct state *st, const char *line)
 {
-	struct cmd c;
-	int rc = cmd_parse(line, &c);
+	struct list l;
+	char tok[64];
+	int rc = list_parse(line, &l, tok, sizeof(tok));
 
-	if (rc == -1) {
+	switch (rc) {
+	case PARSE_OK:
+		run_list(st, &l);
+		list_free(&l);
+		return st->status;
+	case PARSE_QUOTE:
 		say(stderr, M_ERR_QUOTE, NULL);
-		st->status = 2;
-		return st->status;
-	}
-	if (rc == -2) {
+		break;
+	case PARSE_TOO_MANY:
 		say(stderr, M_ERR_TOO_MANY, NULL);
-		st->status = 2;
-		return st->status;
+		break;
+	case PARSE_TOKEN:
+		say(stderr, M_ERR_TOKEN, tok);
+		break;
+	case PARSE_FD:
+		say(stderr, M_ERR_BADFD, tok);
+		break;
+	default:
+		say(stderr, M_ERR_EOL, NULL);
+		break;
 	}
-	run_command(st, &c);
-	cmd_free(&c);
+	st->status = 2;
 	return st->status;
 }
 

@@ -101,6 +101,7 @@ int main(int argc, char **argv)
 	if (command) {
 		run_line(&st, command);
 		fflush(NULL);
+		vars_free(&st);
 		return st.status;
 	}
 
@@ -109,5 +110,7 @@ int main(int argc, char **argv)
 		say(stdout, M_WELCOME, KRYNTAL_VERSION);
 		fflush(stdout);
 	}
-	return repl_run(&st);
+	i = repl_run(&st);
+	vars_free(&st);
+	return i;
 }

@@ -13,8 +13,16 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - Config reader for `~/.config/kryntal/config` (`lang`, `prompt`, `KRYNTAL_CONFIG` and `XDG_CONFIG_HOME` overrides) with line-numbered warnings for invalid lines, unknown keys and bad values
 - Language engine with English (`en`) as the default for every message and Russian (`ru`) on request through `--lang`, `KRYNTAL_LANG` or `lang = en | ru`; all messages live in one table in `kryntal/messages.h`, so a missing translation fails the build
 
+- Command line parser (`parse.c`) with a lexer and a syntax tree: `'...'`, `"..."` and `\` quoting, comments, and line-level syntax errors for dangling operators, missing redirect targets and unsupported `&` and `<<`
+- Variable expansion (`expand.c`, `env.c`): `$VAR`, `${VAR}`, `$?`, `$$`, `~`, field splitting of unquoted values, `NAME=value` shell variables, `NAME=value command` prefix assignments and bad substitution errors
+- Pipelines with `|`, redirects `>`, `>>`, `<`, `N>`, `N>>`, `N<` and descriptor copies `N>&M` (such as `2>&1`) applied left to right, and the chains `;`, `&&` and `||` with the usual status rules (`exec.c`); built-ins work in pipes and with redirects, and their file descriptors are restored afterwards
+- Built-ins `export` (with `-p` and a quoted sorted listing), `unset` and `env`; `env` with arguments falls through to the external `env`
+- Messages for syntax errors, bad substitutions, ambiguous redirects, bad descriptors, pipe errors, invalid identifiers and invalid options in English and Russian
+- About 120 new `make check` cases for quoting, expansion, pipes, redirects, chains, syntax errors and the environment built-ins
+
 #### Changed
 - `AGENTS.md`: added `kryntal/` to the layout and its build commands
+- `cd`, `exit` and `lang` report `too many arguments` with their own name; the built-ins moved to `builtin.c`
 
 ### 📦 kpkg
 #### Changed
