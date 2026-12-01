@@ -211,7 +211,13 @@ bootstrap_base() {
 
 show_build_log() {
   local log=$1 pkg bl
-  tail -20 "$log" >&2 || true
+  {
+    echo "----- kpkg messages from $log -----"
+    grep -a '^kpkg:' "$log" | tail -40 || true
+    echo "----- last 80 lines of $log (kpkg output) -----"
+    tail -80 "$log" || true
+    echo "----- end of $log -----"
+  } 2>&1 | tee -a "$REPORT" >&2
   pkg=$(sed -n 's/^kpkg: build failed for \([^,]*\),.*/\1/p' "$log" | head -1)
   for bl in $(sed -n 's/.*full log: \(\/[^ ,]*build\.log\).*/\1/p' "$log" | sort -u) ${pkg:+/var/tmp/kpkg-build/$(printf '%s' "$pkg" | tr / -)/build.log}; do
     [ -f "$bl" ] || continue
@@ -235,7 +241,7 @@ install_set() {
     case $line in ''|\#*) continue ;; esac
     say "install: $line"
     log=$L/$(printf '%s' "$line" | tr / -).log
-    if kpkg --no-strict-sandbox install -y --force "$line" > "$log" 2>&1; then
+    if kpkg --no-strict-sandbox install -y --force --overwrite "$line" > "$log" 2>&1; then
       ok=$((ok+1))
       isolate_headers
       fix_compiler_links

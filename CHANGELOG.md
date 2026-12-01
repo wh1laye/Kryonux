@@ -22,6 +22,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 #### Fixed
 - `stage3-smoke` no longer fails with `Cannot find a C++ compiler that supports both C++11` while bootstrapping CMake: `isolate_headers` copies the seed `c++/<ver>` target headers to `/usr/include/c++/<ver>/x86_64-linux-gnu/` before removing the multiarch directory, and `bootstrap_base` ends with a `c++ -std=c++11` check
 - `smoke_check` links its OpenSSL test programs with `-Wl,--no-as-needed`, because the default `--as-needed` dropped `libssl.so.3` from `ldd` (the test only calls a `libcrypto` function), which failed the check with `loads libssl.so.3 from ''`
+- `stage3` prints the `kpkg:` messages and the last 80 lines of the kpkg output (not only `build.log`) for every failed package and copies them to the report, and the install loop passes `--overwrite` explicitly
 - `stage3-smoke` installs only `system/openssl` and `system/zlib` by default (no `toolchain/cmake`, which `libs/json-c` pulls in) and has a new step that builds a C++11 program in the chroot and runs `ldd` on `openssl` and `libz`; the timeout is 20 minutes
 
 ### 🧱 Stage 3
