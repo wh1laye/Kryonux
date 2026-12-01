@@ -9,12 +9,15 @@
 
 #define KRYNTAL_VERSION "0.0.1"
 #define DEFAULT_PROMPT "kryntal> "
+#define CONT_PROMPT "> "
 #define PROMPT_MAX 128
 #define ISSUES_MAX 16
 #define ARGS_MAX 256
 #define PIPE_MAX 128
 #define FD_MAX 255
 #define FD_SAVE_BASE 256
+#define FUNC_DEPTH_MAX 200
+#define SCRIPT_MAX (64 * 1024 * 1024)
 
 enum lang { LANG_EN, LANG_RU, LANG_COUNT };
 enum lang_src { SRC_DEFAULT, SRC_CONFIG, SRC_ENV, SRC_CLI, SRC_SESSION };
@@ -28,6 +31,14 @@ struct issue {
 	int line;
 };
 
+enum def_kind { DEF_ALIAS, DEF_FUNC };
+
+struct cfgdef {
+	enum def_kind kind;
+	int line;
+	char *text;
+};
+
 struct config {
 	char path[PATH_MAX];
 	int found;
@@ -36,12 +47,40 @@ struct config {
 	char prompt[PROMPT_MAX];
 	struct issue issues[ISSUES_MAX];
 	int nissues;
+	struct cfgdef *defs;
+	int ndefs;
+	int dcap;
 };
 
 struct var {
 	char *name;
 	char *value;
 	int exported;
+};
+
+struct alias {
+	char *name;
+	char *value;
+};
+
+struct func {
+	char *name;
+	char *body;
+};
+
+struct localvar {
+	char *name;
+	char *old;
+	int was_set;
+	int was_exported;
+};
+
+struct frame {
+	char **argv;
+	int argc;
+	struct localvar *locals;
+	int nlocals;
+	int lcap;
 };
 
 struct state {
@@ -53,6 +92,19 @@ struct state {
 	struct var *vars;
 	int nvars;
 	int vcap;
+	struct alias *aliases;
+	int naliases;
+	int acap;
+	struct func *funcs;
+	int nfuncs;
+	int fcap;
+	struct frame *frames;
+	int nframes;
+	int framecap;
+	int returning;
+	char *arg0;
+	char **sargv;
+	int sargc;
 };
 
 struct strv {
@@ -107,6 +159,21 @@ enum parse_err {
 	PARSE_FD
 };
 
+enum fn_scan { FN_NONE, FN_INCOMPLETE, FN_DONE, FN_BAD };
+
+struct fn_info {
+	char *name;
+	char *body;
+	const char *rest;
+	char tok[64];
+};
+
+struct feed {
+	char *buf;
+	size_t len;
+	size_t cap;
+};
+
 typedef int (*builtin_fn)(struct state *, int, char **);
 
 const char *tr(enum msg id);
@@ -120,6 +187,8 @@ const char *src_name(enum lang_src s);
 void config_init(struct config *c);
 void config_load(struct config *c);
 void config_report(const struct config *c);
+void config_free(struct config *c);
+void config_apply(struct state *st);
 
 int list_parse(const char *line, struct list *l, char *errtok, size_t errsz);
 void list_free(struct list *l);
@@ -136,11 +205,42 @@ void var_unset(struct state *st, const char *name);
 void vars_free(struct state *st);
 void env_print(void);
 void export_print(struct state *st);
+void local_declare(struct state *st, const char *name, const char *value);
+void frame_release_locals(struct state *st, struct frame *f);
+const char *pos_get(struct state *st, int n);
+int pos_count(struct state *st);
+
+int alias_valid(const char *name);
+int alias_set(struct state *st, const char *name, const char *value);
+const char *alias_get(struct state *st, const char *name);
+int alias_remove(struct state *st, const char *name);
+void alias_clear(struct state *st);
+char *alias_expand_line(struct state *st, const char *line);
+void aliases_free(struct state *st);
+
+int func_name_valid(const char *name);
+enum fn_scan fn_scan(const char *text, struct fn_info *fi);
+void fn_info_free(struct fn_info *fi);
+void func_define(struct state *st, const char *name, const char *body);
+struct func *func_find(struct state *st, const char *name);
+int func_remove(struct state *st, const char *name);
+int func_call(struct state *st, const struct func *f, int argc, char **argv);
+void funcs_free(struct state *st);
+
+void feed_line(struct state *st, struct feed *f, const char *line);
+void feed_end(struct state *st, struct feed *f);
+void feed_reset(struct feed *f);
+void feed_free(struct feed *f);
+void state_free(struct state *st);
+int run_text(struct state *st, const char *text);
+int run_script(struct state *st, const char *path, int argc, char **argv);
+int script_delegate(const char *path, char **args, int nargs, int *handled);
 
 builtin_fn builtin_find(const char *name, int argc);
 
 int run_list(struct state *st, const struct list *l);
 int run_line(struct state *st, const char *line);
+int run_line_plain(struct state *st, const char *line);
 int repl_run(struct state *st);
 
 char *trim(char *s);

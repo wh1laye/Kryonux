@@ -2,3 +2,12 @@
 # lang = en | ru; the KRYNTAL_LANG variable overrides it
 lang = en
 prompt = "kryntal> "
+
+# alias NAME = VALUE; loaded for interactive sessions, -c and standard input
+# alias ll = "ls -l"
+# alias gs='git status'
+
+# functions: name() { ... }, fn name() { ... }, fn name { ... }, function name { ... }
+# mkcd() {
+# 	mkdir -p "$1" && cd "$1"
+# }

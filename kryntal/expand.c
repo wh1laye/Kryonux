@@ -44,6 +44,7 @@ static int is_ifs(char c)
 
 static const char *resolve(struct state *st, const char *name, char *num, size_t sz)
 {
+	static char *joined;
 	const char *v;
 
 	if (strcmp(name, "?") == 0) {
@@ -54,8 +55,53 @@ static const char *resolve(struct state *st, const char *name, char *num, size_t
 		snprintf(num, sz, "%ld", (long)getpid());
 		return num;
 	}
+	if (strcmp(name, "#") == 0) {
+		snprintf(num, sz, "%d", pos_count(st));
+		return num;
+	}
+	if (strcmp(name, "@") == 0 || strcmp(name, "*") == 0) {
+		int n = pos_count(st);
+		int i;
+		size_t len = 1;
+
+		for (i = 1; i <= n; i++)
+			len += strlen(pos_get(st, i)) + 1;
+		free(joined);
+		joined = xmalloc(len);
+		joined[0] = '\0';
+		for (i = 1; i <= n; i++) {
+			if (i > 1)
+				strcat(joined, " ");
+			strcat(joined, pos_get(st, i));
+		}
+		return joined;
+	}
+	if (isdigit((unsigned char)name[0])) {
+		char *end;
+		long k = strtol(name, &end, 10);
+
+		if (k == 0)
+			return st->arg0 ? st->arg0 : "kryntal";
+		v = k > 0 && k <= pos_count(st) ? pos_get(st, (int)k) : NULL;
+		return v ? v : "";
+	}
 	v = var_get(st, name);
 	return v ? v : "";
+}
+
+static int special_name(const char *name)
+{
+	size_t i;
+
+	if (strlen(name) == 1 && strchr("?$#@*", name[0]))
+		return 1;
+	if (!*name)
+		return 0;
+	for (i = 0; name[i]; i++) {
+		if (!isdigit((unsigned char)name[i]))
+			return 0;
+	}
+	return 1;
 }
 
 static int dollar(struct state *st, const char **pp, const char **val, char *num, size_t sz)
@@ -69,7 +115,7 @@ static int dollar(struct state *st, const char **pp, const char **val, char *num
 		if (!q)
 			return -1;
 		name = xstrndup(p + 1, (size_t)(q - p - 1));
-		if (strcmp(name, "?") != 0 && strcmp(name, "$") != 0 && !name_valid(name)) {
+		if (!special_name(name) && !name_valid(name)) {
 			free(name);
 			return -1;
 		}
@@ -78,7 +124,14 @@ static int dollar(struct state *st, const char **pp, const char **val, char *num
 		*pp = q + 1;
 		return 1;
 	}
-	if (*p == '?' || *p == '$') {
+	if (*p && strchr("?$#@*", *p)) {
+		char name[2] = { *p, '\0' };
+
+		*val = resolve(st, name, num, sz);
+		*pp = p + 1;
+		return 1;
+	}
+	if (isdigit((unsigned char)*p)) {
 		char name[2] = { *p, '\0' };
 
 		*val = resolve(st, name, num, sz);
@@ -122,6 +175,17 @@ static int expand_core(struct state *st, const char *raw, int split, struct strv
 				fb_put(&b, *p++);
 			if (*p)
 				p++;
+		} else if (split && (strncmp(p, "\"$@\"", 4) == 0 ||
+				     strncmp(p, "\"${@}\"", 6) == 0)) {
+			int n = pos_count(st);
+			int k;
+
+			p += p[2] == '@' ? 4 : 6;
+			for (k = 1; k <= n; k++) {
+				fb_str(&b, pos_get(st, k));
+				if (k < n)
+					fb_flush(&b, out);
+			}
 		} else if (*p == '"') {
 			b.have = 1;
 			p++;

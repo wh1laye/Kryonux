@@ -20,6 +20,16 @@
 	  "  unset ИМЯ...        удалить переменные") \
 	X(M_HELP_ENV, "  env                 print the environment", \
 	  "  env                 показать окружение") \
+	X(M_HELP_ALIAS, "  alias [NAME[=V]]    define aliases or list them", \
+	  "  alias [ИМЯ[=З]]     задать алиасы или показать их") \
+	X(M_HELP_UNALIAS, "  unalias [-a] NAME   remove aliases", \
+	  "  unalias [-a] ИМЯ    удалить алиасы") \
+	X(M_HELP_RETURN, "  return [CODE]       leave a function", \
+	  "  return [CODE]       выйти из функции") \
+	X(M_HELP_LOCAL, "  local NAME[=V]      declare a function variable", \
+	  "  local ИМЯ[=З]       объявить переменную функции") \
+	X(M_HELP_COLON, "  :                   do nothing", \
+	  "  :                   ничего не делать") \
 	X(M_HELP_ECHO, "  echo [-n] [ARGS]    print the arguments", \
 	  "  echo [-n] [ARGS]    вывести аргументы") \
 	X(M_HELP_LANG, "  lang [en|ru]        show or switch the interface language", \
@@ -33,6 +43,32 @@
 	X(M_HELP_SYNTAX, \
 	  "Syntax: 'text' \"text\" \\c $VAR ${VAR} $? | && || ; < > >> 2> 2>&1", \
 	  "Синтаксис: 'текст' \"текст\" \\c $VAR ${VAR} $? | && || ; < > >> 2> 2>&1") \
+	X(M_HELP_FUNC, \
+	  "Functions: name() { cmd; ... } or fn name { cmd; ... }; $1..$9 $# $@ $* in bodies", \
+	  "Функции: name() { cmd; ... } или fn name { cmd; ... }; $1..$9 $# $@ $* в теле") \
+	X(M_ERR_ALIAS_NAME, "kryntal: alias: '{}': invalid alias name", \
+	  "kryntal: alias: '{}': недопустимое имя алиаса") \
+	X(M_ERR_ALIAS_NF, "kryntal: alias: {}: not found", \
+	  "kryntal: alias: {}: не найден") \
+	X(M_ERR_UNALIAS_NF, "kryntal: unalias: {}: not found", \
+	  "kryntal: unalias: {}: не найден") \
+	X(M_ERR_UNALIAS_USAGE, "kryntal: unalias: usage: unalias [-a] NAME...", \
+	  "kryntal: unalias: использование: unalias [-a] ИМЯ...") \
+	X(M_ERR_RETURN, "kryntal: return: can only return from a function", \
+	  "kryntal: return: допустимо только внутри функции") \
+	X(M_ERR_RETURN_NUM, "kryntal: return: {}: numeric argument required", \
+	  "kryntal: return: {}: требуется числовой аргумент") \
+	X(M_ERR_LOCAL, "kryntal: local: can only be used in a function", \
+	  "kryntal: local: допустимо только внутри функции") \
+	X(M_ERR_FUNC_DEPTH, "kryntal: {}: maximum function nesting depth exceeded", \
+	  "kryntal: {}: превышена максимальная вложенность функций") \
+	X(M_ERR_NOT_BUILTIN, "kryntal: builtin: {}: not a shell builtin", \
+	  "kryntal: builtin: {}: не встроенная команда") \
+	X(M_ERR_SCRIPT, "kryntal: {}", "kryntal: {}") \
+	X(M_ERR_INTERP, "kryntal: bad interpreter: {}", \
+	  "kryntal: неверный интерпретатор: {}") \
+	X(M_ERR_BINARY, "kryntal: {}: cannot execute binary file", \
+	  "kryntal: {}: не удаётся выполнить двоичный файл") \
 	X(M_ERR_ARGS, "kryntal: {}: too many arguments", \
 	  "kryntal: {}: слишком много аргументов") \
 	X(M_ERR_TOKEN, "kryntal: syntax error near unexpected token '{}'", \
@@ -88,6 +124,8 @@
 	X(M_CFG_LANG, "lang = {}", "lang = {}") \
 	X(M_CFG_SRC, "Language source: {}", "Источник языка: {}") \
 	X(M_CFG_PROMPT, "prompt = {}", "prompt = {}") \
+	X(M_CFG_ALIASES, "aliases = {}", "aliases = {}") \
+	X(M_CFG_FUNCS, "functions = {}", "functions = {}") \
 	X(M_SRC_DEFAULT, "default", "по умолчанию") \
 	X(M_SRC_CONFIG, "config file", "файл конфигурации") \
 	X(M_SRC_ENV, "KRYNTAL_LANG", "KRYNTAL_LANG") \
@@ -104,22 +142,32 @@
 	X(M_WARN_ENV_LANG, "kryntal: KRYNTAL_LANG: unsupported value '{}', ignored", \
 	  "kryntal: KRYNTAL_LANG: неподдерживаемое значение '{}', пропущено") \
 	X(M_USAGE, \
-	  "Usage: kryntal [OPTIONS]\n\n" \
+	  "Usage: kryntal [OPTIONS] [SCRIPT [ARGS...]]\n" \
+	  "       kryntal -c COMMAND [NAME [ARGS...]]\n\n" \
 	  "Options:\n" \
 	  "  -c COMMAND      run COMMAND and exit\n" \
 	  "  --lang LANG     interface language: en or ru\n" \
 	  "  -V, --version   print the version and exit\n" \
 	  "  -h, --help      show this help and exit\n\n" \
+	  "A SCRIPT whose first line is #!/bin/sh, #!/bin/bash or any other\n" \
+	  "interpreter is handed to that interpreter; a #!/usr/bin/env kryntal\n" \
+	  "script or a file without a shebang is run by Kryntal itself, except\n" \
+	  "*.sh and *.bash files, which go to /bin/sh and bash.\n\n" \
 	  "Environment:\n" \
 	  "  KRYNTAL_LANG    interface language: en or ru\n" \
 	  "  KRYNTAL_CONFIG  path of the config file\n\n" \
 	  "Default config file: ~/.config/kryntal/config", \
-	  "Использование: kryntal [ПАРАМЕТРЫ]\n\n" \
+	  "Использование: kryntal [ПАРАМЕТРЫ] [СКРИПТ [АРГУМЕНТЫ...]]\n" \
+	  "               kryntal -c КОМАНДА [ИМЯ [АРГУМЕНТЫ...]]\n\n" \
 	  "Параметры:\n" \
 	  "  -c КОМАНДА      выполнить КОМАНДУ и выйти\n" \
 	  "  --lang ЯЗЫК     язык интерфейса: en или ru\n" \
 	  "  -V, --version   показать версию и выйти\n" \
 	  "  -h, --help      показать эту справку и выйти\n\n" \
+	  "СКРИПТ с первой строкой #!/bin/sh, #!/bin/bash или любым другим\n" \
+	  "интерпретатором передаётся этому интерпретатору; скрипт с\n" \
+	  "#!/usr/bin/env kryntal или файл без шебанга выполняет сам Kryntal,\n" \
+	  "кроме файлов *.sh и *.bash: они уходят в /bin/sh и bash.\n\n" \
 	  "Окружение:\n" \
 	  "  KRYNTAL_LANG    язык интерфейса: en или ru\n" \
 	  "  KRYNTAL_CONFIG  путь к файлу конфигурации\n\n" \

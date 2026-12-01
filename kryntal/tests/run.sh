@@ -144,6 +144,10 @@ run() {
 	"$BIN" -c "$1" 2>&1
 }
 
+runl() {
+	printf '%s\n' "$1" | "$BIN" 2>&1
+}
+
 out=$(run 'echo "a  b" '"'"'c  $HOME'"'"' d\ e')
 eq "single, double quotes and escape" "$out" 'a  b c  $HOME d e'
 
@@ -426,6 +430,329 @@ has "help lists the syntax" "$out" "2>&1"
 
 out=$(KRYNTAL_LANG=ru run 'echo a &&')
 has "syntax error is translated" "$out" "синтаксическая ошибка"
+
+out=$(runl 'alias hi="echo hello"
+hi there')
+eq "alias expands the first word" "$out" 'hello there'
+
+out=$(runl 'alias hi="echo hello"
+hi there | cat')
+eq "alias expands in a pipeline" "$out" 'hello there'
+
+out=$(runl 'alias e=echo
+\e z' | head -1)
+has "alias is skipped for a quoted word" "$out" 'not found'
+
+out=$(runl 'alias e="echo E"
+false || e ok; true && e ok2')
+eq "alias expands after || and &&" "$out" 'E ok
+E ok2'
+
+out=$(runl 'alias echo="echo pre"
+echo x')
+eq "alias does not expand itself" "$out" 'pre x'
+
+out=$(runl 'alias a1=b1
+alias b1=echo
+a1 chain')
+eq "aliases chain" "$out" 'chain'
+
+out=$(runl 'alias a1=a2
+alias a2=a1
+a1' | head -1)
+has "alias loop is stopped" "$out" 'not found'
+
+out=$(run 'alias x="echo q"; alias x; alias nope; echo $?')
+eq "alias prints one alias and reports a missing one" "$out" "alias x='echo q'
+kryntal: alias: nope: not found
+1"
+
+out=$(run "alias z=\"echo it's\"; alias z")
+eq "alias listing escapes single quotes" "$out" "alias z='echo it'\\''s'"
+
+out=$(run 'alias b=echo; alias a=echo; alias')
+eq "alias without arguments is sorted" "$out" "alias a='echo'
+alias b='echo'"
+
+out=$(runl 'alias x=echo
+unalias x
+x hi' | head -1)
+has "unalias removes an alias" "$out" 'not found'
+
+out=$(run 'alias x=echo; alias y=echo; unalias -a; alias; echo end')
+eq "unalias -a removes everything" "$out" 'end'
+
+out=$(run 'unalias nope; echo $?')
+eq "unalias reports a missing alias" "$out" 'kryntal: unalias: nope: not found
+1'
+
+out=$(run 'alias "a/b=x"; echo $?')
+has "alias rejects an invalid name" "$out" "invalid alias name"
+
+out=$(runl 'alias ..="echo up"
+..')
+eq "alias names may contain dots" "$out" 'up'
+
+out=$(runl 'alias w="echo"
+echo w')
+eq "alias is not expanded in argument position" "$out" 'w'
+
+out=$(run 'f() { echo "f:$1:$#"; }; f a b')
+eq "function with positional parameters" "$out" 'f:a:2'
+
+out=$(run 'fn g { echo gee; }; g')
+eq "fn keyword without parentheses" "$out" 'gee'
+
+out=$(run 'fn g() { echo gee; }; g')
+eq "fn keyword with parentheses" "$out" 'gee'
+
+out=$(printf 'f()\n{\n\techo multi\n\techo line\n}\nf\n' | "$BIN" 2>&1)
+eq "multi line function with the brace on the next line" "$out" 'multi
+line'
+
+out=$(printf 'f() {\n\techo a\n\n\t# note }\n\techo "}"\n}\nf\n' | "$BIN" 2>&1)
+eq "braces in quotes and comments do not end a function" "$out" 'a
+}'
+
+out=$(printf 'f() {\n\techo a\n' | "$BIN" 2>&1)
+has "unfinished function is a syntax error" "$out" 'unexpected end of line'
+
+out=$(run 'f() { echo x; } junk')
+has "text after a function is a syntax error" "$out" "syntax error near unexpected token 'junk'"
+
+out=$(run 'f() { return 7; echo no; }; f; echo $?')
+eq "return stops the function with a status" "$out" '7'
+
+out=$(run 'f() { false && return 4; echo cont; }; f')
+eq "return in a chain is skipped on failure" "$out" 'cont'
+
+out=$(run 'f() { return; }; false; f; echo $?')
+eq "return without a code keeps the last status" "$out" '1'
+
+out=$(run 'return 2; echo $?')
+has "return outside a function is an error" "$out" 'can only return from a function'
+
+out=$(run 'x=outer; f() { local x=inner; echo $x; }; f; echo $x')
+eq "local restores the shell variable" "$out" 'inner
+outer'
+
+out=$(run 'f() { local n; echo "[$n]"; }; n=set; f; echo $n')
+eq "local without a value is empty and restored" "$out" '[]
+set'
+
+out=$(run 'export E=1; f() { local E=2; sh -c "echo \$E"; }; f; sh -c "echo \$E"')
+eq "local restores an exported variable" "$out" '2
+1'
+
+out=$(run 'local x=1')
+has "local outside a function is an error" "$out" 'can only be used in a function'
+
+out=$(run 'f() { echo "$@"; }; f "a b" c')
+eq "unquoted at-sign joins the parameters" "$out" 'a b c'
+
+out=$(run 'f() { for_n=0; echo "$1|$2"; }; g() { f "$@"; }; g "a b" c')
+eq "quoted at-sign keeps the fields apart" "$out" 'a b|c'
+
+out=$(run 'f() { sh -c "echo \$#" x "$@"; }; f 1 "2 3" 4')
+eq "quoted at-sign passes one word per parameter" "$out" '3'
+
+out=$(run 'f() { sh -c "echo \$#" x "$@"; }; f')
+eq "quoted at-sign with no parameters passes nothing" "$out" '0'
+
+out=$(run 'f() { echo "$*"; echo ${1} ${#}; }; f p q')
+eq "star, braced numbers and count" "$out" 'p q
+p 2'
+
+out=$(run 'f() { echo "$1"; g y; echo "$1"; }; g() { echo "$1"; }; f x')
+eq "parameters are restored after a nested call" "$out" 'x
+y
+x'
+
+out=$(run 'f() { echo in | cat; }; f | cat')
+eq "function in a pipeline" "$out" 'in'
+
+out=$(run 'f() { echo out; }; f > /dev/null; echo done')
+eq "function redirects" "$out" 'done'
+
+out=$(run 'f() { echo "$V"; }; V=tmp f; echo "[$V]"')
+eq "prefix assignment applies to a function" "$out" 'tmp
+[]'
+
+out=$(run 'cd() { echo wrapped; builtin cd /; }; cd; pwd')
+eq "builtin bypasses a function" "$out" 'wrapped
+/'
+
+out=$(run 'echo() { command echo wrapped "$@"; }; echo a')
+eq "command bypasses a function" "$out" 'wrapped a'
+
+out=$(run 'builtin ls')
+has "builtin rejects a non built-in" "$out" 'not a shell builtin'
+
+out=$(run 'f() { f; }; f' | head -1)
+has "runaway recursion is stopped" "$out" 'maximum function nesting depth exceeded'
+
+out=$(run 'f() { echo a; }; unset -f f; f' | head -1)
+has "unset -f removes a function" "$out" 'not found'
+
+out=$(run 'f() { echo 1; }; f() { echo 2; }; f')
+eq "a function can be redefined" "$out" '2'
+
+out=$(run 'f() { exit 5; echo no; }; f; echo no'; echo "rc=$?")
+has "exit inside a function leaves the shell" "$out" 'rc='
+
+"$BIN" -c 'f() { exit 5; }; f; echo no' >/dev/null 2>&1
+eq "exit inside a function sets the status" "$?" '5'
+
+out=$(run ': ; echo $?')
+eq "colon built-in" "$out" '0'
+
+out=$("$BIN" -c 'echo "$0 $1 $2 $#"' name a b)
+eq "-c keeps the name and the parameters" "$out" 'name a b 2'
+
+out=$(printf 'echo $#\n' | "$BIN" -s 2>&1)
+has "unknown option is still rejected" "$out" 'unknown option: -s'
+
+mkdir -p "$HOME/.config/kryntal"
+cat > "$HOME/.config/kryntal/config" <<'EOF'
+lang = en
+alias ll='echo long'
+alias la = "echo all"
+fn hello() {
+	echo "hello $1"
+}
+bye() { echo bye; }
+function two {
+	# comment with }
+	echo two
+}
+EOF
+out=$(printf 'll\nla\nhello w\nbye\ntwo\n' | "$BIN" 2>&1)
+eq "aliases and functions load from the config" "$out" 'long
+all
+hello w
+bye
+two'
+
+out=$(printf 'config\n' | "$BIN" 2>&1)
+has "config counts aliases" "$out" 'aliases = 2'
+has "config counts functions" "$out" 'functions = 3'
+
+out=$("$BIN" -c 'hello c' 2>&1)
+eq "-c sees the config definitions" "$out" 'hello c'
+
+printf 'echo "[$(alias ll 2>&1 | head -c 0)]"\nhello s\n' > "$TMP/native.ks"
+out=$("$BIN" "$TMP/native.ks" 2>&1)
+has "a script file does not load config definitions" "$out" 'not found'
+
+printf 'lang = en\nalias bad\nf() {\n\techo x\n' > "$HOME/.config/kryntal/config"
+err=$("$BIN" -c 'true' 2>&1)
+has "bad alias line in the config is reported" "$err" 'config:2: invalid line, ignored'
+has "unfinished function in the config is reported" "$err" 'config:3: invalid line, ignored'
+
+printf 'lang = en\nalias x=y\nf() { echo x; } junk\n' > "$HOME/.config/kryntal/config"
+err=$("$BIN" -c 'true' 2>&1)
+has "text after a config function is reported" "$err" 'config:3: invalid line, ignored'
+
+rm -f "$HOME/.config/kryntal/config"
+
+ABS="$(cd "$(dirname "$BIN")" && pwd)/$(basename "$BIN")"
+S="$TMP/scripts"
+mkdir -p "$S"
+
+printf '#!/usr/bin/env kryntal\necho native "$0" "$1" "$#"\nf() { echo "fn $1"; }\nf z\nexit 3\n' > "$S/n.ks"
+out=$("$BIN" "$S/n.ks" a b 2>&1)
+eq "native script runs with parameters" "$out" "native $S/n.ks a 2
+fn z"
+"$BIN" "$S/n.ks" >/dev/null 2>&1
+eq "native script exit status" "$?" '3'
+
+printf 'echo no shebang "$1"\n' > "$S/plain"
+out=$("$BIN" "$S/plain" q 2>&1)
+eq "file without a shebang and extension runs natively" "$out" 'no shebang q'
+
+printf '#!/bin/sh\nif [ "$1" = a ]; then echo posix-if; fi\nfor i in 1 2; do printf "%%s" "$i"; done; echo\n' > "$S/p.sh"
+out=$("$BIN" "$S/p.sh" a 2>&1)
+eq "#!/bin/sh script goes to the system shell" "$out" 'posix-if
+12'
+
+printf '#!/bin/sh\nexit 9\n' > "$S/x.sh"
+"$BIN" "$S/x.sh" >/dev/null 2>&1
+eq "delegated script exit status" "$?" '9'
+
+if [ -x /bin/bash ]; then
+	printf '#!/bin/bash\n[[ a == a ]] && echo dbl; arr=(1 2 3); echo "${#arr[@]}"; echo "$0" | grep -c b.sh\n' > "$S/b.sh"
+	out=$("$BIN" "$S/b.sh" 2>&1)
+	eq "#!/bin/bash script uses bash features" "$out" 'dbl
+3
+1'
+
+	printf '#!/usr/bin/env bash\necho "$BASH_VERSION" | grep -c .\n' > "$S/e"
+	out=$("$BIN" "$S/e" 2>&1)
+	eq "#!/usr/bin/env bash script goes to bash" "$out" '1'
+
+	printf 'arr=(1 2); echo "${arr[1]}"\n' > "$S/nosb.bash"
+	out=$("$BIN" "$S/nosb.bash" 2>&1)
+	eq "*.bash without a shebang goes to bash" "$out" '2'
+fi
+
+printf 'echo "$1" "$#"\n' > "$S/nosb.sh"
+out=$("$BIN" "$S/nosb.sh" a b 2>&1)
+eq "*.sh without a shebang goes to /bin/sh" "$out" 'a 2'
+
+printf '#!/bin/sh\necho "$1"\n' > "$S/-dash.sh"
+out=$(cd "$S" && "$ABS" -- -dash.sh arg 2>&1)
+eq "a script name starting with a dash is passed safely" "$out" 'arg'
+
+printf '#!/bin/sh -e\nfalse\necho unreachable\n' > "$S/opt.sh"
+out=$("$BIN" "$S/opt.sh" 2>&1)
+eq "interpreter argument of the shebang is kept" "$out" ''
+
+printf '#!/nonexistent/interp\necho x\n' > "$S/bad"
+out=$("$BIN" "$S/bad" 2>&1)
+has "missing interpreter is reported" "$out" 'bad interpreter: /nonexistent/interp'
+"$BIN" "$S/bad" >/dev/null 2>&1
+eq "missing interpreter status" "$?" '127'
+
+out=$("$BIN" "$S/missing.ks" 2>&1)
+has "missing script is reported" "$out" 'missing.ks: No such file or directory'
+"$BIN" "$S/missing.ks" >/dev/null 2>&1
+eq "missing script status" "$?" '127'
+
+out=$("$BIN" "$S" 2>&1)
+has "directory as a script is reported" "$out" 'Is a directory'
+
+out=$("$BIN" /bin/sh 2>&1)
+has "binary file is refused" "$out" 'cannot execute binary file'
+
+printf '#!/bin/sh\necho "$0"\n' > "$S/selfref.sh"
+ln -sf "$(cd "$(dirname "$BIN")" && pwd)/$(basename "$BIN")" "$S/sh"
+printf '#!%s/sh\necho selfref-native\n' "$S" > "$S/loop"
+out=$("$BIN" "$S/loop" 2>&1)
+eq "a shebang that points back at kryntal runs natively" "$out" 'selfref-native'
+
+printf '#!/bin/sh\necho launched "$1"\n' > "$S/run1.sh"
+chmod +x "$S/run1.sh"
+out=$(printf '%s/run1.sh arg\necho $?\n' "$S" | "$BIN" 2>&1)
+eq "executable POSIX script started from the shell" "$out" 'launched arg
+0'
+
+printf 'echo noshebang-exec\n' > "$S/run2"
+chmod +x "$S/run2"
+out=$(printf '%s/run2\n' "$S" | "$BIN" 2>&1)
+eq "executable file without a shebang falls back to /bin/sh" "$out" 'noshebang-exec'
+
+out=$(printf '#!/usr/bin/env kryntal\necho viaenv\n' > "$S/envk"; PATH="$(cd "$(dirname "$BIN")" && pwd):$PATH" "$BIN" "$S/envk" 2>&1)
+eq "#!/usr/bin/env kryntal runs natively" "$out" 'viaenv'
+
+out=$("$BIN" --help)
+has "usage mentions scripts" "$out" 'SCRIPT'
+
+out=$(KRYNTAL_LANG=ru "$BIN" -c 'alias nope' 2>&1)
+has "alias errors are translated" "$out" 'не найден'
+
+out=$(run 'help')
+has "help lists alias" "$out" 'alias'
+has "help lists return" "$out" 'return'
 
 printf '%s: %s tests, %s failed\n' "$0" "$N" "$FAILS"
 [ "$FAILS" -eq 0 ]

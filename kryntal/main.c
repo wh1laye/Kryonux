@@ -37,9 +37,13 @@ int main(int argc, char **argv)
 	const char *command = NULL;
 	const char *bad_opt = NULL;
 	const char *missing_arg = NULL;
+	const char *script = NULL;
+	char **sargv = NULL;
+	int sargc = 0;
 	int want_help = 0;
 	int want_version = 0;
 	int bad_env;
+	int rc_status;
 	int i;
 
 	memset(&st, 0, sizeof(st));
@@ -61,9 +65,38 @@ int main(int argc, char **argv)
 				cli_lang = argv[++i];
 		} else if (strncmp(argv[i], "--lang=", 7) == 0) {
 			cli_lang = argv[i] + 7;
-		} else {
+		} else if (strcmp(argv[i], "--") == 0) {
+			if (i + 1 < argc) {
+				i++;
+				sargv = argv + i + 1;
+				sargc = argc - i - 1;
+				if (command)
+					st.arg0 = xstrdup(argv[i]);
+				else
+					script = argv[i];
+			}
+			break;
+		} else if (argv[i][0] == '-' && argv[i][1]) {
 			bad_opt = argv[i];
 			break;
+		} else {
+			sargv = argv + i + 1;
+			sargc = argc - i - 1;
+			if (command)
+				st.arg0 = xstrdup(argv[i]);
+			else
+				script = argv[i];
+			break;
+		}
+	}
+
+	if (script && !want_help && !want_version && !bad_opt && !missing_arg) {
+		int handled;
+		int rc = script_delegate(script, sargv, sargc, &handled);
+
+		if (handled) {
+			state_free(&st);
+			return rc;
 		}
 	}
 
@@ -98,11 +131,23 @@ int main(int argc, char **argv)
 		printf("Kryntal %s\n", KRYNTAL_VERSION);
 		return 0;
 	}
-	if (command) {
-		run_line(&st, command);
+	if (script) {
+		int rc;
+
+		rc = run_script(&st, script, sargc, sargv);
 		fflush(NULL);
-		vars_free(&st);
-		return st.status;
+		state_free(&st);
+		return rc;
+	}
+	st.sargv = sargv;
+	st.sargc = sargc;
+	config_apply(&st);
+	if (command) {
+		run_text(&st, command);
+		fflush(NULL);
+		rc_status = st.status;
+		state_free(&st);
+		return rc_status;
 	}
 
 	st.interactive = isatty(STDIN_FILENO);
@@ -111,6 +156,6 @@ int main(int argc, char **argv)
 		fflush(stdout);
 	}
 	i = repl_run(&st);
-	vars_free(&st);
+	state_free(&st);
 	return i;
 }

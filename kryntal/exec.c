@@ -26,6 +26,8 @@ struct rcmd {
 	int nas;
 	struct rredir *rd;
 	int nrd;
+	int bypass;
+	int only_builtin;
 };
 
 struct saved {
@@ -80,7 +82,9 @@ static int rcmd_expand(struct state *st, const struct simple *s, struct rcmd *rc
 		rc->nas++;
 		i++;
 	}
-	declare = i < s->nwords && strcmp(s->words[i], "export") == 0;
+	declare = i < s->nwords && (strcmp(s->words[i], "export") == 0 ||
+				    strcmp(s->words[i], "local") == 0 ||
+				    strcmp(s->words[i], "alias") == 0);
 	for (; i < s->nwords; i++) {
 		if (declare && rc->argv.n > 0 && is_assign_word(s->words[i])) {
 			size_t n = name_len(s->words[i]);
@@ -125,11 +129,40 @@ static int rcmd_expand(struct state *st, const struct simple *s, struct rcmd *rc
 		}
 		rc->nrd++;
 	}
+	while (rc->argv.n >= 2 && (strcmp(rc->argv.v[0], "command") == 0 ||
+				   strcmp(rc->argv.v[0], "builtin") == 0)) {
+		if (strcmp(rc->argv.v[0], "builtin") == 0)
+			rc->only_builtin = 1;
+		rc->bypass = 1;
+		free(rc->argv.v[0]);
+		memmove(rc->argv.v, rc->argv.v + 1, (size_t)rc->argv.n * sizeof(*rc->argv.v));
+		rc->argv.n--;
+		if (rc->only_builtin)
+			break;
+	}
 	return 0;
 
 fail:
 	rcmd_free(rc);
 	return -1;
+}
+
+static int resolve_cmd(struct state *st, const struct rcmd *rc, builtin_fn *fn,
+		       const struct func **ff)
+{
+	*fn = NULL;
+	*ff = NULL;
+	if (rc->argv.n == 0)
+		return 0;
+	if (!rc->bypass)
+		*ff = func_find(st, rc->argv.v[0]);
+	if (!*ff)
+		*fn = builtin_find(rc->argv.v[0], rc->argv.n);
+	if (rc->only_builtin && !*fn) {
+		say(stderr, M_ERR_NOT_BUILTIN, rc->argv.v[0]);
+		return -1;
+	}
+	return 0;
 }
 
 static int save_fd(struct saved *sv, int *n, int fd)
@@ -240,6 +273,7 @@ static void child_exec(struct state *st, struct rcmd *rc) __attribute__((noretur
 static void child_exec(struct state *st, struct rcmd *rc)
 {
 	builtin_fn fn;
+	const struct func *ff;
 	int code;
 
 	reset_signals();
@@ -248,7 +282,13 @@ static void child_exec(struct state *st, struct rcmd *rc)
 	if (rc->argv.n == 0)
 		_exit(0);
 	apply_env(rc);
-	fn = builtin_find(rc->argv.v[0], rc->argv.n);
+	if (resolve_cmd(st, rc, &fn, &ff) < 0)
+		_exit(1);
+	if (ff) {
+		code = func_call(st, ff, rc->argv.n, rc->argv.v);
+		fflush(NULL);
+		_exit(code & 0xff);
+	}
 	if (fn) {
 		code = fn(st, rc->argv.n, rc->argv.v);
 		fflush(NULL);
@@ -283,15 +323,16 @@ static int wait_pid(pid_t pid, int *interrupted)
 static int run_single(struct state *st, struct rcmd *rc, int *interrupted)
 {
 	builtin_fn fn = NULL;
+	const struct func *ff = NULL;
 	struct saved *sv;
 	int nsv = 0;
 	int code;
 	pid_t pid;
 
 	fflush(NULL);
-	if (rc->argv.n > 0)
-		fn = builtin_find(rc->argv.v[0], rc->argv.n);
-	if (rc->argv.n == 0 || fn) {
+	if (resolve_cmd(st, rc, &fn, &ff) < 0)
+		return 1;
+	if (rc->argv.n == 0 || fn || ff) {
 		struct envsave *es = NULL;
 		int i;
 
@@ -316,7 +357,10 @@ static int run_single(struct state *st, struct rcmd *rc, int *interrupted)
 			es[i].old = old ? xstrdup(old) : NULL;
 		}
 		apply_env(rc);
-		code = fn(st, rc->argv.n, rc->argv.v);
+		if (ff)
+			code = func_call(st, ff, rc->argv.n, rc->argv.v);
+		else
+			code = fn(st, rc->argv.n, rc->argv.v);
 		fflush(NULL);
 		for (i = 0; i < rc->nas; i++) {
 			if (es[i].old)
@@ -446,7 +490,7 @@ int run_list(struct state *st, const struct list *l)
 		}
 		st->status = run_pipeline(st, &it->pl, &interrupted);
 		fflush(NULL);
-		if (st->quit || interrupted)
+		if (st->quit || st->returning || interrupted)
 			break;
 	}
 	return st->status;

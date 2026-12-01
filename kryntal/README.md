@@ -1,6 +1,6 @@
 # 🐚 Kryntal
 
-Kryntal is the Kryonux command shell. This is stage 1.2A of 6: a source build, an interactive read-eval-print loop, the config reader, the language engine, a command line parser with variable expansion, pipes, redirects, command chains and the environment built-ins.
+Kryntal is the Kryonux command shell. This is stage 1.2B-1 of 6: a source build, an interactive read-eval-print loop, the config reader, the language engine, a command line parser with variable expansion, pipes, redirects, command chains, the environment built-ins, aliases, functions and script mode with POSIX and Bash hand-off.
 
 ## Platforms
 
@@ -44,11 +44,25 @@ The file is `~/.config/kryntal/config` (`$XDG_CONFIG_HOME/kryntal/config` when s
 
 A prompt with trailing spaces needs quotes: `prompt = "kryntal> "`. See `config.example`.
 
+The config file can also define aliases and functions, which are loaded for interactive sessions, `-c` and commands read from standard input (a script file does not load them, so scripts behave the same for every user):
+
+```
+alias ll = "ls -l"
+alias gs='git status'
+
+fn up() {
+	cd ..
+}
+mkcd() { mkdir -p "$1" && cd "$1"; }
+```
+
+`alias NAME = VALUE` (or `alias NAME=VALUE`) defines an alias; `fn NAME() { ... }`, `fn NAME { ... }`, `function NAME { ... }` and `NAME() { ... }` define a function, and the body may span several lines. Only definitions are read from the config, nothing is executed at start. An invalid alias line or an unfinished function is reported with its line number and skipped.
+
 ## Shell
 
-Built-ins: `help`, `exit [CODE]`, `cd [DIR|-]`, `pwd`, `export [NAME[=VALUE]...]`, `unset NAME...`, `env`, `echo [-n]`, `lang [en|ru]`, `config` and `version`. Any other command is started as an external program through `PATH`. `env` with arguments runs the external `env`. `Ctrl+C` returns to the prompt and `Ctrl+D` leaves the shell. The exit status of the last command is kept and returned by `exit`.
+Built-ins: `help`, `exit [CODE]`, `cd [DIR|-]`, `pwd`, `export [NAME[=VALUE]...]`, `unset [-v|-f] NAME...`, `env`, `alias`, `unalias`, `return`, `local`, `:`, `command`, `builtin`, `echo [-n]`, `lang [en|ru]`, `config` and `version`. Any other command is started as an external program through `PATH`. `env` with arguments runs the external `env`. `Ctrl+C` returns to the prompt and `Ctrl+D` leaves the shell. The exit status of the last command is kept and returned by `exit`.
 
-Options: `-c COMMAND`, `--lang LANG`, `-V`, `-h`.
+Options: `-c COMMAND [NAME [ARGS...]]`, `--lang LANG`, `-V`, `-h`, and `SCRIPT [ARGS...]` (see Scripts). `--` ends the options.
 
 ### Words and quoting
 
@@ -83,6 +97,44 @@ Options: `-c COMMAND`, `--lang LANG`, `-V`, `-h`.
 | `a \|\| b` | run `b` only if `a` failed |
 
 Built-ins work in a pipe and with redirects; in a pipe stage they run in a child process, so `cd`, `export` and `unset` there do not change the shell. A target that expands to nothing or to several words is an ambiguous redirect. Background jobs (`&`), here documents (`<<`) and file name patterns are not part of this stage.
+
+### Aliases
+
+- `alias NAME=VALUE` defines an alias, `alias NAME` prints one, `alias` or `alias -p` lists all of them sorted as `alias NAME='VALUE'`; `unalias NAME...` removes aliases and `unalias -a` removes all
+- an alias is replaced only when it is the first word of a command: at the start of a line and after `|`, `&&`, `||` and `;` (and after variable assignments)
+- an alias never expands itself and a loop of aliases stops after one pass; a quoted word (`\ls`, `'ls'`) is not expanded
+- an alias value that ends with a blank or `;` also lets the next word be checked
+- an alias takes effect from the next line, so define it on its own line (the same rule as in Bash)
+- alias names may not contain blanks, quotes or any of `| & ; < > ( ) $ ` \ = / # ~ * ? [ ] { }`
+
+### Functions
+
+- definitions: `name() { cmd; cmd; }`, `fn name() { ... }`, `fn name { ... }`, `function name { ... }`; the opening brace may be on the next line and a body may span many lines, in the shell and in scripts; `}` closes a body only when it is a word at the start of a command, so quoted braces, `${VAR}` and comments are safe
+- a definition may follow other commands on a line (`cd /; f() { :; }; f`); only `;` or the end of the line may follow the closing brace
+- a function is called like a command: in a pipe, with redirects and with `NAME=value f` prefix assignments; it takes priority over a built-in of the same name, and `builtin NAME` or `command NAME` skips the function
+- parameters: `$1` to `$9` and `${10}`, `$#`, `$*`, `$@`, and `"$@"` keeps one word per parameter; `$0` is the shell or script name
+- `return [CODE]` leaves a function (without a code it keeps the last status), `local NAME[=VALUE]` makes a variable that is restored when the function ends, `unset -f NAME` removes a function
+- nesting is limited to 200 calls
+- not part of this stage: `if`, `for`, `while`, `case`, `[[ ]]`, `$(...)` and `${VAR:-x}`; use a POSIX or Bash script for those
+
+### Scripts
+
+`kryntal SCRIPT [ARGS...]` reads the first line of `SCRIPT`:
+
+| First line or name | What runs it |
+| :--- | :--- |
+| `#!/bin/sh`, `#!/bin/bash`, `#!/usr/bin/env bash`, any other `#!INTERPRETER [ARG]` | that interpreter, started as the kernel would start it (`INTERPRETER [ARG] SCRIPT ARGS...`) |
+| `#!/usr/bin/env kryntal`, `#!/path/to/kryntal` | Kryntal |
+| a shebang that points back at the running Kryntal binary | Kryntal (no loop) |
+| no shebang, name ends with `.sh` | `/bin/sh` |
+| no shebang, name ends with `.bash` | `/bin/bash` |
+| no shebang, any other name | Kryntal |
+
+A script is handed over before the config file is read, so no Kryntal message or alias touches a POSIX or Bash script, and its exit status, standard input and environment pass through unchanged. A missing interpreter gives `bad interpreter` and status 127 (126 when it cannot be run), a missing script gives 127 and an unreadable one 126, and a binary file is refused with 126.
+
+Scripts started from the shell as commands (`./deploy.sh`) are executed by the system as before: the kernel honours the shebang, and a file without one falls back to `/bin/sh`, so existing system scripts are not affected. `kryntal -c COMMAND NAME ARGS...` sets `$0` to `NAME` and `$1...` to `ARGS`.
+
+A Kryntal script uses the same syntax as the shell: one command per line, functions, `exit CODE`, `$1...` for the arguments and `#` comments. Its exit status is the status of the last command.
 
 ## Adding a message
 

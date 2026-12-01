@@ -20,8 +20,16 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - Messages for syntax errors, bad substitutions, ambiguous redirects, bad descriptors, pipe errors, invalid identifiers and invalid options in English and Russian
 - About 120 new `make check` cases for quoting, expansion, pipes, redirects, chains, syntax errors and the environment built-ins
 
+- Aliases (`alias.c`): `alias`, `alias NAME`, `alias NAME=VALUE`, `alias -p` and `unalias [-a]`; an alias is expanded in command position at the start of a line and after `|`, `&&`, `||`, `;` and variable assignments, never expands itself, stops alias loops and skips quoted words
+- Functions (`func.c`): `name() { ... }`, `fn name() { ... }`, `fn name { ... }` and `function name { ... }` with multi-line bodies (brace on the next line, quotes, comments and `${VAR}` are safe), definitions after `;`, calls in pipes, with redirects and with prefix assignments, positional parameters `$0` to `$9`, `${N}`, `$#`, `$*`, `$@` and `"$@"`, `return`, `local`, `unset -f`, the `:`, `command` and `builtin` built-ins and a 200-call nesting limit
+- Config file definitions: `alias NAME = VALUE` lines and function definitions are read from `~/.config/kryntal/config` and loaded for interactive sessions, `-c` and standard input; only definitions are read, nothing runs at start, and invalid lines or unfinished functions are reported with line numbers; `config` shows the alias and function counts
+- Script mode (`script.c`): `kryntal SCRIPT [ARGS...]`, `kryntal -c COMMAND NAME ARGS...` and `--`; a script with a `#!/bin/sh`, `#!/bin/bash`, `#!/usr/bin/env bash` or any other non-Kryntal shebang is handed to that interpreter before the config is read, `*.sh` and `*.bash` files without a shebang go to `/bin/sh` and bash, `#!/usr/bin/env kryntal` scripts and a shebang pointing back at Kryntal run natively without a loop, and bad interpreters, missing, unreadable and binary files get clear messages and statuses 127 and 126
+- 84 new `make check` cases for aliases, functions, config definitions and script hand-off
+
 #### Changed
 - `AGENTS.md`: added `kryntal/` to the layout and its build commands
+- `-c` runs its text line by line, so it can define and call functions; a line that is not a function definition is parsed exactly as before
+- `$#`, `$@`, `$*` and `$1` to `$9` now expand instead of staying literal
 - `cd`, `exit` and `lang` report `too many arguments` with their own name; the built-ins moved to `builtin.c`
 
 ### 📦 kpkg

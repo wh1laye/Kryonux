@@ -86,11 +86,54 @@ void config_init(struct config *c)
 	snprintf(c->prompt, sizeof(c->prompt), "%s", DEFAULT_PROMPT);
 }
 
+static void add_def(struct config *c, enum def_kind kind, int line, char *text)
+{
+	if (c->ndefs == c->dcap) {
+		c->dcap = c->dcap ? c->dcap * 2 : 8;
+		c->defs = xrealloc(c->defs, (size_t)c->dcap * sizeof(*c->defs));
+	}
+	c->defs[c->ndefs].kind = kind;
+	c->defs[c->ndefs].line = line;
+	c->defs[c->ndefs].text = text;
+	c->ndefs++;
+}
+
+static int alias_split(const char *text, char **name, char **value)
+{
+	const char *eq = strchr(text, '=');
+	char *n;
+	char *v;
+	char *tv;
+
+	if (!eq)
+		return -1;
+	v = xstrndup(text, (size_t)(eq - text));
+	n = xstrdup(trim(v));
+	free(v);
+	if (!alias_valid(n)) {
+		free(n);
+		return -1;
+	}
+	v = xstrdup(eq + 1);
+	tv = unquote(trim(v));
+	*value = xstrdup(tv);
+	free(v);
+	*name = n;
+	return 0;
+}
+
+static int is_alias_line(const char *s)
+{
+	return strncmp(s, "alias", 5) == 0 && (s[5] == ' ' || s[5] == '\t');
+}
+
 void config_load(struct config *c)
 {
 	FILE *f;
 	char *buf = NULL;
 	size_t cap = 0;
+	struct feed acc = { NULL, 0, 0 };
+	int accline = 0;
 	int line = 0;
 
 	config_init(c);
@@ -106,28 +149,132 @@ void config_load(struct config *c)
 	}
 	c->found = 1;
 	while (getline(&buf, &cap, f) != -1) {
-		char *s = trim(buf);
+		char *raw = xstrdup(buf);
+		size_t rl = strlen(raw);
+		char *s;
 		char *eq;
 		char *key;
+		struct fn_info fi;
+		enum fn_scan fs;
 
+		while (rl > 0 && (raw[rl - 1] == '\n' || raw[rl - 1] == '\r'))
+			raw[--rl] = '\0';
 		line++;
-		if (!*s || *s == '#' || *s == ';')
+		if (acc.len == 0) {
+			s = trim(buf);
+			if (!*s || *s == '#' || *s == ';') {
+				free(raw);
+				continue;
+			}
+			if (is_alias_line(s)) {
+				char *an;
+				char *av;
+
+				if (alias_split(s + 5, &an, &av) != 0) {
+					add_issue(c, M_WARN_CFG_SYNTAX, line);
+				} else {
+					add_def(c, DEF_ALIAS, line, xstrdup(s + 5));
+					free(an);
+					free(av);
+				}
+				free(raw);
+				continue;
+			}
+		}
+		if (acc.len == 0)
+			accline = line;
+		{
+			size_t al = acc.len;
+			size_t need = al + rl + 2;
+
+			if (need > acc.cap) {
+				acc.cap = need * 2;
+				acc.buf = xrealloc(acc.buf, acc.cap);
+			}
+			if (al > 0)
+				acc.buf[acc.len++] = '\n';
+			memcpy(acc.buf + acc.len, raw, rl);
+			acc.len += rl;
+			acc.buf[acc.len] = '\0';
+		}
+		free(raw);
+		fs = fn_scan(acc.buf, &fi);
+		if (fs == FN_INCOMPLETE)
 			continue;
+		if (fs == FN_DONE) {
+			const char *r = fi.rest;
+
+			if (*r == ';')
+				r++;
+			while (*r == ' ' || *r == '\t')
+				r++;
+			if (*r && *r != '#')
+				add_issue(c, M_WARN_CFG_SYNTAX, accline);
+			else
+				add_def(c, DEF_FUNC, accline, xstrdup(acc.buf));
+			fn_info_free(&fi);
+			feed_reset(&acc);
+			continue;
+		}
+		if (fs == FN_BAD) {
+			add_issue(c, M_WARN_CFG_SYNTAX, accline);
+			feed_reset(&acc);
+			continue;
+		}
+		s = xstrdup(trim(acc.buf));
+		feed_reset(&acc);
 		eq = strchr(s, '=');
-		if (!eq) {
+		key = eq ? (*eq = '\0', trim(s)) : NULL;
+		if (!key || !*key)
 			add_issue(c, M_WARN_CFG_SYNTAX, line);
-			continue;
-		}
-		*eq = '\0';
-		key = trim(s);
-		if (!*key) {
-			add_issue(c, M_WARN_CFG_SYNTAX, line);
-			continue;
-		}
-		apply(c, key, trim(eq + 1), line);
+		else
+			apply(c, key, trim(eq + 1), line);
+		free(s);
 	}
+	if (acc.len > 0)
+		add_issue(c, M_WARN_CFG_SYNTAX, accline);
+	feed_free(&acc);
 	free(buf);
 	fclose(f);
+}
+
+void config_free(struct config *c)
+{
+	int i;
+
+	for (i = 0; i < c->ndefs; i++)
+		free(c->defs[i].text);
+	free(c->defs);
+	c->defs = NULL;
+	c->ndefs = 0;
+	c->dcap = 0;
+}
+
+void config_apply(struct state *st)
+{
+	int i;
+
+	for (i = 0; i < st->cfg.ndefs; i++) {
+		const struct cfgdef *d = &st->cfg.defs[i];
+
+		if (d->kind == DEF_ALIAS) {
+			char *an;
+			char *av;
+
+			if (alias_split(d->text, &an, &av) == 0) {
+				alias_set(st, an, av);
+				free(an);
+				free(av);
+			}
+		} else {
+			struct fn_info fi;
+
+			if (fn_scan(d->text, &fi) == FN_DONE) {
+				func_define(st, fi.name, fi.body);
+				fn_info_free(&fi);
+			}
+		}
+	}
 }
 
 void config_report(const struct config *c)

@@ -29,7 +29,7 @@ static void install_signals(void)
 	signal(SIGTTOU, SIG_IGN);
 }
 
-int run_line(struct state *st, const char *line)
+int run_line_plain(struct state *st, const char *line)
 {
 	struct list l;
 	char tok[64];
@@ -60,10 +60,20 @@ int run_line(struct state *st, const char *line)
 	return st->status;
 }
 
+int run_line(struct state *st, const char *line)
+{
+	char *exp = alias_expand_line(st, line);
+
+	run_line_plain(st, exp);
+	free(exp);
+	return st->status;
+}
+
 int repl_run(struct state *st)
 {
 	char *line = NULL;
 	size_t cap = 0;
+	struct feed fd = { NULL, 0, 0 };
 
 	if (st->interactive)
 		install_signals();
@@ -71,7 +81,7 @@ int repl_run(struct state *st)
 		ssize_t n;
 
 		if (st->interactive) {
-			fputs(st->cfg.prompt, stdout);
+			fputs(fd.len > 0 ? CONT_PROMPT : st->cfg.prompt, stdout);
 			fflush(stdout);
 		}
 		got_int = 0;
@@ -80,19 +90,22 @@ int repl_run(struct state *st)
 		if (n < 0) {
 			if (errno == EINTR && got_int) {
 				clearerr(stdin);
+				feed_reset(&fd);
 				if (st->interactive)
 					fputc('\n', stdout);
 				continue;
 			}
 			if (st->interactive)
 				fputc('\n', stdout);
+			feed_end(st, &fd);
 			break;
 		}
 		if (n > 0 && line[n - 1] == '\n')
 			line[n - 1] = '\0';
-		run_line(st, line);
+		feed_line(st, &fd, line);
 		fflush(stdout);
 	}
+	feed_free(&fd);
 	free(line);
 	return st->status;
 }

@@ -24,12 +24,18 @@ static int bi_help(struct state *st, int argc, char **argv)
 	say(stdout, M_HELP_EXPORT, NULL);
 	say(stdout, M_HELP_UNSET, NULL);
 	say(stdout, M_HELP_ENV, NULL);
+	say(stdout, M_HELP_ALIAS, NULL);
+	say(stdout, M_HELP_UNALIAS, NULL);
+	say(stdout, M_HELP_RETURN, NULL);
+	say(stdout, M_HELP_LOCAL, NULL);
+	say(stdout, M_HELP_COLON, NULL);
 	say(stdout, M_HELP_ECHO, NULL);
 	say(stdout, M_HELP_LANG, NULL);
 	say(stdout, M_HELP_CONFIG, NULL);
 	say(stdout, M_HELP_VERSION, NULL);
 	say(stdout, M_HELP_TAIL, NULL);
 	say(stdout, M_HELP_SYNTAX, NULL);
+	say(stdout, M_HELP_FUNC, NULL);
 	return 0;
 }
 
@@ -163,9 +169,17 @@ static int bi_unset(struct state *st, int argc, char **argv)
 {
 	int i = 1;
 	int rc = 0;
+	int funcs = 0;
 
-	if (i < argc && strcmp(argv[i], "-v") == 0)
-		i++;
+	for (; i < argc; i++) {
+		if (strcmp(argv[i], "-v") == 0) {
+			funcs = 0;
+		} else if (strcmp(argv[i], "-f") == 0) {
+			funcs = 1;
+		} else {
+			break;
+		}
+	}
 	if (i < argc && strcmp(argv[i], "--") == 0)
 		i++;
 	for (; i < argc; i++) {
@@ -176,6 +190,10 @@ static int bi_unset(struct state *st, int argc, char **argv)
 			say(stderr, M_ERR_BADOPT, label);
 			return 2;
 		}
+		if (funcs) {
+			func_remove(st, argv[i]);
+			continue;
+		}
 		if (!name_valid(argv[i])) {
 			snprintf(label, sizeof(label), "unset: '%s'", argv[i]);
 			say(stderr, M_ERR_IDENT, label);
@@ -185,6 +203,169 @@ static int bi_unset(struct state *st, int argc, char **argv)
 		var_unset(st, argv[i]);
 	}
 	return rc;
+}
+
+static int cmp_alias(const void *a, const void *b)
+{
+	const struct alias *x = a;
+	const struct alias *y = b;
+
+	return strcmp(x->name, y->name);
+}
+
+static void alias_print(const struct alias *a)
+{
+	const char *p;
+
+	printf("alias %s='", a->name);
+	for (p = a->value; *p; p++) {
+		if (*p == '\'')
+			fputs("'\\''", stdout);
+		else
+			fputc(*p, stdout);
+	}
+	puts("'");
+}
+
+static int bi_alias(struct state *st, int argc, char **argv)
+{
+	int i = 1;
+	int rc = 0;
+
+	if (i < argc && strcmp(argv[i], "-p") == 0)
+		i++;
+	if (i < argc && strcmp(argv[i], "--") == 0)
+		i++;
+	if (i >= argc) {
+		struct alias *copy;
+		int k;
+
+		if (st->naliases == 0)
+			return 0;
+		copy = xmalloc((size_t)st->naliases * sizeof(*copy));
+		memcpy(copy, st->aliases, (size_t)st->naliases * sizeof(*copy));
+		qsort(copy, (size_t)st->naliases, sizeof(*copy), cmp_alias);
+		for (k = 0; k < st->naliases; k++)
+			alias_print(&copy[k]);
+		free(copy);
+		return 0;
+	}
+	for (; i < argc; i++) {
+		const char *eq = strchr(argv[i], '=');
+
+		if (eq) {
+			char *name = xstrndup(argv[i], (size_t)(eq - argv[i]));
+
+			if (alias_set(st, name, eq + 1) != 0) {
+				say(stderr, M_ERR_ALIAS_NAME, name);
+				rc = 1;
+			}
+			free(name);
+		} else {
+			const char *v = alias_get(st, argv[i]);
+
+			if (v) {
+				struct alias one;
+
+				one.name = argv[i];
+				one.value = (char *)v;
+				alias_print(&one);
+			} else {
+				say(stderr, M_ERR_ALIAS_NF, argv[i]);
+				rc = 1;
+			}
+		}
+	}
+	return rc;
+}
+
+static int bi_unalias(struct state *st, int argc, char **argv)
+{
+	int i = 1;
+	int rc = 0;
+
+	if (i < argc && strcmp(argv[i], "-a") == 0) {
+		alias_clear(st);
+		return 0;
+	}
+	if (i < argc && strcmp(argv[i], "--") == 0)
+		i++;
+	if (i >= argc) {
+		say(stderr, M_ERR_UNALIAS_USAGE, NULL);
+		return 2;
+	}
+	for (; i < argc; i++) {
+		if (alias_remove(st, argv[i]) != 0) {
+			say(stderr, M_ERR_UNALIAS_NF, argv[i]);
+			rc = 1;
+		}
+	}
+	return rc;
+}
+
+static int bi_return(struct state *st, int argc, char **argv)
+{
+	int code = st->status;
+
+	if (argc > 2) {
+		say(stderr, M_ERR_ARGS, "return");
+		return 1;
+	}
+	if (st->nframes == 0) {
+		say(stderr, M_ERR_RETURN, NULL);
+		return 1;
+	}
+	if (argc == 2) {
+		char *end;
+		long v;
+
+		errno = 0;
+		v = strtol(argv[1], &end, 10);
+		if (errno || end == argv[1] || *end) {
+			say(stderr, M_ERR_RETURN_NUM, argv[1]);
+			code = 2;
+		} else {
+			code = (int)(v & 0xff);
+		}
+	}
+	st->status = code;
+	st->returning = 1;
+	return code;
+}
+
+static int bi_local(struct state *st, int argc, char **argv)
+{
+	int i;
+	int rc = 0;
+
+	if (st->nframes == 0) {
+		say(stderr, M_ERR_LOCAL, NULL);
+		return 1;
+	}
+	for (i = 1; i < argc; i++) {
+		const char *eq = strchr(argv[i], '=');
+		char *name = xstrndup(argv[i], eq ? (size_t)(eq - argv[i]) : strlen(argv[i]));
+
+		if (!name_valid(name)) {
+			char label[PATH_MAX + 32];
+
+			snprintf(label, sizeof(label), "local: '%s'", argv[i]);
+			say(stderr, M_ERR_IDENT, label);
+			rc = 1;
+		} else {
+			local_declare(st, name, eq ? eq + 1 : NULL);
+		}
+		free(name);
+	}
+	return rc;
+}
+
+static int bi_colon(struct state *st, int argc, char **argv)
+{
+	(void)st;
+	(void)argc;
+	(void)argv;
+	return 0;
 }
 
 static int bi_env(struct state *st, int argc, char **argv)
@@ -249,6 +430,14 @@ static int bi_config(struct state *st, int argc, char **argv)
 	say(stdout, M_CFG_LANG, lang_name(lang_get()));
 	say(stdout, M_CFG_SRC, src_name(st->src));
 	say(stdout, M_CFG_PROMPT, st->cfg.prompt);
+	{
+		char num[16];
+
+		snprintf(num, sizeof(num), "%d", st->naliases);
+		say(stdout, M_CFG_ALIASES, num);
+		snprintf(num, sizeof(num), "%d", st->nfuncs);
+		say(stdout, M_CFG_FUNCS, num);
+	}
 	return 0;
 }
 
@@ -269,6 +458,11 @@ static const struct builtin builtins[] = {
 	{ "export", bi_export },
 	{ "unset", bi_unset },
 	{ "env", bi_env },
+	{ "alias", bi_alias },
+	{ "unalias", bi_unalias },
+	{ "return", bi_return },
+	{ "local", bi_local },
+	{ ":", bi_colon },
 	{ "echo", bi_echo },
 	{ "lang", bi_lang },
 	{ "config", bi_config },
