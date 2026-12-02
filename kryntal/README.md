@@ -40,11 +40,11 @@ The file is `~/.config/kryntal/config` (`$XDG_CONFIG_HOME/kryntal/config` when s
 | Key | Values | Default |
 | :--- | :--- | :--- |
 | `lang` | `en`, `ru` | `en` |
-| `prompt` | text up to 127 bytes | `kryntal> ` |
+| `prompt` | prompt format, up to 255 bytes (see [Prompt](#prompt)) | `%{dir}%d%{/}%s%T %{state}%p%{/} ` |
 | `highlight` | `on` or `off` (also `yes`, `no`, `true`, `false`, `1`, `0`) | `on` |
 | `suggest` | `on` or `off` (same values) | `on` |
 
-A prompt with trailing spaces needs quotes: `prompt = "kryntal> "`. See `config.example`.
+A value with trailing spaces needs quotes: `prompt = "kryntal> "`. See `config.example`. Prompt keys are listed in [Prompt](#prompt).
 
 The config file can also define aliases and functions, which are loaded for interactive sessions, `-c` and commands read from standard input (a script file does not load them, so scripts behave the same for every user):
 
@@ -60,9 +60,61 @@ mkcd() { mkdir -p "$1" && cd "$1"; }
 
 `alias NAME = VALUE` (or `alias NAME=VALUE`) defines an alias; `fn NAME() { ... }`, `fn NAME { ... }`, `function NAME { ... }` and `NAME() { ... }` define a function, and the body may span several lines. Only definitions are read from the config, nothing is executed at start. An invalid alias line or an unfinished function is reported with its line number and skipped.
 
+## Prompt
+
+`prompt` is a format string: plain text plus `%` tokens. It is rendered again before every line, so the directory, the exit code and the duration always describe the last command. Without any `%` token the text is printed as it is, so `prompt = "kryntal> "` still works. A bad token or colour makes the line invalid: it is reported with its line number and the default is kept. `prompt` (with `-c` for colours) prints the rendered prompt, and `config` lists every value.
+
+| Token | Meaning |
+| :--- | :--- |
+| `%d` | current directory, `$HOME` as `~`, shortened to `dir_max` columns |
+| `%D` | full current directory, never shortened |
+| `%u`, `%h` | user and host name (host up to the first dot), coloured with the `user` and `host` roles |
+| `%t` | time as `HH:MM`, coloured with the `time` role |
+| `%s` | status segment: separator and `status_error` plus the exit code after a failure (`rc=1`); `status_ok` after success (empty by default) |
+| `%T` | duration segment: separator and the run time of the last command, only when it took at least `duration_min` ms |
+| `%e`, `%r` | exit code and run time of the last command, always printed |
+| `%p` | prompt symbol |
+| `%\|` | the separator |
+| `%%` | a percent sign |
+| `%{COLOR}` | start a colour, `%{/}` or `%{reset}` ends it |
+
+Run times read `850ms`, `3.2s`, `42s`, `2m05s`, `1h02m` and `1d03h`. Control characters in directory, user and host names are shown as `?`, so a hostile directory name cannot inject escape sequences.
+
+Colours are written as roles, names or specs and are joined with `+`: `%{dir}`, `%{state}` (green after success, red after a failure), `%{red}`, `%{bright_cyan}`, `%{gray}`, `%{208}` (256 colours), `%{#ff8800}` (truecolor), `%{bold+red}`, `%{on_blue}` for a background, plus `dim`, `italic`, `underline`, `reverse` and `none`. Roles are `dir`, `ok`, `err`, `time`, `user`, `host`, `sep` and `dur`. Colours are dropped when `NO_COLOR` is set, `TERM` is empty or `dumb`, or the output is not a terminal.
+
+| Key | Values | Default |
+| :--- | :--- | :--- |
+| `prompt_cont` | format of the continuation prompt | `> ` |
+| `palette` | `default`, `solarized`, `nord`, `dracula`, `mono`, `none` | `default` |
+| `color_dir`, `color_ok`, `color_err`, `color_time`, `color_user`, `color_host`, `color_sep`, `color_dur` | a colour spec; overrides the palette for one role | from the palette |
+| `symbol` | text up to 31 bytes | `>` |
+| `symbol_error` | symbol after a failed command, empty keeps `symbol` | empty |
+| `symbol_root` | symbol for root, empty keeps `symbol` | `#` |
+| `separator` | text between segments | one space |
+| `status_ok`, `status_error` | text before the exit code or shown after success | empty, `rc=` |
+| `duration_min` | milliseconds, `0` shows every duration | `1000` |
+| `dir_max` | columns, `0` turns shortening off, otherwise at least 8 | `40` |
+| `dir_keep` | trailing components that are kept | `2` |
+| `dir_style` | `truncate` (`~/.../src/kryntal`) or `fish` (`~/p/k/src/kryntal`) | `truncate` |
+| `dir_ellipsis` | text for the omitted part | `...` |
+
+A long path is shortened by components first. `truncate` keeps `~` or `/`, the ellipsis and the last `dir_keep` components, then fewer, and as the last step cuts a single huge component from the left; counting is in characters, so UTF-8 names are safe. `fish` shortens the leading components to their first character (a dot stays with it) and falls back to `truncate` when that is still too long.
+
+```
+palette = nord
+prompt = "%u@%h %{dir}%d%{/}%s%T %{state}%p%{/} "
+symbol = "λ"
+symbol_error = "✗"
+status_error = "✘ "
+separator = " · "
+dir_max = 32
+dir_style = fish
+duration_min = 2000
+```
+
 ## Shell
 
-Built-ins: `help`, `exit [CODE]`, `cd [DIR|-]`, `pwd`, `export [NAME[=VALUE]...]`, `unset [-v|-f] NAME...`, `env`, `alias`, `unalias`, `return`, `local`, `:`, `command`, `builtin`, `echo [-n]`, `lang [en|ru]`, `config`, `history [N|clear]` and `version`. Any other command is started as an external program through `PATH`. `env` with arguments runs the external `env`. `Ctrl+C` returns to the prompt and `Ctrl+D` on an empty line leaves the shell. The exit status of the last command is kept and returned by `exit`.
+Built-ins: `help`, `exit [CODE]`, `cd [DIR|-]`, `pwd`, `export [NAME[=VALUE]...]`, `unset [-v|-f] NAME...`, `env`, `alias`, `unalias`, `return`, `local`, `:`, `command`, `builtin`, `echo [-n]`, `lang [en|ru]`, `config`, `history [N|clear]`, `prompt [-c]` and `version`. Any other command is started as an external program through `PATH`. `env` with arguments runs the external `env`. `Ctrl+C` returns to the prompt and `Ctrl+D` on an empty line leaves the shell. The exit status of the last command is kept and returned by `exit`.
 
 Options: `-c COMMAND [NAME [ARGS...]]`, `--lang LANG`, `-V`, `-h`, and `SCRIPT [ARGS...]` (see Scripts). `--` ends the options.
 

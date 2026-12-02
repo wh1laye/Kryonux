@@ -39,6 +39,14 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - English and Russian messages for the completion question and the new `config` lines; `help` mentions `Tab` and the suggestion keys
 - 48 new `make check` cases for highlighting colours, `NO_COLOR` and the config switches, completion of commands, files, quotes, flags, variables and arguments, the variant list and its question, and suggestions with `Right`, `Ctrl+F`, `Ctrl+Right` and wrapped lines
 
+- Configurable prompt (`prompt.c`): `prompt` in `~/.config/kryntal/config` is now a format string with `%d` (current directory), `%D`, `%u`, `%h`, `%t`, `%s` (exit code after a failure), `%T` (duration of the last command), `%e`, `%r`, `%p` (symbol), `%|` (separator), `%%` and inline `%{colour}` markers; it is rendered before every line, a plain text prompt such as `kryntal> ` keeps working, and a bad token or colour is reported with its line number
+- Prompt symbols and separators: keys `symbol`, `symbol_error`, `symbol_root`, `separator`, `status_ok`, `status_error` and `prompt_cont` (the continuation prompt)
+- Colour palettes: `palette = default | solarized | nord | dracula | mono | none`, per-role overrides `color_dir`, `color_ok`, `color_err`, `color_time`, `color_user`, `color_host`, `color_sep` and `color_dur`, and inline colours as names, `bright_*`, `0` to `255`, `#rrggbb`, `bold`, `dim`, `italic`, `underline`, `reverse` and `on_*` backgrounds joined with `+`; colours follow `NO_COLOR`, `TERM` and whether the output is a terminal
+- Current directory indicator with neat shortening: `$HOME` as `~`, `dir_max` columns, `dir_keep` trailing components, `dir_ellipsis` and `dir_style = truncate | fish`; shortening counts UTF-8 characters, cuts one huge component from the left, and control characters in directory, user and host names are shown as `?`
+- Exit code and duration indicators: the last command's status and run time (`850ms`, `3.2s`, `2m05s`, `1h02m`, `1d03h`) are measured by the shell loop and shown by `%s` and `%T`, the duration only from `duration_min` milliseconds
+- Built-in `prompt [-c]` previews the rendered prompt; `config` lists the new keys; `help` and `--help` texts exist in English and Russian
+- About 70 new `make check` cases for tokens, shortening, UTF-8 and hostile names, statuses, colours and palettes, config errors and the interactive prompt, duration and continuation prompt through a pseudo-terminal
+
 #### Changed
 - `edit_readline` takes the shell state instead of the history so the editor can see aliases, functions, variables and the config
 - `kryntal/README.md`: stage 2.1, new "Syntax highlighting", "Tab completion" and "History suggestions" sections and the `highlight` / `suggest` keys; was stage 1.2B-2, a new "History and line editing" section and the `history` built-in in the list

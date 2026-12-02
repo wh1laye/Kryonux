@@ -86,11 +86,6 @@ static void apply(struct config *c, char *key, char *val, int line)
 		} else {
 			add_issue(c, M_WARN_CFG_VALUE, line);
 		}
-	} else if (strcasecmp(key, "prompt") == 0) {
-		if (*val && strlen(val) < sizeof(c->prompt))
-			snprintf(c->prompt, sizeof(c->prompt), "%s", val);
-		else
-			add_issue(c, M_WARN_CFG_VALUE, line);
 	} else if (strcasecmp(key, "highlight") == 0) {
 		if (parse_bool(val, &b) == 0)
 			c->highlight = b;
@@ -102,7 +97,12 @@ static void apply(struct config *c, char *key, char *val, int line)
 		else
 			add_issue(c, M_WARN_CFG_VALUE, line);
 	} else {
-		add_issue(c, M_WARN_CFG_KEY, line);
+		int r = prompt_cfg_key(c, key, val);
+
+		if (r < 0)
+			add_issue(c, M_WARN_CFG_KEY, line);
+		else if (r > 0)
+			add_issue(c, M_WARN_CFG_VALUE, line);
 	}
 }
 
@@ -112,7 +112,7 @@ void config_init(struct config *c)
 	c->lang = LANG_EN;
 	c->highlight = 1;
 	c->suggest = 1;
-	snprintf(c->prompt, sizeof(c->prompt), "%s", DEFAULT_PROMPT);
+	prompt_cfg_init(c);
 }
 
 static void add_def(struct config *c, enum def_kind kind, int line, char *text)

@@ -91,6 +91,7 @@ static void submit(struct state *st, struct feed *fd, struct feed *acc, const ch
 	     (t1.tv_nsec - t0.tv_nsec) / 1000000L;
 	if (ms < 0)
 		ms = 0;
+	st->last_ms = ms;
 	hist_add(&st->hist, acc->buf, wall, ms, st->status);
 	feed_reset(acc);
 }
@@ -103,15 +104,24 @@ int repl_run(struct state *st)
 	struct feed acc = { NULL, 0, 0 };
 	int use_edit = 0;
 	int eof = 0;
+	int color = 0;
+	char *pbuf = NULL;
 
 	if (st->interactive) {
 		install_signals();
 		hist_load(&st->hist);
 		use_edit = edit_usable();
+		color = prompt_color_ok();
 	}
 	while (!st->quit && !eof) {
-		const char *prompt = fd.len > 0 ? CONT_PROMPT : st->cfg.prompt;
+		const char *prompt;
 		ssize_t n;
+
+		free(pbuf);
+		pbuf = NULL;
+		if (st->interactive)
+			pbuf = prompt_render(st, fd.len > 0 ? st->cfg.pc.cont : st->cfg.prompt, color);
+		prompt = pbuf ? pbuf : "";
 
 		if (use_edit) {
 			char *typed = NULL;
@@ -164,6 +174,7 @@ int repl_run(struct state *st)
 	}
 	feed_free(&fd);
 	feed_free(&acc);
+	free(pbuf);
 	free(line);
 	return st->status;
 }

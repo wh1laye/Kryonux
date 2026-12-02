@@ -8,9 +8,11 @@
 #include "messages.h"
 
 #define KRYNTAL_VERSION "0.0.1"
-#define DEFAULT_PROMPT "kryntal> "
+#define DEFAULT_PROMPT "%{dir}%d%{/}%s%T %{state}%p%{/} "
 #define CONT_PROMPT "> "
-#define PROMPT_MAX 128
+#define PROMPT_MAX 256
+#define PROMPT_TEXT_MAX 32
+#define PROMPT_COLOR_MAX 48
 #define ISSUES_MAX 16
 #define ARGS_MAX 256
 #define PIPE_MAX 128
@@ -43,12 +45,33 @@ struct cfgdef {
 	char *text;
 };
 
+enum pcolor { PC_DIR, PC_OK, PC_ERR, PC_TIME, PC_USER, PC_HOST, PC_SEP, PC_DUR, PC_COUNT };
+
+struct promptcfg {
+	char cont[PROMPT_MAX];
+	char palette[PROMPT_TEXT_MAX];
+	char symbol[PROMPT_TEXT_MAX];
+	char symbol_error[PROMPT_TEXT_MAX];
+	char symbol_root[PROMPT_TEXT_MAX];
+	char separator[PROMPT_TEXT_MAX];
+	char status_ok[PROMPT_TEXT_MAX];
+	char status_error[PROMPT_TEXT_MAX];
+	char ellipsis[PROMPT_TEXT_MAX];
+	char color[PC_COUNT][PROMPT_COLOR_MAX];
+	unsigned char colorset[PC_COUNT];
+	long duration_min;
+	int dir_max;
+	int dir_keep;
+	int dir_fish;
+};
+
 struct config {
 	char path[PATH_MAX];
 	int found;
 	int has_lang;
 	enum lang lang;
 	char prompt[PROMPT_MAX];
+	struct promptcfg pc;
 	int highlight;
 	int suggest;
 	struct issue issues[ISSUES_MAX];
@@ -159,6 +182,7 @@ struct state {
 	struct history hist;
 	enum lang_src src;
 	int status;
+	long last_ms;
 	int quit;
 	int interactive;
 	struct var *vars;
@@ -263,6 +287,15 @@ void config_load(struct config *c);
 void config_report(const struct config *c);
 void config_free(struct config *c);
 void config_apply(struct state *st);
+
+void prompt_cfg_init(struct config *c);
+int prompt_cfg_key(struct config *c, const char *key, const char *val);
+int prompt_fmt_valid(const char *fmt);
+int prompt_color_ok(void);
+char *prompt_render(struct state *st, const char *fmt, int color);
+void prompt_config_print(const struct config *c);
+char *prompt_short_path(const char *path, size_t max, int keep, const char *ellipsis, int fish);
+char *prompt_duration(long ms);
 
 int list_parse(const char *line, struct list *l, char *errtok, size_t errsz);
 void list_free(struct list *l);

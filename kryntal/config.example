@@ -1,7 +1,35 @@
 # Kryntal configuration, copied to ~/.config/kryntal/config
 # lang = en | ru; the KRYNTAL_LANG variable overrides it
 lang = en
-prompt = "kryntal> "
+
+# prompt format: %d directory, %D full directory, %u user, %h host, %t time,
+# %s exit code after a failure, %T duration of the last command, %p symbol,
+# %e exit code, %r duration, %| separator, %% percent sign,
+# %{dir} %{state} %{red} %{bold+#ff8800} %{208} start a colour, %{/} ends it
+prompt = "%{dir}%d%{/}%s%T %{state}%p%{/} "
+# prompt_cont = "> "
+
+# palette = default | solarized | nord | dracula | mono | none
+# color_NAME overrides one role: dir ok err time user host sep dur
+palette = default
+# color_dir = "bold+cyan"
+# color_err = "#ff5555"
+
+symbol = ">"
+# symbol_error = "!"
+# symbol_root = "#"
+# separator = " "
+# status_error = "rc="
+# status_ok = ""
+
+# duration_min = milliseconds before the run time is shown
+duration_min = 1000
+
+# dir_max = columns for %d, 0 turns shortening off; dir_style = truncate | fish
+dir_max = 40
+dir_keep = 2
+dir_style = truncate
+# dir_ellipsis = "..."
 
 # highlight = on | off; colours the command line while you type
 # suggest = on | off; grey history suggestion after the cursor

@@ -813,6 +813,142 @@ out=$("$BIN" -c 'history')
 eq "history clear empties the file" "$out" "History is empty."
 if [ -s "$HF" ]; then bad "history clear truncates the file"; else ok "history clear truncates the file"; fi
 
+PE=$(printf '\033')
+PCFG="$HOME/.config/kryntal/config"
+mkdir -p "$HOME/.config/kryntal"
+pcfg() { printf '%s\n' "symbol_root = >" "$@" > "$PCFG"; }
+ABSBIN=$(cd "$(dirname "$BIN")" && pwd)/$(basename "$BIN")
+pr() { (cd "$1" && "$ABSBIN" -c "$2" 2>&1); }
+
+mkdir -p "$HOME/projects/alpha/beta/gamma/delta"
+DEEP="$HOME/projects/alpha/beta/gamma/delta"
+
+pcfg 'prompt = "%d %p "'
+eq "prompt shows ~ in the home directory" "$(pr "$HOME" prompt)" "~ > "
+eq "prompt shows a path below home" "$(pr "$HOME/projects/alpha" prompt)" "~/projects/alpha > "
+eq "prompt shows the root directory" "$(pr / prompt)" "/ > "
+eq "prompt shows a path outside home in full" "$(pr /usr prompt)" "/usr > "
+
+pcfg 'prompt = "%d"' 'dir_max = 20'
+eq "a long path keeps the tail behind an ellipsis" "$(pr "$DEEP" prompt)" "~/.../gamma/delta"
+eq "a short path is not touched with dir_max" "$(pr "$HOME/projects" prompt)" "~/projects"
+pcfg 'prompt = "%d"' 'dir_max = 20' 'dir_keep = 1'
+eq "dir_keep = 1 keeps one component" "$(pr "$DEEP" prompt)" "~/.../delta"
+pcfg 'prompt = "%d"' 'dir_max = 20' 'dir_ellipsis = "~~"'
+eq "dir_ellipsis changes the ellipsis" "$(pr "$DEEP" prompt)" "~/~~/gamma/delta"
+pcfg 'prompt = "%d"' 'dir_max = 20' 'dir_style = fish'
+eq "dir_style = fish abbreviates the leading components" "$(pr "$DEEP" prompt)" "~/p/a/b/gamma/delta"
+pcfg 'prompt = "%d"' 'dir_max = 0'
+eq "dir_max = 0 disables shortening" "$(pr "$DEEP" prompt)" "~/projects/alpha/beta/gamma/delta"
+pcfg 'prompt = "%D"' 'dir_max = 10'
+eq "%D is never shortened" "$(pr "$DEEP" prompt)" "~/projects/alpha/beta/gamma/delta"
+
+LONGN=$(printf 'x%.0s' $(seq 1 50))
+mkdir -p "$HOME/$LONGN"
+pcfg 'prompt = "%d"' 'dir_max = 12'
+eq "one huge component is cut from the left" "$(pr "$HOME/$LONGN" prompt)" "...xxxxxxxxx"
+mkdir -p "$HOME/каталог-очень-длинный"
+eq "shortening counts UTF-8 characters" "$(pr "$HOME/каталог-очень-длинный" prompt)" "...ь-длинный"
+
+ESCD=$(printf 'e\033[31mx')
+mkdir -p "$HOME/$ESCD"
+pcfg 'prompt = "%d"' 'dir_max = 0'
+out=$(pr "$HOME/$ESCD" prompt)
+lacks "control characters in a path are neutralised" "$out" "$PE"
+
+pcfg 'prompt = "[%s]"'
+eq "no status indicator after success" "$(pr / 'true; prompt')" "[]"
+eq "status indicator after failure" "$(pr / 'false; prompt')" "[ rc=1]"
+eq "status indicator shows the exit code" "$(pr / 'exit_code() { return 7; }; exit_code; prompt')" "[ rc=7]"
+eq "command not found is shown as 127" "$(pr / 'nonexistent_cmd_zz 2>/dev/null; prompt')" "[ rc=127]"
+pcfg 'prompt = "[%s]"' 'status_error = "x"' 'status_ok = "ok"'
+eq "status_error is configurable" "$(pr / 'false; prompt')" "[ x1]"
+eq "status_ok is configurable" "$(pr / 'true; prompt')" "[ ok]"
+pcfg 'prompt = "[%s]"' 'separator = " | "'
+eq "separator is configurable" "$(pr / 'false; prompt')" "[ | rc=1]"
+pcfg 'prompt = "%e/%r/%|/%%"'
+eq "%e %r %| and %% expand" "$(pr / 'false; prompt')" "1/0ms/ /%"
+pcfg 'prompt = "%p"' 'symbol = ">>"' 'symbol_root = ""' 'symbol_error = "!!"'
+eq "symbol is configurable" "$(pr / 'true; prompt')" ">>"
+eq "symbol_error replaces the symbol after a failure" "$(pr / 'false; prompt')" "!!"
+pcfg 'prompt = "%p"' 'symbol = ">>"' 'symbol_root = "#"'
+if [ "$(id -u)" = 0 ]; then
+	eq "symbol_root is used by root" "$(pr / prompt)" "#"
+else
+	eq "symbol is used by a regular user" "$(pr / prompt)" ">>"
+fi
+pcfg 'prompt = "%T."'
+eq "duration segment is empty for an instant command" "$(pr / 'true; prompt')" "."
+
+pcfg 'prompt = "%t"'
+out=$(pr / prompt)
+case $out in [0-9][0-9]:[0-9][0-9]) ok "%t prints HH:MM" ;; *) bad "%t prints HH:MM (got '$out')" ;; esac
+pcfg 'prompt = "%u@%h"'
+out=$(pr / prompt)
+case $out in ?*@?*) ok "%u and %h are filled" ;; *) bad "%u and %h are filled (got '$out')" ;; esac
+
+pcfg 'prompt = "%{dir}%d%{/}"'
+eq "palette default colours the directory" "$(pr / 'prompt -c')" "${PE}[1;36m/${PE}[0m"
+eq "colours are off without -c on a pipe" "$(pr / prompt)" "/"
+pcfg 'prompt = "%{dir}%d%{/}"' 'palette = nord'
+eq "palette nord uses truecolor" "$(pr / 'prompt -c')" "${PE}[38;2;136;192;208m/${PE}[0m"
+pcfg 'prompt = "%{dir}%d%{/}"' 'palette = mono'
+eq "palette mono uses attributes only" "$(pr / 'prompt -c')" "${PE}[1m/${PE}[0m"
+pcfg 'prompt = "%{dir}%d%{/}"' 'palette = none'
+eq "palette none emits no colour" "$(pr / 'prompt -c')" "/"
+pcfg 'prompt = "%{dir}%d%{/}"' 'palette = solarized'
+eq "palette solarized uses 256 colours" "$(pr / 'prompt -c')" "${PE}[38;5;37m/${PE}[0m"
+pcfg 'prompt = "%{dir}%d%{/}"' 'palette = dracula'
+has "palette dracula is known" "$(pr / 'prompt -c')" "${PE}[38;2;139;233;253m"
+pcfg 'prompt = "%{dir}%d%{/}"' 'palette = nord' 'color_dir = "bold+red"'
+eq "color_dir overrides the palette" "$(pr / 'prompt -c')" "${PE}[1;31m/${PE}[0m"
+pcfg 'prompt = "%{dir}%d%{/}"' 'color_dir = none'
+eq "color_dir = none removes the colour" "$(pr / 'prompt -c')" "/"
+pcfg 'prompt = "%{bold+#ff8800}%p%{/}"' 'symbol = x' 'symbol_root = ""'
+eq "inline colours accept bold and hex" "$(pr / 'prompt -c')" "${PE}[1;38;2;255;136;0mx${PE}[0m"
+pcfg 'prompt = "%{208}%p%{on_blue}%p"' 'symbol = x' 'symbol_root = ""'
+eq "inline colours accept 256 colours and backgrounds, and the prompt is closed" "$(pr / 'prompt -c')" "${PE}[38;5;208mx${PE}[44mx${PE}[0m"
+pcfg 'prompt = "%{state}%p%{/}"' 'symbol = x' 'symbol_root = ""'
+eq "state colour is green after success" "$(pr / 'true; prompt -c')" "${PE}[32mx${PE}[0m"
+eq "state colour is red after failure" "$(pr / 'false; prompt -c')" "${PE}[1;31mx${PE}[0m"
+pcfg 'prompt = "%s"'
+eq "status segment is coloured with the error colour" "$(pr / 'false; prompt -c')" " ${PE}[1;31mrc=1${PE}[0m"
+pcfg 'prompt = "%{bright_green}%p"' 'symbol = x' 'symbol_root = ""'
+eq "bright colours are known" "$(pr / 'prompt -c')" "${PE}[92mx${PE}[0m"
+
+pcfg 'prompt = "%z"' 'palette = nothing' 'color_dir = nope' 'dir_max = 3' 'dir_keep = 0' 'dir_style = zig' 'duration_min = x' 'symbol = ""' 'prompt_cont = "%{bogus}"' 'prompt = "%{red"'
+err=$("$BIN" -c 'true' 2>&1)
+has "bad prompt token is reported" "$err" "config:2: invalid value, ignored"
+has "unknown palette is reported" "$err" "config:3: invalid value, ignored"
+has "bad colour is reported" "$err" "config:4: invalid value, ignored"
+has "too small dir_max is reported" "$err" "config:5: invalid value, ignored"
+has "bad dir_keep is reported" "$err" "config:6: invalid value, ignored"
+has "bad dir_style is reported" "$err" "config:7: invalid value, ignored"
+has "bad duration_min is reported" "$err" "config:8: invalid value, ignored"
+has "empty symbol is reported" "$err" "config:9: invalid value, ignored"
+has "bad prompt_cont colour is reported" "$err" "config:10: invalid value, ignored"
+has "unterminated colour brace is reported" "$err" "config:11: invalid value, ignored"
+out=$("$BIN" -c 'config' 2>/dev/null)
+has "bad values fall back to the default prompt" "$out" 'prompt = %{dir}%d%{/}%s%T %{state}%p%{/} '
+has "config shows the palette" "$out" "palette = default"
+has "config shows dir_max" "$out" "dir_max = 40"
+has "config shows dir_style" "$out" "dir_style = truncate"
+has "config shows duration_min" "$out" "duration_min = 1000"
+
+pcfg 'prompt = "100%%"'
+eq "a literal percent sign works" "$(pr / prompt)" "100%"
+out=$("$BIN" -c 'prompt x' 2>&1)
+has "prompt rejects an unknown argument" "$out" "usage: prompt [-c]"
+"$BIN" -c 'prompt x' >/dev/null 2>&1
+eq "prompt usage error is status 2" "$?" "2"
+out=$("$BIN" -c 'help')
+has "help lists prompt" "$out" "prompt [-c]"
+out=$(KRYNTAL_LANG=ru "$BIN" -c 'help')
+has "help lists prompt in Russian" "$out" "показать приглашение"
+
+rm -f "$PCFG"
+rm -rf "$HOME/projects" "$HOME/$LONGN" "$HOME/каталог-очень-длинный" "$HOME/$ESCD"
+
 if command -v python3 >/dev/null 2>&1; then
 	TESTDIR=$(cd "$(dirname "$0")" && pwd)
 	PBIN=$(cd "$(dirname "$BIN")" && pwd)/$(basename "$BIN")
@@ -1059,6 +1195,38 @@ if command -v python3 >/dev/null 2>&1; then
 	rm -f "$HF"
 	out=$(PTY_COLS=20 pty 'echo aaaaaaaaaaaaaaaaaaaaaaaaaa\r' 'echo aaaaaaaaaaaaaaaaaa\033[C\r' '\004')
 	eq "a wrapped suggestion is accepted" "$(fields 4)" "echo aaaaaaaaaaaaaaaaaaaaaaaaaa|echo aaaaaaaaaaaaaaaaaaaaaaaaaa"
+
+	pcfg 'prompt = "%d %s%T%p "' 'palette = none' 'duration_min = 100'
+	out=$(pty 'cd\r' '\004')
+	has "interactive prompt shows the directory" "$out" "~ >"
+	out=$(pty 'false\r' '\004')
+	has "interactive prompt shows the exit code after a failure" "$out" "rc=1>"
+	out=$(pty 'true\r' '\004')
+	lacks "interactive prompt hides the exit code after success" "$out" "rc="
+	out=$(pty 'sleep 0.3\r' '\004')
+	if printf '%s' "$out" | grep -Eq ' [0-9]{3}ms>'; then ok "interactive prompt shows the duration in ms"; else bad "interactive prompt shows the duration in ms"; fi
+	out=$(pty 'sleep 1.2\r' '\004')
+	if printf '%s' "$out" | grep -Eq ' 1\.[2-4]s>'; then ok "interactive prompt shows the duration in seconds"; else bad "interactive prompt shows the duration in seconds"; fi
+	out=$(pty 'true\r' '\004')
+	lacks "a fast command shows no duration" "$out" "ms>"
+	pcfg 'prompt = "%d %T%p "' 'palette = none'
+	out=$(pty 'sleep 0.3\r' '\004')
+	lacks "duration_min hides a short duration" "$out" "ms>"
+
+	pcfg 'prompt = "%{dir}%d%{/} %p "'
+	out=$(pty 'true\r' '\004')
+	has "interactive prompt is coloured" "$out" "${PE}[1;36m"
+	out=$(NO_COLOR=1 pty 'true\r' '\004')
+	lacks "NO_COLOR disables prompt colours" "$out" "${PE}[1;36m"
+
+	pcfg 'prompt = "%d> "' 'prompt_cont = "..> "'
+	out=$(pty 'f() {\r' '\003' '\004')
+	has "prompt_cont sets the continuation prompt" "$out" "..> "
+	pcfg 'prompt = "%{red}%d%{/}> "'
+	rm -f "$HF"
+	out=$(PTY_COLS=20 pty 'echo aaaaaaaaaaaaaaaaaaaaaaaaaa\r' '\004')
+	eq "a coloured prompt does not disturb wrapped lines" "$(fields 4)" "echo aaaaaaaaaaaaaaaaaaaaaaaaaa"
+	rm -f "$PCFG"
 else
 	printf 'skip interactive history tests (python3 not found)\n'
 fi

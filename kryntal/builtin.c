@@ -33,6 +33,7 @@ static int bi_help(struct state *st, int argc, char **argv)
 	say(stdout, M_HELP_LANG, NULL);
 	say(stdout, M_HELP_CONFIG, NULL);
 	say(stdout, M_HELP_HISTORY, NULL);
+	say(stdout, M_HELP_PROMPT, NULL);
 	say(stdout, M_HELP_VERSION, NULL);
 	say(stdout, M_HELP_TAIL, NULL);
 	say(stdout, M_HELP_SYNTAX, NULL);
@@ -432,6 +433,7 @@ static int bi_config(struct state *st, int argc, char **argv)
 	say(stdout, M_CFG_LANG, lang_name(lang_get()));
 	say(stdout, M_CFG_SRC, src_name(st->src));
 	say(stdout, M_CFG_PROMPT, st->cfg.prompt);
+	prompt_config_print(&st->cfg);
 	say(stdout, M_CFG_HIGHLIGHT, st->cfg.highlight ? "on" : "off");
 	say(stdout, M_CFG_SUGGEST, st->cfg.suggest ? "on" : "off");
 	if (st->hist.has_path)
@@ -479,6 +481,26 @@ static int bi_history(struct state *st, int argc, char **argv)
 	return hist_print(&st->hist, limit);
 }
 
+static int bi_prompt(struct state *st, int argc, char **argv)
+{
+	int color = 0;
+	char *text;
+
+	if (argc > 2 || (argc == 2 && strcmp(argv[1], "-c") != 0)) {
+		say(stderr, M_ERR_PROMPT_USAGE, NULL);
+		return 2;
+	}
+	if (argc == 2)
+		color = 1;
+	else
+		color = prompt_color_ok();
+	text = prompt_render(st, st->cfg.prompt, color);
+	fputs(text, stdout);
+	fputc('\n', stdout);
+	free(text);
+	return 0;
+}
+
 static int bi_version(struct state *st, int argc, char **argv)
 {
 	(void)st;
@@ -505,6 +527,7 @@ static const struct builtin builtins[] = {
 	{ "lang", bi_lang },
 	{ "config", bi_config },
 	{ "history", bi_history },
+	{ "prompt", bi_prompt },
 	{ "version", bi_version },
 };
 

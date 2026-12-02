@@ -38,6 +38,8 @@
 	  "  config              показать действующую конфигурацию") \
 	X(M_HELP_HISTORY, "  history [N|clear]   show or clear the command history", \
 	  "  history [N|clear]   показать или очистить историю команд") \
+	X(M_HELP_PROMPT, "  prompt [-c]         preview the prompt (-c with colours)", \
+	  "  prompt [-c]         показать приглашение (-c с цветами)") \
 	X(M_HELP_VERSION, "  version             print the version", \
 	  "  version             показать версию") \
 	X(M_HELP_TAIL, "Any other command is started as an external program.", \
@@ -51,6 +53,8 @@
 	X(M_HELP_FUNC, \
 	  "Functions: name() { cmd; ... } or fn name { cmd; ... }; $1..$9 $# $@ $* in bodies", \
 	  "Функции: name() { cmd; ... } или fn name { cmd; ... }; $1..$9 $# $@ $* в теле") \
+	X(M_ERR_PROMPT_USAGE, "kryntal: prompt: usage: prompt [-c]", \
+	  "kryntal: prompt: использование: prompt [-c]") \
 	X(M_ERR_HISTORY_USAGE, "kryntal: history: usage: history [N | clear]", \
 	  "kryntal: history: использование: history [N | clear]") \
 	X(M_ERR_HISTORY_IO, "kryntal: history: {}", "kryntal: history: {}") \
@@ -136,6 +140,7 @@
 	X(M_CFG_SUGGEST, "suggest = {}", "suggest = {}") \
 	X(M_COMP_QUERY, "Display all {} possibilities? (y or n)", \
 	  "Показать все варианты ({})? (y или n)") \
+	X(M_CFG_LINE, "{}", "{}") \
 	X(M_CFG_ALIASES, "aliases = {}", "aliases = {}") \
 	X(M_CFG_FUNCS, "functions = {}", "functions = {}") \
 	X(M_CFG_HISTORY, "History file: {}", "Файл истории: {}") \
