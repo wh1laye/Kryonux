@@ -228,6 +228,10 @@ static int apply_redirs(struct state *st, const struct rcmd *rc, struct saved *s
 		}
 		flags = r->kind == R_IN ? O_RDONLY :
 			O_WRONLY | O_CREAT | (r->kind == R_APPEND ? O_APPEND : O_TRUNC);
+		if (sv && save_fd(sv, nsv, r->fd) < 0) {
+			err_with(M_ERR_REDIR, r->path, errno);
+			return -1;
+		}
 		fd = open(r->path, flags, 0666);
 		if (fd < 0) {
 			int e = errno;
@@ -238,11 +242,6 @@ static int apply_redirs(struct state *st, const struct rcmd *rc, struct saved *s
 		}
 		if (fd == r->fd)
 			continue;
-		if (sv && save_fd(sv, nsv, r->fd) < 0) {
-			err_with(M_ERR_REDIR, r->path, errno);
-			close(fd);
-			return -1;
-		}
 		if (dup2(fd, r->fd) < 0) {
 			err_with(M_ERR_REDIR, r->path, errno);
 			close(fd);

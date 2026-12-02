@@ -264,6 +264,25 @@ out=$(run "echo a > $F; echo b; cat $F")
 eq "builtin redirect is restored afterwards" "$out" 'b
 a'
 
+out=$("$BIN" -c "echo hi 3> $F.c; echo x >&3" 3>&- 2>&1)
+has "a closed descriptor is closed again after a builtin redirect" "$out" "bad file descriptor"
+out=$("$BIN" -c "echo hi 3>> $F.c; echo x >&3" 3>&- 2>&1)
+has "a closed descriptor is closed again after an append redirect" "$out" "bad file descriptor"
+out=$("$BIN" -c ": 3< $F.c; echo x >&3" 3>&- 2>&1)
+has "a closed descriptor is closed again after an input redirect" "$out" "bad file descriptor"
+out=$("$BIN" -c "f() { echo hi; }; f 3> $F.c; echo x >&3" 3>&- 2>&1)
+has "a closed descriptor is closed again after a function redirect" "$out" "bad file descriptor"
+out=$("$BIN" -c "echo hi 3>&1; echo x >&3" 3>&- 2>&1)
+has "a closed descriptor is closed again after a descriptor copy" "$out" "bad file descriptor"
+out=$("$BIN" -c "echo a > $F.d; echo x >&3; echo y" 3>&- 2>&1)
+has "a failed redirect leaves the shell usable" "$out" "y"
+out=$("$BIN" -c "echo hi 3> /kryntal_missing_dir/x; echo x >&3" 3>&- 2>&1)
+has "a failed redirect keeps the descriptor closed" "$out" "bad file descriptor"
+out=$("$BIN" -c "echo hi 3> $F.c; echo x >&3" 3>"$F.keep" 2>&1)
+lacks "an open descriptor is restored after a redirect" "$out" "bad file descriptor"
+eq "the restored descriptor keeps its file" "$(cat "$F.keep")" "x"
+rm -f "$F.c" "$F.d" "$F.keep"
+
 out=$(run 'cat < /kryntal_missing_file; echo $?')
 has "missing input file is reported" "$out" "kryntal_missing_file"
 has "missing input file status is 1" "$out" "1"
