@@ -1852,6 +1852,33 @@ if command -v python3 >/dev/null 2>&1; then
 	out=$(env KRYNTAL_CONFIG="$FC" KRYNTAL_PROFILES="$PD" KRYNTAL_HISTORY="$FH" KRYNTAL_FLOWS="$FD" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'flow run ptyflow\r' '\004' 2>&1)
 	has "flow runs in an interactive session" "$out" "Flow failed: ptyflow, step 2/3"
 	lacks "an interactive flow stops at the error" "$out" "[3/3]"
+	: > "$FC"
+	printf '%s\n' 'echo one' > "$FD/zqflow.flow"
+	printf '%s\n' 'echo two' > "$FD/zqother.kryntal"
+	printf '%s\n' 'PTYB = 1' > "$PD/zqbeta.profile"
+	cpty() { env KRYNTAL_CONFIG="$FC" KRYNTAL_PROFILES="$PD" KRYNTAL_HISTORY="$FH" KRYNTAL_FLOWS="$FD" KRYNTAL_TRUSTED="$TMP/ctxtrusted" KRYNTAL_TVARX=1 python3 "$TESTDIR/ptydrive.py" "$PBIN" "$@" >/dev/null 2>&1; }
+	hist() { awk -F'\t' '{ printf "%s%s", (NR > 1 ? "|" : ""), $4 }' "$FH"; }
+
+	rm -f "$FH"
+	cpty 'flow sho\tX\r' 'flow show zqf\tX\r' 'flow check zqo\tX\r' 'flow run --d\tX\r' 'flow run zqf\tX\r' '\004'
+	eq "Tab completes Flow subcommands, flow names and options" "$(hist)" "flow show X|flow show zqflow X|flow check zqother X|flow run --dry-run X|flow run zqflow X"
+
+	rm -f "$FH"
+	cpty 'flow show zqflow zqo\tX\r' 'flow list zqf\tX\r' '\004'
+	eq "Tab offers no flow name after the name or after list" "$(hist)" "flow show zqflow zqoX|flow list zqfX"
+
+	rm -f "$FH"
+	cpty 'context us\tX\r' 'context use zqb\tX\r' 'context doc\tX\r' 'context r\tX\r' 'context of\tX\r' 'context au\tX\r' 'context li\tX\r' 'context untr\tX\r' '\004'
+	eq "Tab completes Context subcommands and profile names" "$(hist)" "context use X|context use zqbeta X|context doctor X|context refresh X|context off X|context auto X|context list X|context untrust X"
+
+	rm -f "$FH"
+	cpty 'context tru\tX\r' 'context use zqbeta zqb\tX\r' 'context list zqb\tX\r' '\004'
+	eq "Tab completes trust and offers no profile after the name" "$(hist)" "context trust X|context use zqbeta zqbX|context list zqbX"
+
+	rm -f "$FH"
+	cpty 'echo ${KRYNTAL_TV\tX\r' 'echo ${KRYNTAL_TV}\x1b[D\tY\r' '\004'
+	eq "Tab closes an unfinished \${ once and keeps an existing brace" "$(hist)" 'echo ${KRYNTAL_TVARX}X|echo ${KRYNTAL_TVARXY}'
+	rm -f "$FD/zqflow.flow" "$FD/zqother.kryntal" "$PD/zqbeta.profile"
 fi
 RD="$TMP/rec"
 mkdir -p "$RD/Documents"

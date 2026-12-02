@@ -299,6 +299,21 @@ static int plist_load(struct plist *l, const char *dir)
 	return 0;
 }
 
+void context_names(struct strv *out)
+{
+	char dir[PATH_MAX];
+	struct plist l;
+	int i;
+
+	if (profile_dir(dir, sizeof(dir)) != 0)
+		return;
+	if (plist_load(&l, dir) == 0) {
+		for (i = 0; i < l.n; i++)
+			strv_push(out, xstrdup(l.names[i]));
+	}
+	plist_free(&l);
+}
+
 static int path_within(const char *cwd, const char *m)
 {
 	size_t len = strlen(m);

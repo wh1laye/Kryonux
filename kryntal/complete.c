@@ -572,6 +572,56 @@ static int add_flow(struct state *st, struct comp *c, const char *prefix,
 	return ret;
 }
 
+static void add_context_names(struct comp *c, const char *prefix)
+{
+	struct strv names = { NULL, 0, 0 };
+	size_t pl = strlen(prefix);
+	int i;
+
+	context_names(&names);
+	for (i = 0; i < names.n; i++) {
+		if (has_prefix(names.v[i], prefix, pl))
+			item_add(c, names.v[i], 0);
+	}
+	strv_free(&names);
+}
+
+static int add_context(struct comp *c, const char *prefix, const struct syn *s,
+		       const char *text, int cmd, size_t from)
+{
+	char *sub = NULL;
+	int nargs = 0;
+	size_t tl = strlen(text);
+	int j;
+	int ret = 0;
+
+	for (j = 0; j < s->n; j++) {
+		const struct syn_tok *k = &s->v[j];
+
+		if (k->kind != SYN_WORD || k->cmd != cmd || k->cmdpos || k->target ||
+		    k->e > from || k->e > tl)
+			continue;
+		if (nargs == 0)
+			sub = syn_unquote(text + k->s, k->e - k->s, NULL, NULL);
+		nargs++;
+	}
+	if (!sub) {
+		add_words(c, "list use auto off refresh doctor trust untrust", prefix);
+		return 1;
+	}
+	if (strcmp(sub, "use") == 0) {
+		if (nargs == 1)
+			add_context_names(c, prefix);
+		ret = 1;
+	} else if (strcmp(sub, "list") == 0 || strcmp(sub, "auto") == 0 ||
+		   strcmp(sub, "off") == 0 || strcmp(sub, "refresh") == 0 ||
+		   strcmp(sub, "doctor") == 0) {
+		ret = 1;
+	}
+	free(sub);
+	return ret;
+}
+
 static int add_special(struct state *st, struct comp *c, const char *rname,
 		       const char *prefix, const struct syn *s, const char *text,
 		       int cmd, size_t from, int *pathmode)
@@ -587,6 +637,8 @@ static int add_special(struct state *st, struct comp *c, const char *rname,
 	}
 	if (strcmp(rname, "flow") == 0)
 		return add_flow(st, c, prefix, s, text, cmd, from);
+	if (strcmp(rname, "context") == 0)
+		return add_context(c, prefix, s, text, cmd, from);
 	if (strcmp(rname, "lang") == 0) {
 		add_words(c, "en ru", prefix);
 		return 1;

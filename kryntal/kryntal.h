@@ -419,6 +419,7 @@ char *flow_inline_def(const char *line);
 
 int context_builtin(struct state *st, int argc, char **argv);
 void context_auto(struct state *st);
+void context_names(struct strv *out);
 int context_pin(const struct state *st);
 void context_replay(struct state *st, const char *profile, int pin, const char *snap);
 void context_free(struct state *st);

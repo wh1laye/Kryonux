@@ -28,6 +28,8 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - `make check` covers the new `flow check` rules and the `flow not found` message
 
 #### Added
+- Tab completion for Context: `context` offers the subcommands `list`, `use`, `auto`, `off`, `refresh`, `doctor`, `trust` and `untrust`; `context use` offers the names of the available profiles (from `NAME.profile` files) and nothing after the name has been typed; `trust` and `untrust` complete directories
+- `make check` covers Tab completion for Flow (subcommands, flow names from `NAME.flow` and `NAME.kryntal`, `--dry-run`, no name after the name) and for Context, and an unfinished `${` with and without a closing `}` after the cursor
 - Tab completion for Flow: `flow` offers the subcommands `list`, `run`, `show` and `check` together with the names of the available flows (from the config and from `NAME.flow` and `NAME.kryntal` files); `flow run` offers `--dry-run` and `--` and then the flow name, and `flow show` and `flow check` offer the flow name; no name is offered after the name has already been typed
 - `tests/ptydrive.py` is restored: it starts the shell in a pseudo-terminal, decodes `\r`, `\t`, octal and `\x` escapes in its arguments, sends each argument after the output settles and the shell is the foreground process, honours `PTY_COLS` and `PTY_ROWS`, prints the session output and returns the shell exit status, so the interactive `make check` cases run again
 - `.github/workflows/kryntal.yml` builds Kryntal and runs `make -C kryntal check` on `x86_64` and ARM64 runners, then checks `install.sh` and `uninstall.sh` and the driver syntax
