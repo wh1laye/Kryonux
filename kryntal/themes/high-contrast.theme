@@ -1,0 +1,12 @@
+color_dir = bold+bright_cyan
+color_ok = bold+bright_green
+color_err = bold+bright_red
+color_time = white
+color_user = bold+bright_yellow
+color_host = bold+bright_magenta
+color_sep = white
+color_dur = bold+bright_yellow
+color_git = bold+bright_blue
+color_git_dirty = bold+bright_red
+color_git_staged = bold+bright_green
+color_git_untracked = bold+bright_yellow

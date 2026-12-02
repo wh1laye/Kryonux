@@ -1,0 +1,12 @@
+color_dir = #005f87
+color_ok = #2e7d32
+color_err = #c62828
+color_time = #757575
+color_user = #8a6d00
+color_host = #6a1b9a
+color_sep = #9e9e9e
+color_dur = #bf5b00
+color_git = #00695c
+color_git_dirty = #c62828
+color_git_staged = #2e7d32
+color_git_untracked = #8a6d00

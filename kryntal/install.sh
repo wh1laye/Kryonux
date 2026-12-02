@@ -77,13 +77,14 @@ main() {
 
 	printf 'Building Kryntal from source...\n'
 	make -C "$SELF" clean >/dev/null
-	make -C "$SELF"
+	make -C "$SELF" PREFIX="$PREFIX"
 	printf 'Installing to %s%s...\n' "$DESTDIR" "$PREFIX"
 	make -C "$SELF" install PREFIX="$PREFIX" DESTDIR="$DESTDIR"
 	make -C "$SELF" clean >/dev/null
 
 	printf 'Installed: %s%s/bin/kryntal\n' "$DESTDIR" "$PREFIX"
 	printf 'Config: ~/.config/kryntal/config (example: %s/share/kryntal/config.example)\n' "$PREFIX"
+	printf 'Themes: %s/share/kryntal/themes (your own go to ~/.config/kryntal/themes); set "theme = NAME" in the config.\n' "$PREFIX"
 	printf 'Language: set "lang = en" or "lang = ru" in the config, or export KRYNTAL_LANG.\n'
 	case :${PATH:-}: in
 		*":$PREFIX/bin:"*) ;;

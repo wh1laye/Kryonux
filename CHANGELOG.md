@@ -47,7 +47,21 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - Built-in `prompt [-c]` previews the rendered prompt; `config` lists the new keys; `help` and `--help` texts exist in English and Russian
 - About 70 new `make check` cases for tokens, shortening, UTF-8 and hostile names, statuses, colours and palettes, config errors and the interactive prompt, duration and continuation prompt through a pseudo-terminal
 
+- Live Git information in the prompt (`git.c`): the new `%g` token shows the current branch with change indicators, `%G` shows only the indicators and `%b` only the branch; staged (`+`), dirty (`*`, unstaged changes, deletions and conflicts) and untracked (`?`) states come from one `git status --porcelain=v2` run per prompt with a `git_timeout` (default 500 ms), the branch is read from `HEAD` first so it still shows when `git` is missing or slow, and linked worktrees, submodule `.git` files, repositories without commits and a detached `HEAD` (`@` and the short hash) are handled; nothing is shown outside a repository and the repository is found without starting `git`
+- Git keys `git`, `git_timeout`, `git_max`, `git_prefix`, `git_staged`, `git_dirty`, `git_untracked` and `git_clean`, the colour roles `git`, `git_dirty`, `git_staged` and `git_untracked` (`color_*` keys, `%{git}` markers and every built-in palette), and `config` lines for them; an empty symbol hides an indicator and an empty `git_untracked` skips the untracked scan
+- The prompt never runs code from a repository: `git` is started with `core.fsmonitor=false`, optional locks and terminal prompts off, `/dev/null` as input and its own process group, and is killed when the timeout expires
+- Colour themes (`theme.c`): `theme = NAME` in the config loads `NAME.theme` from `~/.config/kryntal/themes/` (`XDG_CONFIG_HOME` and `KRYNTAL_THEMES` overrides), then from `PREFIX/share/kryntal/themes/`, then falls back to a built-in palette of that name; a theme file sets `color_ROLE` keys and optionally a base `palette`, and the order of strength is the config `color_*` keys, the theme and the palette; bad lines are reported with the theme file name and line number
+- Ten ready-made themes in `kryntal/themes/`: `catppuccin`, `forest`, `gruvbox`, `high-contrast`, `light`, `monokai`, `ocean`, `one-dark`, `sunset` and `tokyo-night`; `make install` and `install.sh` copy them to `share/kryntal/themes` and `uninstall.sh` removes them
+- Built-in `theme [NAME]` lists every theme with its source and marks the active one, or switches the theme for the current session; `Tab` completes theme names; English and Russian messages for the theme and Git features, `help` and `--help` (`KRYNTAL_THEMES`)
+- About 120 new `make check` cases for the Git segment (states, symbols, shortening, detached HEAD, worktrees, empty repositories, a hung or missing `git`, a hostile `core.fsmonitor`, colours, the live interactive prompt) and for themes (lookup order, precedence, errors, listing, switching, every shipped theme)
+
 #### Changed
+- The default `prompt` now contains `%g`, so the branch and changes show inside a Git repository without any configuration; outside a repository the prompt looks as before
+- `config_report` is split into `config_report_from`; config issues can point at a theme file
+- `kryntal/README.md`: stage 2.2B, new "Git" and "Themes" sections, the new tokens, keys and roles, `theme` in the built-in list
+- `kryntal/config.example`: the `%g` tokens, `theme`, `git*` keys and the new colour roles
+- `AGENTS.md`: the Kryntal layout lists `git.c`, `theme.c` and `themes/`
+- `Makefile`: builds `git.c` and `theme.c` and compiles in the system themes directory from `PREFIX`; `install.sh` passes `PREFIX` to the build
 - `edit_readline` takes the shell state instead of the history so the editor can see aliases, functions, variables and the config
 - `kryntal/README.md`: stage 2.1, new "Syntax highlighting", "Tab completion" and "History suggestions" sections and the `highlight` / `suggest` keys; was stage 1.2B-2, a new "History and line editing" section and the `history` built-in in the list
 - `AGENTS.md`: the Kryntal layout lists `tests/ptydrive.py`

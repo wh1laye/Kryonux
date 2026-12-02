@@ -80,6 +80,10 @@ main() {
 	fi
 	if [ -d "$SHARE" ]; then
 		rm -f "$SHARE/config.example"
+		if [ -d "$SHARE/themes" ]; then
+			rm -f "$SHARE"/themes/*.theme
+			rmdir "$SHARE/themes" 2>/dev/null || true
+		fi
 		rmdir "$SHARE" 2>/dev/null || true
 		printf 'Removed %s\n' "$SHARE"
 		REMOVED=1

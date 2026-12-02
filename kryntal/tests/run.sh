@@ -929,7 +929,7 @@ has "empty symbol is reported" "$err" "config:9: invalid value, ignored"
 has "bad prompt_cont colour is reported" "$err" "config:10: invalid value, ignored"
 has "unterminated colour brace is reported" "$err" "config:11: invalid value, ignored"
 out=$("$BIN" -c 'config' 2>/dev/null)
-has "bad values fall back to the default prompt" "$out" 'prompt = %{dir}%d%{/}%s%T %{state}%p%{/} '
+has "bad values fall back to the default prompt" "$out" 'prompt = %{dir}%d%{/}%g%s%T %{state}%p%{/} '
 has "config shows the palette" "$out" "palette = default"
 has "config shows dir_max" "$out" "dir_max = 40"
 has "config shows dir_style" "$out" "dir_style = truncate"
@@ -1230,6 +1230,280 @@ if command -v python3 >/dev/null 2>&1; then
 else
 	printf 'skip interactive history tests (python3 not found)\n'
 fi
+
+THEMES_SRC=$(cd "$(dirname "$0")/../themes" 2>/dev/null && pwd)
+TD="$HOME/.config/kryntal/themes"
+mkdir -p "$TD"
+
+pcfg 'prompt = "%{dir}%d%{/}"' 'theme = mine'
+printf 'color_dir = bold+red\n' > "$TD/mine.theme"
+eq "a user theme sets a role colour" "$(pr / 'prompt -c')" "${PE}[1;31m/${PE}[0m"
+pcfg 'prompt = "%{dir}%d%{/}"' 'theme = mine' 'palette = nord'
+eq "a theme beats the palette" "$(pr / 'prompt -c')" "${PE}[1;31m/${PE}[0m"
+pcfg 'prompt = "%{dir}%d%{/}"' 'theme = mine' 'color_dir = "#00ff00"'
+eq "color_dir in the config beats the theme" "$(pr / 'prompt -c')" "${PE}[38;2;0;255;0m/${PE}[0m"
+pcfg 'prompt = "%{ok}x%{/}"' 'theme = mine'
+eq "roles missing from a theme come from the palette" "$(pr / 'prompt -c')" "${PE}[32mx${PE}[0m"
+printf 'palette = nord\n' > "$TD/based.theme"
+pcfg 'prompt = "%{dir}%d%{/}"' 'theme = based'
+eq "a theme can pick a base palette" "$(pr / 'prompt -c')" "${PE}[38;2;136;192;208m/${PE}[0m"
+pcfg 'prompt = "%{dir}%d%{/}"' 'theme = based' 'palette = dracula'
+eq "an explicit palette beats the base palette of a theme" "$(pr / 'prompt -c')" "${PE}[38;2;139;233;253m/${PE}[0m"
+pcfg 'prompt = "%{dir}%d%{/}"' 'theme = nord'
+eq "a built-in palette name works as a theme" "$(pr / 'prompt -c')" "${PE}[38;2;136;192;208m/${PE}[0m"
+printf 'color_dir = red\n' > "$TD/nord.theme"
+eq "a user theme shadows the built-in one" "$(pr / 'prompt -c')" "${PE}[31m/${PE}[0m"
+rm -f "$TD/nord.theme"
+pcfg 'prompt = "%{git_dirty}x%{/}"' 'theme = gitc'
+printf 'color_git_dirty = "#ff0000"\n' > "$TD/gitc.theme"
+eq "a theme can set the git roles" "$(pr / 'prompt -c')" "${PE}[38;2;255;0;0mx${PE}[0m"
+
+pcfg 'theme = nosuchtheme'
+err=$("$BIN" -c 'true' 2>&1)
+has "a missing theme is reported with its line" "$err" "config:2: theme not found, ignored"
+out=$("$BIN" -c 'config' 2>/dev/null)
+has "a missing theme is dropped" "$out" "theme = "
+lacks "a missing theme is not kept" "$out" "nosuchtheme"
+pcfg 'theme = ../evil'
+err=$("$BIN" -c 'true' 2>&1)
+has "a theme name with a path is rejected" "$err" "config:2: invalid value, ignored"
+pcfg 'theme = ""'
+err=$("$BIN" -c 'true' 2>&1)
+has "an empty theme name is rejected" "$err" "config:2: invalid value, ignored"
+pcfg 'theme = ru-test'
+printf '# note\n\ncolor_dir = nope\nbogus = 1\njunk\npalette = nothing\ncolor_ok = red\n' > "$TD/ru-test.theme"
+err=$("$BIN" -c 'true' 2>&1)
+has "a bad theme value is reported with the theme file" "$err" "ru-test.theme:3: invalid value, ignored"
+has "an unknown theme key is reported" "$err" "ru-test.theme:4: unknown key, ignored"
+has "an invalid theme line is reported" "$err" "ru-test.theme:5: invalid line, ignored"
+has "a bad theme palette is reported" "$err" "ru-test.theme:6: invalid value, ignored"
+pcfg 'prompt = "%{ok}x%{/}"' 'theme = ru-test'
+eq "valid lines of a damaged theme still apply" "$(cd / && "$ABSBIN" -c 'prompt -c' 2>/dev/null)" "${PE}[31mx${PE}[0m"
+err=$(KRYNTAL_LANG=ru "$BIN" -c 'true' 2>&1)
+has "theme warnings are translated" "$err" "ru-test.theme:3: некорректное значение, пропущено"
+pcfg 'theme = gone'
+err=$(KRYNTAL_LANG=ru "$BIN" -c 'true' 2>&1)
+has "a missing theme is reported in Russian" "$err" "тема не найдена, пропущена"
+
+mkdir -p "$TMP/othertheme" "$TMP/xdg/kryntal/themes"
+printf 'color_dir = cyan\n' > "$TMP/othertheme/envt.theme"
+printf 'color_dir = magenta\n' > "$TMP/xdg/kryntal/themes/xdgt.theme"
+pcfg 'prompt = "%{dir}%d%{/}"' 'theme = envt'
+eq "KRYNTAL_THEMES selects the directory" "$(cd / && KRYNTAL_THEMES="$TMP/othertheme" "$ABSBIN" -c 'prompt -c' 2>&1)" "${PE}[36m/${PE}[0m"
+pcfg 'prompt = "%{dir}%d%{/}"' 'theme = xdgt'
+eq "XDG_CONFIG_HOME moves the themes directory" "$(cd / && KRYNTAL_CONFIG="$PCFG" XDG_CONFIG_HOME="$TMP/xdg" "$ABSBIN" -c 'prompt -c' 2>&1)" "${PE}[35m/${PE}[0m"
+pcfg 'prompt = "%{dir}%d%{/}"' 'theme = envt'
+err=$(cd / && "$ABSBIN" -c 'true' 2>&1)
+has "a theme outside the themes directory is not found" "$err" "theme not found"
+
+pcfg 'prompt = "%{dir}%d%{/}"' 'theme = mine'
+out=$("$BIN" -c 'theme' 2>&1)
+has "theme lists the built-in themes" "$out" "nord"
+has "theme lists user themes" "$out" "mine"
+has "theme marks the active theme" "$out" "* mine"
+has "theme labels the source" "$out" "user"
+has "theme shows a header" "$out" "Themes (* marks the active one):"
+out=$(KRYNTAL_LANG=ru "$BIN" -c 'theme' 2>&1)
+has "theme list is translated" "$out" "пользовательская"
+out=$(pr / 'theme nord; prompt -c')
+has "theme NAME switches the theme for the session" "$out" "${PE}[38;2;136;192;208m/${PE}[0m"
+has "theme NAME confirms the switch" "$out" "Theme switched to nord for this session."
+out=$(KRYNTAL_LANG=ru "$BIN" -c 'theme nord' 2>&1)
+has "the theme switch message is translated" "$out" "Тема переключена на nord для текущего сеанса."
+out=$(pr / 'theme nord; theme' )
+has "the session theme is the active one in the list" "$out" "* nord"
+out=$(pr / 'theme nosuch; echo rc=$?; prompt -c')
+has "an unknown theme is reported" "$out" "kryntal: theme: unknown theme: nosuch"
+has "an unknown theme gives status 1" "$out" "rc=1"
+has "an unknown theme keeps the active theme" "$out" "${PE}[1;31m/${PE}[0m"
+out=$(pr / 'theme a b; echo rc=$?')
+has "theme with too many arguments is a usage error" "$out" "usage: theme [NAME]"
+has "theme usage gives status 2" "$out" "rc=2"
+out=$(pr / 'theme ../x; echo rc=$?')
+has "a bad theme name is unknown" "$out" "unknown theme: ../x"
+out=$("$BIN" -c 'help')
+has "help lists theme" "$out" "theme [NAME]"
+out=$("$BIN" --help)
+has "usage lists KRYNTAL_THEMES" "$out" "KRYNTAL_THEMES"
+out=$("$BIN" -c 'config' 2>/dev/null)
+has "config shows the theme" "$out" "theme = mine"
+
+if [ -n "$THEMES_SRC" ]; then
+	N_SHIPPED=0
+	for f in "$THEMES_SRC"/*.theme; do
+		[ -f "$f" ] || continue
+		name=$(basename "$f" .theme)
+		N_SHIPPED=$((N_SHIPPED + 1))
+		pcfg 'prompt = "%d"' "theme = $name"
+		err=$(KRYNTAL_THEMES="$THEMES_SRC" "$BIN" -c 'true' 2>&1)
+		eq "shipped theme $name loads without warnings" "$err" ""
+		roles=$(grep -c '^color_' "$f")
+		eq "shipped theme $name sets all 12 roles" "$roles" "12"
+	done
+	if [ "$N_SHIPPED" -ge 8 ]; then ok "at least 8 shipped themes"; else bad "at least 8 shipped themes"; fi
+	pcfg 'prompt = "%{dir}%d%{/}"' 'theme = gruvbox'
+	eq "a shipped theme colours the prompt" "$(cd / && KRYNTAL_THEMES="$THEMES_SRC" "$ABSBIN" -c 'prompt -c' 2>&1)" "${PE}[38;2;131;165;152m/${PE}[0m"
+fi
+
+pcfg 'prompt = "[%g]"' 'separator = ""' 'git = maybe' 'git_timeout = 5' 'git_max = 2'
+err=$("$BIN" -c 'true' 2>&1)
+has "a bad git switch is reported" "$err" "config:4: invalid value, ignored"
+has "a too small git_timeout is reported" "$err" "config:5: invalid value, ignored"
+has "a too small git_max is reported" "$err" "config:6: invalid value, ignored"
+pcfg 'git_prefix = "0123456789012345678901234567890123"' 'git_dirty = ""' 'git_clean = "a"'
+err=$("$BIN" -c 'true' 2>&1)
+has "a too long git_prefix is reported" "$err" "config:2: invalid value, ignored"
+lacks "an empty git_dirty is a valid value" "$err" "config:3:"
+pcfg 'prompt = "x"'
+out=$("$BIN" -c 'config' 2>/dev/null)
+has "config shows git" "$out" "git = on"
+has "config shows git_timeout" "$out" "git_timeout = 500"
+has "config shows git_max" "$out" "git_max = 24"
+has "config shows git_dirty" "$out" "git_dirty = *"
+has "config shows git_staged" "$out" "git_staged = +"
+has "config shows git_untracked" "$out" "git_untracked = ?"
+
+if command -v git >/dev/null 2>&1; then
+	export GIT_CONFIG_NOSYSTEM=1
+	GR="$TMP/repo"
+	mkdir -p "$GR/sub/deep"
+	git init -q "$GR" 2>/dev/null
+	git -C "$GR" symbolic-ref HEAD refs/heads/main
+	printf 'one\n' > "$GR/a.txt"
+	git -C "$GR" add a.txt
+	git -C "$GR" -c user.name=t -c user.email=t@t commit -qm init
+
+	pcfg 'prompt = "[%g]"' 'separator = ""'
+	eq "no git segment outside a repository" "$(pr "$TMP" prompt)" "[]"
+	eq "a clean repository shows the branch" "$(pr "$GR" prompt)" "[main]"
+	eq "a subdirectory shows the branch" "$(pr "$GR/sub/deep" prompt)" "[main]"
+	pcfg 'prompt = "%b"'
+	eq "%b prints only the branch name" "$(pr "$GR" prompt)" "main"
+	eq "%b is empty outside a repository" "$(pr "$TMP" prompt)" ""
+	pcfg 'prompt = "[%g]"' 'separator = ""'
+
+	printf 'two\n' >> "$GR/a.txt"
+	eq "an unstaged change is dirty" "$(pr "$GR" prompt)" "[main *]"
+	git -C "$GR" add a.txt
+	eq "a staged change is staged" "$(pr "$GR" prompt)" "[main +]"
+	printf 'three\n' >> "$GR/a.txt"
+	eq "staged and dirty are shown together" "$(pr "$GR" prompt)" "[main +*]"
+	printf 'x\n' > "$GR/new.txt"
+	eq "an untracked file is shown after the others" "$(pr "$GR" prompt)" "[main +*?]"
+	pcfg 'prompt = "%G"'
+	eq "%G prints only the indicators" "$(pr "$GR" prompt)" "+*?"
+	pcfg 'prompt = "[%g]"' 'separator = ""' 'git_dirty = "!"' 'git_staged = "S"' 'git_untracked = "U"'
+	eq "indicator symbols are configurable" "$(pr "$GR" prompt)" "[main S!U]"
+	pcfg 'prompt = "[%g]"' 'separator = ""' 'git_dirty = ""'
+	eq "an empty symbol hides the indicator" "$(pr "$GR" prompt)" "[main +?]"
+	git -C "$GR" checkout -q -- a.txt 2>/dev/null
+	git -C "$GR" reset -q
+	git -C "$GR" checkout -q -- a.txt
+	eq "only an untracked file is shown" "$(pr "$GR" prompt)" "[main ?]"
+	pcfg 'prompt = "[%g]"' 'separator = ""' 'git_untracked = ""'
+	eq "git_untracked empty skips untracked files" "$(pr "$GR" prompt)" "[main]"
+	pcfg 'prompt = "[%g]"' 'separator = ""'
+	rm -f "$GR/new.txt"
+	eq "the repository is clean again" "$(pr "$GR" prompt)" "[main]"
+	pcfg 'prompt = "[%g]"' 'separator = ""' 'git_clean = "ok"'
+	eq "git_clean marks a clean repository" "$(pr "$GR" prompt)" "[main ok]"
+	pcfg 'prompt = "[%g]"' 'separator = ""' 'git_prefix = "on "'
+	eq "git_prefix goes before the branch" "$(pr "$GR" prompt)" "[on main]"
+	pcfg 'prompt = "[%g]"' 'git = off'
+	eq "git = off removes the segment" "$(pr "$GR" prompt)" "[]"
+	pcfg 'prompt = "[%g]"'
+	eq "the segment starts with the separator" "$(pr "$GR" prompt)" "[ main]"
+	pcfg 'prompt = "[%g]"' 'separator = " | "'
+	eq "a custom separator precedes the segment" "$(pr "$GR" prompt)" "[ | main]"
+
+	printf 'two\n' >> "$GR/a.txt"
+	pcfg 'prompt = "%g"' 'separator = ""' 'palette = default'
+	eq "the git segment is coloured by role" "$(pr "$GR" 'prompt -c')" "${PE}[34mmain${PE}[0m ${PE}[31m*${PE}[0m"
+	pcfg 'prompt = "%g"' 'separator = ""' 'palette = default' 'color_git = red' 'color_git_dirty = blue'
+	eq "git colours can be overridden" "$(pr "$GR" 'prompt -c')" "${PE}[31mmain${PE}[0m ${PE}[34m*${PE}[0m"
+	pcfg 'prompt = "%{git}x%{/}%{git_staged}y%{/}%{git_untracked}z%{/}"' 'palette = default'
+	eq "git roles work as colour markers" "$(pr "$GR" 'prompt -c')" "${PE}[34mx${PE}[0m${PE}[32my${PE}[0m${PE}[33mz${PE}[0m"
+	pcfg 'prompt = "%g"' 'separator = ""' 'palette = none'
+	eq "palette none leaves the segment plain" "$(pr "$GR" 'prompt -c')" "main *"
+	pcfg 'prompt = "%g"' 'separator = ""'
+	eq "colours are dropped without a terminal" "$(pr "$GR" prompt)" "main *"
+	git -C "$GR" checkout -q -- a.txt
+
+	pcfg 'prompt = "[%g]"' 'separator = ""' 'git_max = 6'
+	git -C "$GR" checkout -q -b feature-long-name
+	eq "a long branch name is shortened" "$(pr "$GR" prompt)" "[fea...]"
+	pcfg 'prompt = "[%g]"' 'separator = ""' 'git_max = 0'
+	eq "git_max = 0 keeps the whole branch name" "$(pr "$GR" prompt)" "[feature-long-name]"
+	git -C "$GR" checkout -q -b 'ветка-очень-длинная'
+	pcfg 'prompt = "[%g]"' 'separator = ""' 'git_max = 8'
+	eq "branch shortening counts UTF-8 characters" "$(pr "$GR" prompt)" "[ветка...]"
+	git -C "$GR" checkout -q main
+
+	git -C "$GR" checkout -q --detach
+	pcfg 'prompt = "[%g]"' 'separator = ""'
+	out=$(pr "$GR" prompt)
+	if printf '%s' "$out" | grep -Eq '^\[@[0-9a-f]{7}\]$'; then ok "a detached HEAD shows a short hash"; else bad "a detached HEAD shows a short hash (got '$out')"; fi
+	git -C "$GR" checkout -q main
+
+	git -C "$GR" worktree add -q -b side "$TMP/wt" 2>/dev/null
+	eq "a linked worktree shows its branch" "$(pr "$TMP/wt" prompt)" "[side]"
+	printf 'w\n' > "$TMP/wt/w.txt"
+	pcfg 'prompt = "[%g]"' 'separator = ""'
+	eq "a linked worktree shows its own state" "$(pr "$TMP/wt" prompt)" "[side ?]"
+
+	mkdir -p "$TMP/fresh"
+	git init -q "$TMP/fresh" 2>/dev/null
+	git -C "$TMP/fresh" symbolic-ref HEAD refs/heads/trunk
+	eq "a repository without commits shows its branch" "$(pr "$TMP/fresh" prompt)" "[trunk]"
+	printf 'u\n' > "$TMP/fresh/u.txt"
+	eq "a repository without commits shows untracked files" "$(pr "$TMP/fresh" prompt)" "[trunk ?]"
+
+	mkdir -p "$TMP/fakebin" "$TMP/nobin"
+	printf '#!/bin/sh\nsleep 5\n' > "$TMP/fakebin/git"
+	chmod +x "$TMP/fakebin/git"
+	pcfg 'prompt = "[%g]"' 'separator = ""' 'git_timeout = 100'
+	T0=$(date +%s)
+	out=$(cd "$GR" && PATH="$TMP/fakebin:$PATH" "$ABSBIN" -c prompt 2>&1)
+	T1=$(date +%s)
+	eq "a hung git still shows the branch" "$out" "[main]"
+	if [ $((T1 - T0)) -le 3 ]; then ok "a hung git is stopped by git_timeout"; else bad "a hung git is stopped by git_timeout"; fi
+	out=$(cd "$GR" && PATH="$TMP/nobin" "$ABSBIN" -c prompt 2>&1)
+	eq "a missing git binary still shows the branch" "$out" "[main]"
+
+	printf 'two\n' >> "$GR/a.txt"
+	git -C "$GR" config core.fsmonitor "touch $TMP/pwned"
+	pcfg 'prompt = "[%g]"' 'separator = ""'
+	eq "a hostile core.fsmonitor does not break the prompt" "$(pr "$GR" prompt)" "[main *]"
+	if [ -e "$TMP/pwned" ]; then bad "a hostile core.fsmonitor is not executed"; else ok "a hostile core.fsmonitor is not executed"; fi
+	git -C "$GR" config --unset core.fsmonitor
+	git -C "$GR" checkout -q -- a.txt
+
+	printf 'q\n' > "$GR/conflict.txt"
+	pcfg 'prompt = "%d%g" ' 'separator = ""' 'dir_max = 0'
+	out=$(pr "$GR/sub" prompt)
+	has "the directory and the git segment combine" "$out" "main"
+	rm -f "$GR/conflict.txt"
+
+	if [ -n "${TESTDIR:-}" ]; then
+		pcfg 'prompt = "%g> "' 'separator = ""' 'palette = none'
+		out=$(cd "$GR" && python3 "$TESTDIR/ptydrive.py" "$PBIN" 'printf x >> a.txt\r' '\004' 2>&1)
+		has "the interactive prompt shows the branch" "$out" "main> "
+		has "the interactive prompt updates after a change" "$out" "main *> "
+		git -C "$GR" checkout -q -- a.txt
+	fi
+
+	out=$(printf 'prompt\n' | (cd "$GR" && "$ABSBIN" 2>&1))
+	has "a piped session renders the git segment on demand" "$out" "main"
+else
+	printf 'skip git prompt tests (git not found)\n'
+fi
+if [ -n "${TESTDIR:-}" ]; then
+	pcfg 'prompt = "%d> "' 'palette = none'
+	printf 'color_dir = red\n' > "$TD/zzmine.theme"
+	out=$(python3 "$TESTDIR/ptydrive.py" "$PBIN" 'theme zzm\t' '\003' '\004' 2>&1)
+	has "Tab completes theme names" "$out" " zzmine "
+fi
+rm -f "$PCFG"
 
 printf '%s: %s tests, %s failed\n' "$0" "$N" "$FAILS"
 [ "$FAILS" -eq 0 ]

@@ -8,12 +8,15 @@
 #include "messages.h"
 
 #define KRYNTAL_VERSION "0.0.1"
-#define DEFAULT_PROMPT "%{dir}%d%{/}%s%T %{state}%p%{/} "
+#define DEFAULT_PROMPT "%{dir}%d%{/}%g%s%T %{state}%p%{/} "
 #define CONT_PROMPT "> "
 #define PROMPT_MAX 256
 #define PROMPT_TEXT_MAX 32
 #define PROMPT_COLOR_MAX 48
 #define ISSUES_MAX 16
+#define THEME_NAME_MAX 64
+#define GIT_BRANCH_MAX 256
+#define GIT_TIMEOUT_DEFAULT 500
 #define ARGS_MAX 256
 #define PIPE_MAX 128
 #define FD_MAX 255
@@ -35,6 +38,7 @@ enum msg { MESSAGES(X_ID) M_COUNT };
 struct issue {
 	enum msg id;
 	int line;
+	int theme;
 };
 
 enum def_kind { DEF_ALIAS, DEF_FUNC };
@@ -45,7 +49,19 @@ struct cfgdef {
 	char *text;
 };
 
-enum pcolor { PC_DIR, PC_OK, PC_ERR, PC_TIME, PC_USER, PC_HOST, PC_SEP, PC_DUR, PC_COUNT };
+enum pcolor {
+	PC_DIR, PC_OK, PC_ERR, PC_TIME, PC_USER, PC_HOST, PC_SEP, PC_DUR,
+	PC_GIT, PC_GIT_DIRTY, PC_GIT_STAGED, PC_GIT_UNTRACKED, PC_COUNT
+};
+
+struct themedata {
+	char name[THEME_NAME_MAX];
+	char path[PATH_MAX];
+	char palette[PROMPT_TEXT_MAX];
+	char color[PC_COUNT][PROMPT_COLOR_MAX];
+	unsigned char colorset[PC_COUNT];
+	int has_palette;
+};
 
 struct promptcfg {
 	char cont[PROMPT_MAX];
@@ -59,6 +75,18 @@ struct promptcfg {
 	char ellipsis[PROMPT_TEXT_MAX];
 	char color[PC_COUNT][PROMPT_COLOR_MAX];
 	unsigned char colorset[PC_COUNT];
+	int palette_set;
+	char theme[THEME_NAME_MAX];
+	int theme_line;
+	struct themedata td;
+	int git;
+	long git_timeout;
+	int git_max;
+	char git_prefix[PROMPT_TEXT_MAX];
+	char git_dirty[PROMPT_TEXT_MAX];
+	char git_staged[PROMPT_TEXT_MAX];
+	char git_untracked[PROMPT_TEXT_MAX];
+	char git_clean[PROMPT_TEXT_MAX];
 	long duration_min;
 	int dir_max;
 	int dir_keep;
@@ -79,6 +107,16 @@ struct config {
 	struct cfgdef *defs;
 	int ndefs;
 	int dcap;
+};
+
+struct gitinfo {
+	int found;
+	int status_ok;
+	int detached;
+	int dirty;
+	int staged;
+	int untracked;
+	char branch[GIT_BRANCH_MAX];
 };
 
 struct var {
@@ -287,6 +325,8 @@ void config_load(struct config *c);
 void config_report(const struct config *c);
 void config_free(struct config *c);
 void config_apply(struct state *st);
+void config_add_issue(struct config *c, enum msg id, int line, int theme);
+void config_report_from(const struct config *c, int first);
 
 void prompt_cfg_init(struct config *c);
 int prompt_cfg_key(struct config *c, const char *key, const char *val);
@@ -296,6 +336,18 @@ char *prompt_render(struct state *st, const char *fmt, int color);
 void prompt_config_print(const struct config *c);
 char *prompt_short_path(const char *path, size_t max, int keep, const char *ellipsis, int fish);
 char *prompt_duration(long ms);
+int prompt_theme_key(struct themedata *t, const char *key, const char *val);
+const char *prompt_palette_name(const char *name);
+size_t prompt_palette_count(void);
+const char *prompt_palette_at(size_t i);
+
+int git_info(const struct promptcfg *p, struct gitinfo *g);
+
+int theme_name_valid(const char *name);
+void theme_clear(struct promptcfg *p);
+int theme_resolve(struct config *c);
+int theme_list(const struct config *c);
+char *theme_names(void);
 
 int list_parse(const char *line, struct list *l, char *errtok, size_t errsz);
 void list_free(struct list *l);

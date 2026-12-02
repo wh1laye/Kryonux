@@ -4,16 +4,24 @@ lang = en
 
 # prompt format: %d directory, %D full directory, %u user, %h host, %t time,
 # %s exit code after a failure, %T duration of the last command, %p symbol,
+# %g git branch and changes, %G git changes only, %b git branch only,
 # %e exit code, %r duration, %| separator, %% percent sign,
 # %{dir} %{state} %{red} %{bold+#ff8800} %{208} start a colour, %{/} ends it
-prompt = "%{dir}%d%{/}%s%T %{state}%p%{/} "
+prompt = "%{dir}%d%{/}%g%s%T %{state}%p%{/} "
 # prompt_cont = "> "
 
 # palette = default | solarized | nord | dracula | mono | none
 # color_NAME overrides one role: dir ok err time user host sep dur
+# git git_dirty git_staged git_untracked
 palette = default
 # color_dir = "bold+cyan"
 # color_err = "#ff5555"
+
+# theme = NAME reads NAME.theme from ~/.config/kryntal/themes, then from
+# the system themes directory, then uses a built-in palette of that name;
+# ready-made: catppuccin forest gruvbox high-contrast light monokai ocean
+# one-dark sunset tokyo-night; run "theme" to list them
+# theme = tokyo-night
 
 symbol = ">"
 # symbol_error = "!"
@@ -21,6 +29,15 @@ symbol = ">"
 # separator = " "
 # status_error = "rc="
 # status_ok = ""
+
+# git = on | off; the branch and the change marks of %g
+# git_timeout = milliseconds to wait for git status; git_max = branch columns
+# git_prefix = "on "; marks: git_staged = "+" git_dirty = "*" git_untracked = "?"
+# an empty mark hides it; an empty git_untracked skips the untracked scan
+# git_clean = "=" is shown when nothing changed
+git = on
+git_timeout = 500
+git_max = 24
 
 # duration_min = milliseconds before the run time is shown
 duration_min = 1000

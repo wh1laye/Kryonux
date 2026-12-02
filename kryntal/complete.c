@@ -523,6 +523,13 @@ static int add_special(struct state *st, struct comp *c, const char *rname,
 		add_words(c, "clear", prefix);
 		return 1;
 	}
+	if (strcmp(rname, "theme") == 0) {
+		char *names = theme_names();
+
+		add_words(c, names, prefix);
+		free(names);
+		return 1;
+	}
 	if (strcmp(rname, "unalias") == 0 || (strcmp(rname, "alias") == 0 && !strchr(prefix, '='))) {
 		for (i = 0; i < st->naliases; i++) {
 			if (has_prefix(st->aliases[i].name, prefix, pl))

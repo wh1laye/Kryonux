@@ -40,6 +40,8 @@
 	  "  history [N|clear]   показать или очистить историю команд") \
 	X(M_HELP_PROMPT, "  prompt [-c]         preview the prompt (-c with colours)", \
 	  "  prompt [-c]         показать приглашение (-c с цветами)") \
+	X(M_HELP_THEME, "  theme [NAME]        list the colour themes or switch the theme", \
+	  "  theme [ИМЯ]         показать цветовые темы или сменить тему") \
 	X(M_HELP_VERSION, "  version             print the version", \
 	  "  version             показать версию") \
 	X(M_HELP_TAIL, "Any other command is started as an external program.", \
@@ -55,6 +57,10 @@
 	  "Функции: name() { cmd; ... } или fn name { cmd; ... }; $1..$9 $# $@ $* в теле") \
 	X(M_ERR_PROMPT_USAGE, "kryntal: prompt: usage: prompt [-c]", \
 	  "kryntal: prompt: использование: prompt [-c]") \
+	X(M_ERR_THEME_USAGE, "kryntal: theme: usage: theme [NAME]", \
+	  "kryntal: theme: использование: theme [ИМЯ]") \
+	X(M_ERR_THEME_UNKNOWN, "kryntal: theme: unknown theme: {}", \
+	  "kryntal: theme: неизвестная тема: {}") \
 	X(M_ERR_HISTORY_USAGE, "kryntal: history: usage: history [N | clear]", \
 	  "kryntal: history: использование: history [N | clear]") \
 	X(M_ERR_HISTORY_IO, "kryntal: history: {}", "kryntal: history: {}") \
@@ -130,6 +136,13 @@
 	X(M_LANG_CURRENT, "Language: {}", "Язык: {}") \
 	X(M_LANG_SET, "Language switched to {} for this session.", \
 	  "Язык переключён на {} для текущего сеанса.") \
+	X(M_THEME_HEAD, "Themes (* marks the active one):", \
+	  "Темы (* отмечает активную):") \
+	X(M_THEME_SRC_BUILTIN, "built-in", "встроенная") \
+	X(M_THEME_SRC_SYSTEM, "system", "системная") \
+	X(M_THEME_SRC_USER, "user", "пользовательская") \
+	X(M_THEME_SET, "Theme switched to {} for this session.", \
+	  "Тема переключена на {} для текущего сеанса.") \
 	X(M_CFG_PATH, "Config file: {}", "Файл конфигурации: {}") \
 	X(M_CFG_MISSING, "Config file not found, defaults are used.", \
 	  "Файл конфигурации не найден, используются значения по умолчанию.") \
@@ -162,6 +175,10 @@
 	  "kryntal: {}: неизвестный ключ, пропущен") \
 	X(M_WARN_CFG_VALUE, "kryntal: {}: invalid value, ignored", \
 	  "kryntal: {}: некорректное значение, пропущено") \
+	X(M_WARN_THEME_MISSING, "kryntal: {}: theme not found, ignored", \
+	  "kryntal: {}: тема не найдена, пропущена") \
+	X(M_WARN_THEME_READ, "kryntal: {}: cannot read the theme file, ignored", \
+	  "kryntal: {}: не удаётся прочитать файл темы, пропущена") \
 	X(M_WARN_HIST_WRITE, "kryntal: {}: cannot write the history file", \
 	  "kryntal: {}: не удаётся записать файл истории") \
 	X(M_WARN_ENV_LANG, "kryntal: KRYNTAL_LANG: unsupported value '{}', ignored", \
@@ -181,9 +198,11 @@
 	  "Environment:\n" \
 	  "  KRYNTAL_LANG    interface language: en or ru\n" \
 	  "  KRYNTAL_CONFIG  path of the config file\n" \
-	  "  KRYNTAL_HISTORY path of the history file\n\n" \
+	  "  KRYNTAL_HISTORY path of the history file\n" \
+	  "  KRYNTAL_THEMES  directory with the theme files\n\n" \
 	  "Default config file: ~/.config/kryntal/config\n" \
-	  "Default history file: ~/.config/kryntal/history", \
+	  "Default history file: ~/.config/kryntal/history\n" \
+	  "Default themes directory: ~/.config/kryntal/themes", \
 	  "Использование: kryntal [ПАРАМЕТРЫ] [СКРИПТ [АРГУМЕНТЫ...]]\n" \
 	  "               kryntal -c КОМАНДА [ИМЯ [АРГУМЕНТЫ...]]\n\n" \
 	  "Параметры:\n" \
@@ -198,8 +217,10 @@
 	  "Окружение:\n" \
 	  "  KRYNTAL_LANG    язык интерфейса: en или ru\n" \
 	  "  KRYNTAL_CONFIG  путь к файлу конфигурации\n" \
-	  "  KRYNTAL_HISTORY путь к файлу истории\n\n" \
+	  "  KRYNTAL_HISTORY путь к файлу истории\n" \
+	  "  KRYNTAL_THEMES  каталог с файлами тем\n\n" \
 	  "Файл конфигурации по умолчанию: ~/.config/kryntal/config\n" \
-	  "Файл истории по умолчанию: ~/.config/kryntal/history")
+	  "Файл истории по умолчанию: ~/.config/kryntal/history\n" \
+	  "Каталог тем по умолчанию: ~/.config/kryntal/themes")
 
 #endif

@@ -4,8 +4,10 @@ CFLAGS += -std=gnu17 -Wall -Wextra -Wsign-conversion -Wformat=2 -Werror -Wformat
 LDFLAGS += -pie -Wl,-z,relro,-z,now
 PREFIX ?= /usr/local
 DESTDIR ?=
+THEMES := $(wildcard themes/*.theme)
+CFLAGS += -DTHEMES_SYSDIR=\"$(PREFIX)/share/kryntal/themes\"
 
-SRCS := main.c util.c lang.c config.c parse.c expand.c env.c builtin.c exec.c repl.c alias.c func.c script.c history.c syntax.c complete.c prompt.c edit.c
+SRCS := main.c util.c lang.c config.c parse.c expand.c env.c builtin.c exec.c repl.c alias.c func.c script.c history.c syntax.c complete.c prompt.c git.c theme.c edit.c
 HDRS := kryntal.h messages.h
 TRIPLE := $(shell $(CC) -dumpmachine 2>/dev/null)
 
@@ -26,10 +28,13 @@ check: kryntal
 install: kryntal
 	install -Dm755 kryntal $(DESTDIR)$(PREFIX)/bin/kryntal
 	install -Dm644 config.example $(DESTDIR)$(PREFIX)/share/kryntal/config.example
+	for t in $(THEMES); do install -Dm644 $$t $(DESTDIR)$(PREFIX)/share/kryntal/themes/$$(basename $$t); done
 
 uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/bin/kryntal
 	rm -f $(DESTDIR)$(PREFIX)/share/kryntal/config.example
+	for t in $(THEMES); do rm -f $(DESTDIR)$(PREFIX)/share/kryntal/themes/$$(basename $$t); done
+	-rmdir $(DESTDIR)$(PREFIX)/share/kryntal/themes
 	-rmdir $(DESTDIR)$(PREFIX)/share/kryntal
 
 clean:

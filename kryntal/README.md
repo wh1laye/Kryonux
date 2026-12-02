@@ -1,6 +1,6 @@
 # 🐚 Kryntal
 
-Kryntal is the Kryonux command shell. This is stage 2.1 of 6: a source build, an interactive read-eval-print loop, the config reader, the language engine, a command line parser with variable expansion, pipes, redirects, command chains, the environment built-ins, aliases, functions, script mode with POSIX and Bash hand-off, a persistent command history and an interactive line editor with incremental history search, live syntax highlighting, `Tab` completion and history suggestions.
+Kryntal is the Kryonux command shell. This is stage 2.2B of 6: a source build, an interactive read-eval-print loop, the config reader, the language engine, a command line parser with variable expansion, pipes, redirects, command chains, the environment built-ins, aliases, functions, script mode with POSIX and Bash hand-off, a persistent command history and an interactive line editor with incremental history search, live syntax highlighting, `Tab` completion, history suggestions, a live Git indicator in the prompt and colour themes.
 
 ## Platforms
 
@@ -18,9 +18,9 @@ make -C kryntal check
 ./kryntal/uninstall.sh
 ```
 
-`install.sh` builds the sources and installs `kryntal` to `/usr/local` as root or to `~/.local` otherwise. Use `--prefix DIR` and `--destdir DIR` to change that. `uninstall.sh --purge` also removes `~/.config/kryntal` (config and history).
+`install.sh` builds the sources and installs `kryntal` to `/usr/local` as root or to `~/.local` otherwise. Use `--prefix DIR` and `--destdir DIR` to change that. `uninstall.sh --purge` also removes `~/.config/kryntal` (config, history and your own themes). The ready-made themes are installed to `PREFIX/share/kryntal/themes`.
 
-Requirements: a C compiler with C17 support (`gcc` or `clang`), `make` and `install`. Nothing else is needed.
+Requirements: a C compiler with C17 support (`gcc` or `clang`), `make` and `install`. Nothing else is needed; the Git indicator uses `git` when it is installed and is empty otherwise.
 
 ## Language
 
@@ -40,7 +40,8 @@ The file is `~/.config/kryntal/config` (`$XDG_CONFIG_HOME/kryntal/config` when s
 | Key | Values | Default |
 | :--- | :--- | :--- |
 | `lang` | `en`, `ru` | `en` |
-| `prompt` | prompt format, up to 255 bytes (see [Prompt](#prompt)) | `%{dir}%d%{/}%s%T %{state}%p%{/} ` |
+| `prompt` | prompt format, up to 255 bytes (see [Prompt](#prompt)) | `%{dir}%d%{/}%g%s%T %{state}%p%{/} ` |
+| `theme` | name of a colour theme (see [Themes](#themes)) | none |
 | `highlight` | `on` or `off` (also `yes`, `no`, `true`, `false`, `1`, `0`) | `on` |
 | `suggest` | `on` or `off` (same values) | `on` |
 
@@ -73,6 +74,9 @@ mkcd() { mkdir -p "$1" && cd "$1"; }
 | `%s` | status segment: separator and `status_error` plus the exit code after a failure (`rc=1`); `status_ok` after success (empty by default) |
 | `%T` | duration segment: separator and the run time of the last command, only when it took at least `duration_min` ms |
 | `%e`, `%r` | exit code and run time of the last command, always printed |
+| `%g` | Git segment: separator, branch and the change indicators (see [Git](#git)); empty outside a repository |
+| `%G` | only the Git change indicators |
+| `%b` | only the branch name, never coloured |
 | `%p` | prompt symbol |
 | `%\|` | the separator |
 | `%%` | a percent sign |
@@ -80,13 +84,13 @@ mkcd() { mkdir -p "$1" && cd "$1"; }
 
 Run times read `850ms`, `3.2s`, `42s`, `2m05s`, `1h02m` and `1d03h`. Control characters in directory, user and host names are shown as `?`, so a hostile directory name cannot inject escape sequences.
 
-Colours are written as roles, names or specs and are joined with `+`: `%{dir}`, `%{state}` (green after success, red after a failure), `%{red}`, `%{bright_cyan}`, `%{gray}`, `%{208}` (256 colours), `%{#ff8800}` (truecolor), `%{bold+red}`, `%{on_blue}` for a background, plus `dim`, `italic`, `underline`, `reverse` and `none`. Roles are `dir`, `ok`, `err`, `time`, `user`, `host`, `sep` and `dur`. Colours are dropped when `NO_COLOR` is set, `TERM` is empty or `dumb`, or the output is not a terminal.
+Colours are written as roles, names or specs and are joined with `+`: `%{dir}`, `%{state}` (green after success, red after a failure), `%{red}`, `%{bright_cyan}`, `%{gray}`, `%{208}` (256 colours), `%{#ff8800}` (truecolor), `%{bold+red}`, `%{on_blue}` for a background, plus `dim`, `italic`, `underline`, `reverse` and `none`. Roles are `dir`, `ok`, `err`, `time`, `user`, `host`, `sep`, `dur`, `git`, `git_dirty`, `git_staged` and `git_untracked`. Colours are dropped when `NO_COLOR` is set, `TERM` is empty or `dumb`, or the output is not a terminal.
 
 | Key | Values | Default |
 | :--- | :--- | :--- |
 | `prompt_cont` | format of the continuation prompt | `> ` |
 | `palette` | `default`, `solarized`, `nord`, `dracula`, `mono`, `none` | `default` |
-| `color_dir`, `color_ok`, `color_err`, `color_time`, `color_user`, `color_host`, `color_sep`, `color_dur` | a colour spec; overrides the palette for one role | from the palette |
+| `color_dir`, `color_ok`, `color_err`, `color_time`, `color_user`, `color_host`, `color_sep`, `color_dur`, `color_git`, `color_git_dirty`, `color_git_staged`, `color_git_untracked` | a colour spec; overrides the theme and the palette for one role | from the theme or palette |
 | `symbol` | text up to 31 bytes | `>` |
 | `symbol_error` | symbol after a failed command, empty keeps `symbol` | empty |
 | `symbol_root` | symbol for root, empty keeps `symbol` | `#` |
@@ -112,9 +116,68 @@ dir_style = fish
 duration_min = 2000
 ```
 
+## Git
+
+`%g` shows the current branch and what changed in the working tree, and is rendered again before every line, so it is always live. Outside a Git repository it is empty and costs only a few `stat` calls. Inside one, the branch comes from `HEAD` and the indicators from one `git status --porcelain=v2` run with a timeout; linked worktrees, submodules, a repository without commits and a detached `HEAD` (shown as `@` and the short hash) work too.
+
+```
+~/src/kryntal main +*?
+```
+
+| Indicator | Meaning | Key | Default |
+| :--- | :--- | :--- | :--- |
+| staged | changes added to the index | `git_staged` | `+` |
+| dirty | unstaged changes to tracked files, deletions and merge conflicts | `git_dirty` | `*` |
+| untracked | files Git does not know yet | `git_untracked` | `?` |
+| clean | nothing changed, shown only when set | `git_clean` | empty |
+
+An empty symbol hides that indicator; an empty `git_untracked` also stops Git from scanning for untracked files, which is the cheapest way to speed up a huge repository.
+
+| Key | Values | Default |
+| :--- | :--- | :--- |
+| `git` | `on` or `off` (also `yes`, `no`, `true`, `false`, `1`, `0`) | `on` |
+| `git_timeout` | milliseconds to wait for `git status`, 20 to 10000; on timeout only the branch is shown | `500` |
+| `git_max` | columns for the branch name, `0` turns shortening off, otherwise at least 4; cut with `dir_ellipsis` | `24` |
+| `git_prefix` | text before the branch name, up to 31 bytes | empty |
+| `git_staged`, `git_dirty`, `git_untracked`, `git_clean` | indicator text, up to 31 bytes | `+`, `*`, `?`, empty |
+
+Colours come from the roles `git` (prefix and branch), `git_staged`, `git_dirty`, `git_untracked` and `ok` (the clean mark). Kryntal never runs hooks or helper programs from the repository: `git` is started with `core.fsmonitor=false`, without optional locks, without a terminal prompt and with `/dev/null` as input, so entering an untrusted repository cannot run its code through the prompt. A missing `git` binary only removes the indicators.
+
+```
+prompt = "%u@%h %{dir}%d%{/}%g%s%T %{state}%p%{/} "
+git_prefix = "on "
+git_dirty = "!"
+git_clean = "="
+```
+
+## Themes
+
+A theme is a small file with colour roles. Themes are looked up by name, so `theme = ocean` reads `ocean.theme` from the first of these places:
+
+1. `~/.config/kryntal/themes/` (`$XDG_CONFIG_HOME/kryntal/themes/` when set; `KRYNTAL_THEMES` selects another directory)
+2. `PREFIX/share/kryntal/themes/`, where `install.sh` puts the ready-made themes
+3. the built-in palettes `default`, `solarized`, `nord`, `dracula`, `mono` and `none`
+
+Your own file wins over a system file and over a built-in palette of the same name. To change a ready-made theme, copy it into your themes directory and edit the copy.
+
+A theme file uses the config syntax (`key = value`, `#` and `;` start a comment, values may be quoted) with two kinds of keys: `color_ROLE` for every role (`dir`, `ok`, `err`, `time`, `user`, `host`, `sep`, `dur`, `git`, `git_dirty`, `git_staged`, `git_untracked`) and optionally `palette` as the base for the roles the file does not set:
+
+```
+palette = nord
+color_dir = bold+#88c0d0
+color_git = "#b48ead"
+color_git_dirty = bold+red
+```
+
+A colour is any spec from the Prompt section. The order of strength is: `color_ROLE` in the config, then the theme, then the base palette. The base palette is the `palette` of the config when it is set there, otherwise the one of the theme, otherwise `default`. Problems are reported with the theme file name and line number, bad lines are skipped and the rest of the file still applies; an unknown theme name or one with a path in it is reported with the config line and ignored.
+
+Ready-made themes: `catppuccin`, `forest`, `gruvbox`, `high-contrast`, `light` (for light backgrounds), `monokai`, `ocean`, `one-dark`, `sunset` and `tokyo-night`.
+
+The built-in `theme` lists every theme with its source (built-in, system or user) and marks the active one with `*`; `theme NAME` switches the theme for the current session only, and `Tab` completes theme names. `config` shows the active theme.
+
 ## Shell
 
-Built-ins: `help`, `exit [CODE]`, `cd [DIR|-]`, `pwd`, `export [NAME[=VALUE]...]`, `unset [-v|-f] NAME...`, `env`, `alias`, `unalias`, `return`, `local`, `:`, `command`, `builtin`, `echo [-n]`, `lang [en|ru]`, `config`, `history [N|clear]`, `prompt [-c]` and `version`. Any other command is started as an external program through `PATH`. `env` with arguments runs the external `env`. `Ctrl+C` returns to the prompt and `Ctrl+D` on an empty line leaves the shell. The exit status of the last command is kept and returned by `exit`.
+Built-ins: `help`, `exit [CODE]`, `cd [DIR|-]`, `pwd`, `export [NAME[=VALUE]...]`, `unset [-v|-f] NAME...`, `env`, `alias`, `unalias`, `return`, `local`, `:`, `command`, `builtin`, `echo [-n]`, `lang [en|ru]`, `config`, `history [N|clear]`, `prompt [-c]`, `theme [NAME]` and `version`. Any other command is started as an external program through `PATH`. `env` with arguments runs the external `env`. `Ctrl+C` returns to the prompt and `Ctrl+D` on an empty line leaves the shell. The exit status of the last command is kept and returned by `exit`.
 
 Options: `-c COMMAND [NAME [ARGS...]]`, `--lang LANG`, `-V`, `-h`, and `SCRIPT [ARGS...]` (see Scripts). `--` ends the options.
 

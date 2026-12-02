@@ -8,13 +8,19 @@
 
 #include "kryntal.h"
 
-static void add_issue(struct config *c, enum msg id, int line)
+void config_add_issue(struct config *c, enum msg id, int line, int theme)
 {
 	if (c->nissues < ISSUES_MAX) {
 		c->issues[c->nissues].id = id;
 		c->issues[c->nissues].line = line;
+		c->issues[c->nissues].theme = theme;
 		c->nissues++;
 	}
+}
+
+static void add_issue(struct config *c, enum msg id, int line)
+{
+	config_add_issue(c, id, line, 0);
 }
 
 const char *home_dir(void)
@@ -91,6 +97,13 @@ static void apply(struct config *c, char *key, char *val, int line)
 			c->highlight = b;
 		else
 			add_issue(c, M_WARN_CFG_VALUE, line);
+	} else if (strcasecmp(key, "theme") == 0) {
+		if (theme_name_valid(val)) {
+			snprintf(c->pc.theme, sizeof(c->pc.theme), "%s", val);
+			c->pc.theme_line = line;
+		} else {
+			add_issue(c, M_WARN_CFG_VALUE, line);
+		}
 	} else if (strcasecmp(key, "suggest") == 0) {
 		if (parse_bool(val, &b) == 0)
 			c->suggest = b;
@@ -265,6 +278,16 @@ void config_load(struct config *c)
 	feed_free(&acc);
 	free(buf);
 	fclose(f);
+	if (c->pc.theme[0]) {
+		int rc = theme_resolve(c);
+
+		if (rc != 0) {
+			if (rc == -1)
+				add_issue(c, M_WARN_THEME_MISSING, c->pc.theme_line);
+			c->pc.theme[0] = '\0';
+			theme_clear(&c->pc);
+		}
+	}
 }
 
 void config_free(struct config *c)
@@ -306,17 +329,23 @@ void config_apply(struct state *st)
 	}
 }
 
-void config_report(const struct config *c)
+void config_report_from(const struct config *c, int first)
 {
 	char where[PATH_MAX + 16];
 	int i;
 
-	for (i = 0; i < c->nissues; i++) {
+	for (i = first; i < c->nissues; i++) {
+		const char *path = c->issues[i].theme ? c->pc.td.path : c->path;
+
 		if (c->issues[i].line > 0)
-			snprintf(where, sizeof(where), "%s:%d", c->path,
-				 c->issues[i].line);
+			snprintf(where, sizeof(where), "%s:%d", path, c->issues[i].line);
 		else
-			snprintf(where, sizeof(where), "%s", c->path);
+			snprintf(where, sizeof(where), "%s", path);
 		say(stderr, c->issues[i].id, where);
 	}
+}
+
+void config_report(const struct config *c)
+{
+	config_report_from(c, 0);
 }

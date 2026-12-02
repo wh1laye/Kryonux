@@ -34,6 +34,7 @@ static int bi_help(struct state *st, int argc, char **argv)
 	say(stdout, M_HELP_CONFIG, NULL);
 	say(stdout, M_HELP_HISTORY, NULL);
 	say(stdout, M_HELP_PROMPT, NULL);
+	say(stdout, M_HELP_THEME, NULL);
 	say(stdout, M_HELP_VERSION, NULL);
 	say(stdout, M_HELP_TAIL, NULL);
 	say(stdout, M_HELP_SYNTAX, NULL);
@@ -501,6 +502,46 @@ static int bi_prompt(struct state *st, int argc, char **argv)
 	return 0;
 }
 
+static int bi_theme(struct state *st, int argc, char **argv)
+{
+	struct promptcfg *p = &st->cfg.pc;
+	struct themedata old;
+	char old_name[THEME_NAME_MAX];
+	int old_line;
+	int first;
+	int rc;
+
+	if (argc > 2) {
+		say(stderr, M_ERR_THEME_USAGE, NULL);
+		return 2;
+	}
+	if (argc == 1)
+		return theme_list(&st->cfg);
+	if (!theme_name_valid(argv[1])) {
+		say(stderr, M_ERR_THEME_UNKNOWN, argv[1]);
+		return 1;
+	}
+	old = p->td;
+	snprintf(old_name, sizeof(old_name), "%s", p->theme);
+	old_line = p->theme_line;
+	first = st->cfg.nissues;
+	snprintf(p->theme, sizeof(p->theme), "%s", argv[1]);
+	p->theme_line = 0;
+	rc = theme_resolve(&st->cfg);
+	if (rc != 0) {
+		p->td = old;
+		snprintf(p->theme, sizeof(p->theme), "%s", old_name);
+		p->theme_line = old_line;
+		st->cfg.nissues = first;
+		say(stderr, M_ERR_THEME_UNKNOWN, argv[1]);
+		return 1;
+	}
+	config_report_from(&st->cfg, first);
+	st->cfg.nissues = first;
+	say(stdout, M_THEME_SET, argv[1]);
+	return 0;
+}
+
 static int bi_version(struct state *st, int argc, char **argv)
 {
 	(void)st;
@@ -528,6 +569,7 @@ static const struct builtin builtins[] = {
 	{ "config", bi_config },
 	{ "history", bi_history },
 	{ "prompt", bi_prompt },
+	{ "theme", bi_theme },
 	{ "version", bi_version },
 };
 

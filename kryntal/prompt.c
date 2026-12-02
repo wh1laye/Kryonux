@@ -23,21 +23,28 @@ struct palette {
 };
 
 static const char *const role_names[PC_COUNT] = {
-	"dir", "ok", "err", "time", "user", "host", "sep", "dur"
+	"dir", "ok", "err", "time", "user", "host", "sep", "dur",
+	"git", "git_dirty", "git_staged", "git_untracked"
 };
 
 static const struct palette palettes[] = {
-	{ "default", { "1;36", "32", "1;31", "90", "33", "35", "90", "33" } },
+	{ "default", { "1;36", "32", "1;31", "90", "33", "35", "90", "33",
+		       "34", "31", "32", "33" } },
 	{ "solarized", { "38;5;37", "38;5;64", "38;5;160", "38;5;245", "38;5;136",
-			 "38;5;125", "38;5;240", "38;5;166" } },
+			 "38;5;125", "38;5;240", "38;5;166",
+			 "38;5;33", "38;5;160", "38;5;64", "38;5;136" } },
 	{ "nord", { "38;2;136;192;208", "38;2;163;190;140", "38;2;191;97;106",
 		    "38;2;76;86;106", "38;2;235;203;139", "38;2;180;142;173",
-		    "38;2;76;86;106", "38;2;208;135;112" } },
+		    "38;2;76;86;106", "38;2;208;135;112",
+		    "38;2;129;161;193", "38;2;191;97;106", "38;2;163;190;140",
+		    "38;2;235;203;139" } },
 	{ "dracula", { "38;2;139;233;253", "38;2;80;250;123", "38;2;255;85;85",
 		       "38;2;98;114;164", "38;2;241;250;140", "38;2;189;147;249",
-		       "38;2;98;114;164", "38;2;255;184;108" } },
-	{ "mono", { "1", "", "1", "2", "", "", "2", "2" } },
-	{ "none", { "", "", "", "", "", "", "", "" } },
+		       "38;2;98;114;164", "38;2;255;184;108",
+		       "38;2;255;121;198", "38;2;255;85;85", "38;2;80;250;123",
+		       "38;2;241;250;140" } },
+	{ "mono", { "1", "", "1", "2", "", "", "2", "2", "1", "1", "", "2" } },
+	{ "none", { "", "", "", "", "", "", "", "", "", "", "", "" } },
 };
 
 #define NPALETTES (sizeof(palettes) / sizeof(palettes[0]))
@@ -70,6 +77,23 @@ static const struct palette *palette_find(const char *name)
 		if (strcasecmp(palettes[i].name, name) == 0)
 			return &palettes[i];
 	return NULL;
+}
+
+const char *prompt_palette_name(const char *name)
+{
+	const struct palette *pal = palette_find(name);
+
+	return pal ? pal->name : NULL;
+}
+
+size_t prompt_palette_count(void)
+{
+	return NPALETTES;
+}
+
+const char *prompt_palette_at(size_t i)
+{
+	return i < NPALETTES ? palettes[i].name : "";
 }
 
 static int sgr_add(char *out, size_t n, const char *part)
@@ -196,10 +220,15 @@ static int role_find(const char *name)
 static const char *role_sgr(const struct promptcfg *p, int role)
 {
 	const struct palette *pal;
+	const char *base = p->palette;
 
 	if (p->colorset[role])
 		return p->color[role];
-	pal = palette_find(p->palette);
+	if (p->td.colorset[role])
+		return p->td.color[role];
+	if (!p->palette_set && p->td.has_palette)
+		base = p->td.palette;
+	pal = palette_find(base);
 	return pal ? pal->c[role] : "";
 }
 
@@ -259,7 +288,7 @@ int prompt_fmt_valid(const char *fmt)
 			if (!brace_valid(name))
 				return 0;
 			p += len + 1;
-		} else if (!*p || !strchr("dDuhterTsp|%", *p)) {
+		} else if (!*p || !strchr("dDuhterTsp|%gGb", *p)) {
 			return 0;
 		}
 	}
@@ -540,10 +569,64 @@ static void put_symbol(struct sb *s, const struct state *st)
 		sb_str(s, p->symbol);
 }
 
+static char *git_label(const struct promptcfg *p, const struct gitinfo *g)
+{
+	char shown[GIT_BRANCH_MAX + 2];
+	size_t len;
+	size_t el;
+	char *res;
+
+	snprintf(shown, sizeof(shown), "%s%s", g->detached ? "@" : "", g->branch);
+	clean(shown);
+	len = u8_len(shown);
+	if (p->git_max > 0 && len > (size_t)p->git_max) {
+		size_t max = (size_t)p->git_max;
+		size_t keep;
+		struct sb b = { NULL, 0, 0 };
+		const char *cut;
+
+		el = u8_len(p->ellipsis);
+		keep = max > el ? max - el : max;
+		cut = u8_skip(shown, keep);
+		sb_put(&b, shown, (size_t)(cut - shown));
+		if (max > el)
+			sb_str(&b, p->ellipsis);
+		res = b.b;
+		return res ? res : xstrdup("");
+	}
+	return xstrdup(shown);
+}
+
+static void put_git_marks(struct sb *s, const struct promptcfg *p, const struct gitinfo *g,
+			  int color)
+{
+	if (!g->status_ok)
+		return;
+	if (g->staged && *p->git_staged)
+		put_colored(s, p, PC_GIT_STAGED, p->git_staged, color);
+	if (g->dirty && *p->git_dirty)
+		put_colored(s, p, PC_GIT_DIRTY, p->git_dirty, color);
+	if (g->untracked && *p->git_untracked)
+		put_colored(s, p, PC_GIT_UNTRACKED, p->git_untracked, color);
+	if (!g->staged && !g->dirty && !g->untracked && *p->git_clean)
+		put_colored(s, p, PC_OK, p->git_clean, color);
+}
+
+static const struct gitinfo *git_get(const struct promptcfg *p, struct gitinfo *g, int *done)
+{
+	if (!*done) {
+		git_info(p, g);
+		*done = 1;
+	}
+	return g->found ? g : NULL;
+}
+
 char *prompt_render(struct state *st, const char *fmt, int color)
 {
 	const struct promptcfg *p = &st->cfg.pc;
 	struct sb s = { NULL, 0, 0 };
+	struct gitinfo gi;
+	int gdone = 0;
 	const char *f;
 	int open = 0;
 
@@ -614,6 +697,40 @@ char *prompt_render(struct state *st, const char *fmt, int color)
 		case 'p':
 			put_symbol(&s, st);
 			break;
+		case 'g':
+		case 'G':
+		case 'b': {
+			const struct gitinfo *g = git_get(p, &gi, &gdone);
+
+			if (!g)
+				break;
+			if (*f == 'b') {
+				char *l = git_label(p, g);
+
+				sb_str(&s, l);
+				free(l);
+			} else if (*f == 'G') {
+				put_git_marks(&s, p, g, color);
+			} else {
+				struct sb marks = { NULL, 0, 0 };
+				struct sb head = { NULL, 0, 0 };
+				char *l = git_label(p, g);
+
+				put_git_marks(&marks, p, g, color);
+				sb_str(&head, p->git_prefix);
+				sb_str(&head, l);
+				free(l);
+				put_sep(&s, p, color);
+				put_colored(&s, p, PC_GIT, head.b ? head.b : "", color);
+				if (marks.n > 0) {
+					sb_str(&s, " ");
+					sb_str(&s, marks.b);
+				}
+				free(head.b);
+				free(marks.b);
+			}
+			break;
+		}
 		case '|':
 			put_sep(&s, p, color);
 			break;
@@ -704,6 +821,12 @@ void prompt_cfg_init(struct config *c)
 	p->duration_min = 1000;
 	p->dir_max = 40;
 	p->dir_keep = 2;
+	p->git = 1;
+	p->git_timeout = GIT_TIMEOUT_DEFAULT;
+	p->git_max = 24;
+	snprintf(p->git_dirty, sizeof(p->git_dirty), "*");
+	snprintf(p->git_staged, sizeof(p->git_staged), "+");
+	snprintf(p->git_untracked, sizeof(p->git_untracked), "?");
 }
 
 int prompt_cfg_key(struct config *c, const char *key, const char *val)
@@ -730,6 +853,7 @@ int prompt_cfg_key(struct config *c, const char *key, const char *val)
 		if (!pal)
 			return 1;
 		snprintf(p->palette, sizeof(p->palette), "%s", pal->name);
+		p->palette_set = 1;
 		return 0;
 	}
 	if (strcasecmp(key, "symbol") == 0) {
@@ -801,6 +925,59 @@ int prompt_cfg_key(struct config *c, const char *key, const char *val)
 		p->duration_min = v;
 		return 0;
 	}
+	if (strcasecmp(key, "git") == 0) {
+		if (strcasecmp(val, "on") == 0 || strcasecmp(val, "yes") == 0 ||
+		    strcasecmp(val, "true") == 0 || strcmp(val, "1") == 0)
+			p->git = 1;
+		else if (strcasecmp(val, "off") == 0 || strcasecmp(val, "no") == 0 ||
+			 strcasecmp(val, "false") == 0 || strcmp(val, "0") == 0)
+			p->git = 0;
+		else
+			return 1;
+		return 0;
+	}
+	if (strcasecmp(key, "git_timeout") == 0) {
+		if (set_int(val, 20, 10000, &v))
+			return 1;
+		p->git_timeout = v;
+		return 0;
+	}
+	if (strcasecmp(key, "git_max") == 0) {
+		if (set_int(val, 0, 255, &v) || (v > 0 && v < 4))
+			return 1;
+		p->git_max = (int)v;
+		return 0;
+	}
+	if (strcasecmp(key, "git_prefix") == 0) {
+		if (set_text(val))
+			return 1;
+		snprintf(p->git_prefix, sizeof(p->git_prefix), "%s", val);
+		return 0;
+	}
+	if (strcasecmp(key, "git_dirty") == 0) {
+		if (set_text(val))
+			return 1;
+		snprintf(p->git_dirty, sizeof(p->git_dirty), "%s", val);
+		return 0;
+	}
+	if (strcasecmp(key, "git_staged") == 0) {
+		if (set_text(val))
+			return 1;
+		snprintf(p->git_staged, sizeof(p->git_staged), "%s", val);
+		return 0;
+	}
+	if (strcasecmp(key, "git_untracked") == 0) {
+		if (set_text(val))
+			return 1;
+		snprintf(p->git_untracked, sizeof(p->git_untracked), "%s", val);
+		return 0;
+	}
+	if (strcasecmp(key, "git_clean") == 0) {
+		if (set_text(val))
+			return 1;
+		snprintf(p->git_clean, sizeof(p->git_clean), "%s", val);
+		return 0;
+	}
 	if (strncasecmp(key, "color_", 6) == 0) {
 		for (i = 0; i < PC_COUNT; i++) {
 			if (strcasecmp(key + 6, role_names[i]) == 0) {
@@ -817,6 +994,35 @@ int prompt_cfg_key(struct config *c, const char *key, const char *val)
 	return -1;
 }
 
+int prompt_theme_key(struct themedata *t, const char *key, const char *val)
+{
+	int i;
+
+	if (strcasecmp(key, "palette") == 0) {
+		const struct palette *pal = palette_find(val);
+
+		if (!pal)
+			return 1;
+		snprintf(t->palette, sizeof(t->palette), "%s", pal->name);
+		t->has_palette = 1;
+		return 0;
+	}
+	if (strncasecmp(key, "color_", 6) == 0) {
+		for (i = 0; i < PC_COUNT; i++) {
+			if (strcasecmp(key + 6, role_names[i]) == 0) {
+				char tmp[PROMPT_COLOR_MAX];
+
+				if (sgr_parse(val, tmp, sizeof(tmp)) != 0)
+					return 1;
+				snprintf(t->color[i], sizeof(t->color[i]), "%s", tmp);
+				t->colorset[i] = 1;
+				return 0;
+			}
+		}
+	}
+	return -1;
+}
+
 void prompt_config_print(const struct config *c)
 {
 	const struct promptcfg *p = &c->pc;
@@ -824,6 +1030,8 @@ void prompt_config_print(const struct config *c)
 	char num[16];
 
 	snprintf(line, sizeof(line), "palette = %s", p->palette);
+	say(stdout, M_CFG_LINE, line);
+	snprintf(line, sizeof(line), "theme = %s", p->theme);
 	say(stdout, M_CFG_LINE, line);
 	snprintf(line, sizeof(line), "prompt_cont = %s", p->cont);
 	say(stdout, M_CFG_LINE, line);
@@ -851,5 +1059,23 @@ void prompt_config_print(const struct config *c)
 	say(stdout, M_CFG_LINE, line);
 	snprintf(num, sizeof(num), "%ld", p->duration_min);
 	snprintf(line, sizeof(line), "duration_min = %s", num);
+	say(stdout, M_CFG_LINE, line);
+	snprintf(line, sizeof(line), "git = %s", p->git ? "on" : "off");
+	say(stdout, M_CFG_LINE, line);
+	snprintf(num, sizeof(num), "%ld", p->git_timeout);
+	snprintf(line, sizeof(line), "git_timeout = %s", num);
+	say(stdout, M_CFG_LINE, line);
+	snprintf(num, sizeof(num), "%d", p->git_max);
+	snprintf(line, sizeof(line), "git_max = %s", num);
+	say(stdout, M_CFG_LINE, line);
+	snprintf(line, sizeof(line), "git_prefix = \"%s\"", p->git_prefix);
+	say(stdout, M_CFG_LINE, line);
+	snprintf(line, sizeof(line), "git_dirty = %s", p->git_dirty);
+	say(stdout, M_CFG_LINE, line);
+	snprintf(line, sizeof(line), "git_staged = %s", p->git_staged);
+	say(stdout, M_CFG_LINE, line);
+	snprintf(line, sizeof(line), "git_untracked = %s", p->git_untracked);
+	say(stdout, M_CFG_LINE, line);
+	snprintf(line, sizeof(line), "git_clean = %s", p->git_clean);
 	say(stdout, M_CFG_LINE, line);
 }
