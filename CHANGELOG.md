@@ -7,6 +7,11 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐚 Kryntal
+#### Fixed
+- `return` inside a Flow step ends the flow and the calling user function instead of being swallowed by the flow; the flow reports completion with the steps run so far, the function gets the status of `return`, and a flow started outside any function keeps the shell line running
+- Scripts are checked for NUL bytes in the whole file, not only in the first 512 bytes, so a binary file with a late NUL byte is refused with `cannot execute binary file` and status `126`
+- `make check` covers `return` in flows (inside a function, with and without a status, at top level) and a late NUL byte in a script
+
 #### Added
 - `tests/ptydrive.py` is restored: it starts the shell in a pseudo-terminal, decodes `\r`, `\t`, octal and `\x` escapes in its arguments, sends each argument after the output settles and the shell is the foreground process, honours `PTY_COLS` and `PTY_ROWS`, prints the session output and returns the shell exit status, so the interactive `make check` cases run again
 - `.github/workflows/kryntal.yml` builds Kryntal and runs `make -C kryntal check` on `x86_64` and ARM64 runners, then checks `install.sh` and `uninstall.sh` and the driver syntax

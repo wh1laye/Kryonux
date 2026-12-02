@@ -23,6 +23,7 @@ struct flowdef {
 };
 
 static int flow_depth;
+static int flow_base;
 
 int flow_name_valid(const char *name)
 {
@@ -462,6 +463,8 @@ static int run_flow(struct state *st, const struct flowdef *d, int argc, char **
 	int n = d->steps.n;
 	int i;
 	int rc = 0;
+	int ret = 0;
+	int done_at = 0;
 	long t0;
 
 	if (n == 0) {
@@ -488,6 +491,8 @@ static int run_flow(struct state *st, const struct flowdef *d, int argc, char **
 		emit_msg(stdout, indent, color ? "32" : NULL, M_FLOW_DRY_DONE, tm);
 		return 0;
 	}
+	if (flow_depth == 0)
+		flow_base = st->nframes;
 	if (frame_push(st, d->name, argc, argv) != 0) {
 		say(stderr, M_ERR_FLOW_DEPTH, NULL);
 		return 1;
@@ -512,6 +517,7 @@ static int run_flow(struct state *st, const struct flowdef *d, int argc, char **
 		run_text(st, step);
 		free(step);
 		rc = st->status;
+		ret = st->returning;
 		st->returning = 0;
 		fflush(NULL);
 		el = now_ms() - s0;
@@ -525,6 +531,10 @@ static int run_flow(struct state *st, const struct flowdef *d, int argc, char **
 		if (!fail) {
 			snprintf(line, sizeof(line), "[%d/%d] %s %s", i + 1, n, tr(M_FLOW_OK), tm);
 			emit(stdout, indent, color ? "32" : NULL, line);
+			if (ret) {
+				done_at = i + 1;
+				break;
+			}
 			continue;
 		}
 		if (rc == 130) {
@@ -544,9 +554,12 @@ static int run_flow(struct state *st, const struct flowdef *d, int argc, char **
 	}
 	if (i == n)
 		summary(st, d, indent, M_FLOW_DONE, color ? "32" : NULL, n, 0, now_ms() - t0);
+	else if (done_at)
+		summary(st, d, indent, M_FLOW_DONE, color ? "32" : NULL, done_at, 0,
+			now_ms() - t0);
 	flow_depth--;
 	frame_pop(st);
-	st->returning = 0;
+	st->returning = ret && !st->quit && flow_base > 0;
 	st->status = rc;
 	return rc;
 }

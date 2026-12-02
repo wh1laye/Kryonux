@@ -226,7 +226,6 @@ static char *read_file(const char *path, size_t *len, int *err)
 int run_script(struct state *st, const char *path, int argc, char **argv)
 {
 	size_t len = 0;
-	size_t probe;
 	int err;
 	char *text = read_file(path, &len, &err);
 
@@ -234,8 +233,7 @@ int run_script(struct state *st, const char *path, int argc, char **argv)
 		err_with(M_ERR_SCRIPT, path, err);
 		return err == ENOENT || err == ENOTDIR ? 127 : 126;
 	}
-	probe = len < 512 ? len : 512;
-	if (memchr(text, '\0', probe)) {
+	if (memchr(text, '\0', len)) {
 		say(stderr, M_ERR_BINARY, path);
 		free(text);
 		return 126;

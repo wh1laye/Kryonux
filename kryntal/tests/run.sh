@@ -724,6 +724,15 @@ has "directory as a script is reported" "$out" 'Is a directory'
 out=$("$BIN" /bin/sh 2>&1)
 has "binary file is refused" "$out" 'cannot execute binary file'
 
+head -c 2000 /dev/zero | tr '\0' 'a' > "$S/late.ks"
+printf 'echo late\n' >> "$S/late.ks"
+printf '\0\n' >> "$S/late.ks"
+out=$("$BIN" "$S/late.ks" 2>&1)
+has "a NUL byte after the first 512 bytes is refused" "$out" 'cannot execute binary file'
+lacks "a script with a late NUL byte does not run" "$out" 'not found'
+"$BIN" "$S/late.ks" >/dev/null 2>&1
+eq "a script with a late NUL byte returns 126" "$?" "126"
+
 printf '#!/bin/sh\necho "$0"\n' > "$S/selfref.sh"
 ln -sf "$(cd "$(dirname "$BIN")" && pwd)/$(basename "$BIN")" "$S/sh"
 printf '#!%s/sh\necho selfref-native\n' "$S" > "$S/loop"
@@ -1568,6 +1577,20 @@ out=$(fb -c 'flow run' 2>&1)
 has "flow run needs a name" "$out" "usage: flow"
 out=$(fb -c 'flow bogus' 2>&1)
 has "flow rejects unknown subcommands" "$out" "usage: flow"
+printf '%s\n' 'echo r1' 'return 7' 'echo NEVER' > "$FD/retflow.flow"
+printf '%s\n' 'echo r1' 'return' 'echo NEVER' > "$FD/retzero.flow"
+out=$(fb -c 'f() { flow run retflow; echo AFTER; }; f; echo END' 2>&1)
+lacks "return in a flow ends the calling function" "$out" "AFTER"
+has "return in a flow does not stop the shell" "$out" "END"
+lacks "return in a flow skips the later steps" "$out" "NEVER"
+fb -c 'f() { flow run retflow; echo AFTER; }; f' >/dev/null 2>&1
+eq "return in a flow gives the function its status" "$?" "7"
+out=$(fb -c 'f() { flow run retzero; echo AFTER; }; f; echo END' 2>&1)
+lacks "return 0 in a flow ends the calling function" "$out" "AFTER"
+has "return 0 in a flow completes the flow" "$out" "Flow completed: retzero"
+out=$(fb -c 'flow run retflow; echo AFTER' 2>&1)
+has "return in a top-level flow does not end the shell line" "$out" "AFTER"
+rm -f "$FD/retflow.flow" "$FD/retzero.flow"
 out=$(fb --lang ru -c 'flow run build' 2>&1)
 has "flow messages are translated" "$out" "Сценарий выполнен: build"
 out=$(printf 'flow run broken\necho rc=$?\n' | fb 2>&1)
