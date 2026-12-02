@@ -227,6 +227,7 @@ struct ctxsaved {
 	char *name;
 	char *old;
 	int was_set;
+	int was_exported;
 };
 
 struct ctxstate {

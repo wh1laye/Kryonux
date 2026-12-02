@@ -253,8 +253,8 @@
 	  "Пробный запуск выполнен: {}") \
 	X(M_FLOW_INTERRUPTED, "interrupted", \
 	  "прервано") \
-	X(M_ERR_CTX_USAGE, "kryntal: context: usage: context [list | use NAME | auto | off]", \
-	  "kryntal: context: использование: context [list | use ИМЯ | auto | off]") \
+	X(M_ERR_CTX_USAGE, "kryntal: context: usage: context [list | use NAME | auto | off | refresh]", \
+	  "kryntal: context: использование: context [list | use ИМЯ | auto | off | refresh]") \
 	X(M_ERR_CTX_NF, "kryntal: context: '{}': no such profile", \
 	  "kryntal: context: '{}': такого профиля нет") \
 	X(M_ERR_CTX_NAME, "kryntal: context: '{}': invalid profile name", \
@@ -949,7 +949,7 @@
 	X(M_HP_CONTEXT, \
 	  "context - show or control the project context\n" \
 	  "\n" \
-	  "Usage: context [list | use NAME | auto | off]\n" \
+	  "Usage: context [list | use NAME | auto | off | refresh]\n" \
 	  "\n" \
 	  "Without arguments shows the project, Git state, the active profile and\n" \
 	  "the recent commands with their status. A profile (a NAME.profile file in\n" \
@@ -964,7 +964,7 @@
 	  "  context use demo", \
 	  "context - показать контекст проекта или управлять им\n" \
 	  "\n" \
-	  "Использование: context [list | use ИМЯ | auto | off]\n" \
+	  "Использование: context [list | use ИМЯ | auto | off | refresh]\n" \
 	  "\n" \
 	  "Без аргументов показывает проект, состояние Git, активный профиль и\n" \
 	  "последние команды с их кодами. Профиль (файл ИМЯ.profile в\n" \
