@@ -13,6 +13,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - `make check` covers `return` in flows (inside a function, with and without a status, at top level) and a late NUL byte in a script
 - A redirect of a built-in, function or assignment whose target descriptor was closed before the command now closes it again afterwards; previously `open` could return that very descriptor and the shell kept it open and wrote later output into the file; the descriptor is saved before the file is opened, also when the redirect fails
 - `make check` covers closed descriptors after output, append, input, function and descriptor-copy redirects, a failed redirect and a descriptor that was open
+- `flow check NAME` now also verifies that every command exists: built-ins, aliases (including aliases defined by earlier steps), functions (including functions defined by earlier steps or in the session) and programs in `PATH`; every command of a pipeline is checked, commands after prefix assignments and after `command` are checked, and the body of every function a step calls is checked too, with the report naming the function (`command not found: 'x' in function 'f'`); words that need expansion or a path (`$VAR`, quotes, `./tool`) are skipped
+- `flow NAME` for a flow that does not exist reports `flow not found, see 'flow list'` (English and Russian) and exits with `1` instead of printing the usage; an invalid flow name still prints the usage
+- `make check` covers the new `flow check` rules and the `flow not found` message
 
 #### Added
 - `tests/ptydrive.py` is restored: it starts the shell in a pseudo-terminal, decodes `\r`, `\t`, octal and `\x` escapes in its arguments, sends each argument after the output settles and the shell is the foreground process, honours `PTY_COLS` and `PTY_ROWS`, prints the session output and returns the shell exit status, so the interactive `make check` cases run again

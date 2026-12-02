@@ -1595,7 +1595,14 @@ eq "a bad flow name returns 2" "$?" "2"
 out=$(fb -c 'flow run' 2>&1)
 has "flow run needs a name" "$out" "usage: flow"
 out=$(fb -c 'flow bogus' 2>&1)
-has "flow rejects unknown subcommands" "$out" "usage: flow"
+has "an unknown flow name reports flow not found" "$out" "'bogus': flow not found"
+lacks "an unknown flow name does not print the usage" "$out" "usage: flow"
+fb -c 'flow bogus' >/dev/null 2>&1
+eq "an unknown flow name returns 1" "$?" "1"
+out=$(KRYNTAL_LANG=ru fb -c 'flow bogus' 2>&1)
+has "flow not found is translated" "$out" "сценарий не найден"
+out=$(fb -c 'flow bog/us' 2>&1)
+has "an invalid flow name prints the usage" "$out" "usage: flow"
 printf '%s\n' 'echo r1' 'return 7' 'echo NEVER' > "$FD/retflow.flow"
 printf '%s\n' 'echo r1' 'return' 'echo NEVER' > "$FD/retzero.flow"
 out=$(fb -c 'f() { flow run retflow; echo AFTER; }; f; echo END' 2>&1)
@@ -1610,6 +1617,43 @@ has "return 0 in a flow completes the flow" "$out" "Flow completed: retzero"
 out=$(fb -c 'flow run retflow; echo AFTER' 2>&1)
 has "return in a top-level flow does not end the shell line" "$out" "AFTER"
 rm -f "$FD/retflow.flow" "$FD/retzero.flow"
+printf '%s\n' 'echo hi' 'ls | grep x | wc -l' 'alias zq=ls' 'zq' 'cd /' 'f() { echo a; }' 'f' 'command ls' 'A=1 echo b' > "$FD/chkok.flow"
+printf '%s\n' 'echo hi | kzq_nosuch_p | cat' > "$FD/chkpipe.flow"
+printf '%s\n' 'echo a' 'kzq_nosuch_a arg' 'X=1 kzq_nosuch_b' 'command kzq_nosuch_c' > "$FD/chkcmd.flow"
+printf '%s\n' 'g() { echo a; kzq_nosuch_f; }' 'g' > "$FD/chkfn.flow"
+printf '%s\n' 'g() { echo a | kzq_nosuch_f; }' 'echo x' > "$FD/chkfnunused.flow"
+printf '%s\n' 'h() { k() { :; }; k; }' 'h' '$UNSET_CMD' '"quoted"' './local-script' > "$FD/chkskip.flow"
+printf '%s\n' 'flow run chkcmd' > "$FD/chknest.flow"
+out=$(fb -c 'flow check chkok' 2>&1)
+has "flow check accepts builtins, aliases, functions and programs" "$out" "Flow chkok is valid, steps: 9"
+fb -c 'flow check chkok' >/dev/null 2>&1
+eq "a valid flow check returns 0" "$?" "0"
+out=$(fb -c 'flow check chkpipe' 2>&1)
+has "flow check finds a missing command in a pipeline" "$out" "command not found: 'kzq_nosuch_p'"
+has "flow check names the step of a pipeline" "$out" "step 1"
+out=$(fb -c 'flow check chkcmd' 2>&1)
+has "flow check finds a missing command" "$out" "step 2: command not found: 'kzq_nosuch_a'"
+has "flow check looks past prefix assignments" "$out" "step 3: command not found: 'kzq_nosuch_b'"
+has "flow check looks past command" "$out" "step 4: command not found: 'kzq_nosuch_c'"
+fb -c 'flow check chkcmd' >/dev/null 2>&1
+eq "a flow check with missing commands returns 1" "$?" "1"
+out=$(fb -c 'flow check chkfn' 2>&1)
+has "flow check finds a missing command inside a function" "$out" "'kzq_nosuch_f' in function 'g'"
+has "flow check reports the calling step of a function" "$out" "step 2"
+out=$(fb -c 'flow check chkfnunused' 2>&1)
+has "flow check does not check functions that are never called" "$out" "is valid"
+out=$(fb -c 'flow check chkskip' 2>&1)
+has "flow check skips words it cannot resolve statically" "$out" "is valid"
+out=$(fb -c 'flow check chknest' 2>&1)
+has "flow check reports missing commands of nested flows" "$out" "'chkcmd': step 2"
+out=$(KRYNTAL_LANG=ru fb -c 'flow check chkcmd' 2>&1)
+has "flow check messages are translated" "$out" "команда не найдена: 'kzq_nosuch_a'"
+printf '%s\n' 'zf' > "$FD/chksess.flow"
+out=$(fb -c 'zf() { kzq_nosuch_u; }; flow check chksess' 2>&1)
+has "flow check checks functions defined in the session" "$out" "'kzq_nosuch_u' in function 'zf'"
+out=$(fb -c 'export PATH=/kzq_nodir; flow check chkpipe' 2>&1)
+has "flow check searches PATH" "$out" "command not found: 'cat'"
+rm -f "$FD"/chk*.flow
 out=$(fb --lang ru -c 'flow run build' 2>&1)
 has "flow messages are translated" "$out" "Сценарий выполнен: build"
 out=$(printf 'flow run broken\necho rc=$?\n' | fb 2>&1)

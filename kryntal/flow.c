@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <limits.h>
@@ -779,8 +780,182 @@ static void check_report(const char *flow, int step, const char *text, int *bad)
 	(*bad)++;
 }
 
-static void check_flow(struct state *st, const struct flowdef *d, const char **chain,
-		       int depth, int *bad)
+struct lname {
+	char *name;
+	char *body;
+};
+
+struct chk {
+	struct lname *v;
+	int n;
+	int cap;
+	const char *visit[FUNC_DEPTH_MAX];
+	int nvisit;
+};
+
+static void chk_add(struct chk *c, const char *name, const char *body)
+{
+	if (c->n == c->cap) {
+		c->cap = c->cap ? c->cap * 2 : 8;
+		c->v = xrealloc(c->v, (size_t)c->cap * sizeof(*c->v));
+	}
+	c->v[c->n].name = xstrdup(name);
+	c->v[c->n].body = body ? xstrdup(body) : NULL;
+	c->n++;
+}
+
+static void chk_free(struct chk *c)
+{
+	int i;
+
+	for (i = 0; i < c->n; i++) {
+		free(c->v[i].name);
+		free(c->v[i].body);
+	}
+	free(c->v);
+	c->v = NULL;
+	c->n = 0;
+	c->cap = 0;
+}
+
+static const struct lname *chk_local(const struct chk *c, const char *name)
+{
+	int i;
+
+	for (i = c->n - 1; i >= 0; i--) {
+		if (strcmp(c->v[i].name, name) == 0)
+			return &c->v[i];
+	}
+	return NULL;
+}
+
+static int word_plain(const char *w)
+{
+	if (!*w)
+		return 0;
+	for (; *w; w++) {
+		if (!strchr("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-+:@%", *w))
+			return 0;
+	}
+	return 1;
+}
+
+static int is_assignment(const char *w)
+{
+	const char *p = w;
+
+	if (!(isalpha((unsigned char)*p) || *p == '_'))
+		return 0;
+	while (isalnum((unsigned char)*p) || *p == '_')
+		p++;
+	return *p == '+' ? p[1] == '=' : *p == '=';
+}
+
+static void chk_body(struct state *st, struct chk *c, const char *body, const char *flow,
+		     int step, const char *fname, int *bad);
+
+static void chk_cmd(struct state *st, struct chk *c, const struct simple *cmd, const char *flow,
+		    int step, const char *fname, int *bad)
+{
+	int i = 0;
+	int bypass = 0;
+	int builtin_only = 0;
+	const char *w;
+	const struct lname *ln;
+	const struct func *ff;
+	const char *fbody = NULL;
+	int found = 0;
+	int k;
+
+	while (i < cmd->nwords && is_assignment(cmd->words[i]))
+		i++;
+	if (i >= cmd->nwords)
+		return;
+	if (strcmp(cmd->words[i], "alias") == 0) {
+		for (k = i + 1; k < cmd->nwords; k++) {
+			const char *eq = strchr(cmd->words[k], '=');
+
+			if (eq && eq > cmd->words[k]) {
+				char *nm = xstrndup(cmd->words[k], (size_t)(eq - cmd->words[k]));
+
+				chk_add(c, nm, NULL);
+				free(nm);
+			}
+		}
+		return;
+	}
+	if (strcmp(cmd->words[i], "command") == 0 || strcmp(cmd->words[i], "builtin") == 0) {
+		builtin_only = cmd->words[i][0] == 'b';
+		bypass = 1;
+		i++;
+		while (i < cmd->nwords && cmd->words[i][0] == '-' && cmd->words[i][1])
+			i++;
+		if (i >= cmd->nwords)
+			return;
+	}
+	w = cmd->words[i];
+	if (!word_plain(w))
+		return;
+	if (builtin_only)
+		return;
+	ln = bypass ? NULL : chk_local(c, w);
+	ff = bypass ? NULL : func_find(st, w);
+	if (ln) {
+		found = 1;
+		fbody = ln->body;
+	} else if (ff) {
+		found = 1;
+		fbody = ff->body;
+	} else if (!bypass && alias_get(st, w)) {
+		found = 1;
+	} else if (builtin_find(w, 1)) {
+		found = 1;
+	} else if (path_find_exec(w, NULL, 0)) {
+		found = 1;
+	}
+	if (!found) {
+		char text[FLOW_NAME_MAX + 160];
+		char *m = fname ? msg_fmt(M_FLOW_BAD_FN_CMD, w, fname) : msg_fmt(M_FLOW_BAD_CMD, w, NULL);
+
+		snprintf(text, sizeof(text), "%s", m);
+		free(m);
+		check_report(flow, step, text, bad);
+		return;
+	}
+	if (fbody) {
+		for (k = 0; k < c->nvisit; k++) {
+			if (strcmp(c->visit[k], w) == 0)
+				return;
+		}
+		if (c->nvisit >= FUNC_DEPTH_MAX)
+			return;
+		c->visit[c->nvisit++] = w;
+		chk_body(st, c, fbody, flow, step, w, bad);
+		c->nvisit--;
+	}
+}
+
+static void chk_body(struct state *st, struct chk *c, const char *body, const char *flow,
+		     int step, const char *fname, int *bad)
+{
+	struct list l;
+	char tok[64];
+	int j;
+	int k;
+
+	if (list_parse(body, &l, tok, sizeof(tok)) != PARSE_OK)
+		return;
+	for (j = 0; j < l.n; j++) {
+		const struct pipeline *pl = &l.items[j].pl;
+
+		for (k = 0; k < pl->ncmds; k++)
+			chk_cmd(st, c, &pl->cmds[k], flow, step, fname, bad);
+	}
+	list_free(&l);
+}
+
+static void check_flow(struct state *st, struct chk *c, const struct flowdef *d,
+		       const char **chain, int depth, int *bad)
 {
 	int i;
 
@@ -796,6 +971,8 @@ static void check_flow(struct state *st, const struct flowdef *d, const char **c
 		memset(&fi, 0, sizeof(fi));
 		fr = fn_scan(step, &fi);
 		if (fr == FN_DONE) {
+			if (fi.name)
+				chk_add(c, fi.name, fi.body ? fi.body : "");
 			fn_info_free(&fi);
 			continue;
 		}
@@ -814,10 +991,11 @@ static void check_flow(struct state *st, const struct flowdef *d, const char **c
 			char text[FLOW_NAME_MAX + 96];
 			int r;
 			int k;
+			int m;
 
-			if (pl->ncmds != 1)
-				continue;
-			target = nested_target(&pl->cmds[0]);
+			for (m = 0; m < pl->ncmds; m++)
+				chk_cmd(st, c, &pl->cmds[m], d->name, i + 1, NULL, bad);
+			target = pl->ncmds == 1 ? nested_target(&pl->cmds[0]) : NULL;
 			if (!target)
 				continue;
 			for (k = 0; k < depth; k++) {
@@ -841,7 +1019,7 @@ static void check_flow(struct state *st, const struct flowdef *d, const char **c
 				check_report(d->name, i + 1, text, bad);
 				continue;
 			}
-			check_flow(st, &sub, chain, depth + 1, bad);
+			check_flow(st, c, &sub, chain, depth + 1, bad);
 			flow_free(&sub);
 		}
 		list_free(&l);
@@ -852,6 +1030,7 @@ static int flow_check(struct state *st, const char *name)
 {
 	struct flowdef d;
 	const char *chain[FLOW_DEPTH_MAX + 1];
+	struct chk c;
 	char count[16];
 	int bad = 0;
 	int r;
@@ -872,7 +1051,9 @@ static int flow_check(struct state *st, const char *name)
 		flow_free(&d);
 		return 1;
 	}
-	check_flow(st, &d, chain, 1, &bad);
+	memset(&c, 0, sizeof(c));
+	check_flow(st, &c, &d, chain, 1, &bad);
+	chk_free(&c);
 	snprintf(count, sizeof(count), "%d", d.steps.n);
 	if (!bad)
 		say2(stdout, M_FLOW_CHECK_OK, name, count);
@@ -951,8 +1132,8 @@ int flow_builtin(struct state *st, int argc, char **argv)
 	if (r < 0)
 		return 1;
 	if (r == 0) {
-		say(stderr, M_ERR_FLOW_USAGE, NULL);
-		return 2;
+		say(stderr, M_ERR_FLOW_NOTFOUND, sub);
+		return 1;
 	}
 	flow_free(&d);
 	rc = run_args(st, sub, argc - 2, argv + 2, 0);

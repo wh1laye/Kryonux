@@ -195,6 +195,8 @@
 	  "kryntal: flow: использование: flow [list | show ИМЯ | run ИМЯ]") \
 	X(M_ERR_FLOW_NF, "kryntal: flow: '{}': no such flow", \
 	  "kryntal: flow: '{}': такого сценария нет") \
+	X(M_ERR_FLOW_NOTFOUND, "kryntal: flow: '{}': flow not found, see 'flow list'", \
+	  "kryntal: flow: '{}': сценарий не найден, смотрите 'flow list'") \
 	X(M_ERR_FLOW_NAME, "kryntal: flow: '{}': invalid flow name", \
 	  "kryntal: flow: '{}': недопустимое имя сценария") \
 	X(M_ERR_FLOW_EMPTY, "kryntal: flow: '{}': the flow has no steps", \
@@ -243,6 +245,10 @@
 	  "синтаксическая ошибка") \
 	X(M_FLOW_BAD_NESTED, "no such flow '{}'", \
 	  "нет сценария '{}'") \
+	X(M_FLOW_BAD_CMD, "command not found: '{}'", \
+	  "команда не найдена: '{}'") \
+	X(M_FLOW_BAD_FN_CMD, "command not found: '{}' in function '{}'", \
+	  "команда не найдена: '{}' в функции '{}'") \
 	X(M_FLOW_BAD_CYCLE, "the flow calls itself", \
 	  "сценарий вызывает сам себя") \
 	X(M_FLOW_BAD_DEPTH, "nesting is too deep", \
