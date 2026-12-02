@@ -1505,5 +1505,214 @@ if [ -n "${TESTDIR:-}" ]; then
 fi
 rm -f "$PCFG"
 
+FC="$TMP/flowcfg"
+FD="$TMP/flowdir"
+PD="$TMP/profdir"
+FH="$TMP/flowhist"
+rm -rf "$FD" "$PD" "$FC" "$FH"
+mkdir -p "$FD" "$PD" "$TMP/ctx/a/b" "$TMP/ctx/c" "$TMP/ctx/none"
+fb() { env KRYNTAL_CONFIG="$FC" KRYNTAL_FLOWS="$FD" KRYNTAL_PROFILES="$PD" KRYNTAL_HISTORY="$FH" "$ABSBIN" "$@"; }
+
+printf '%s\n' 'flow build {' '  # a comment' '  echo compile' '  sleep 0.3' '  echo linked' '}' \
+	'flow broken {' '  echo first' '  sh -c "exit 3"' '  echo NEVER' '}' \
+	'flow empty {' '}' \
+	'flow chain {' '  X=5' '  echo x=$X' '  flow run build' '}' \
+	'flow dup {' '  echo old' '}' \
+	'flow dup {' '  echo new' '}' > "$FC"
+printf '%s\n' '# file flow' 'echo file-one' '' 'echo file-two' > "$FD/fromfile.flow"
+
+out=$(fb -c 'flow' 2>&1)
+has "flow lists config flows" "$out" "build"
+has "flow lists file flows" "$out" "fromfile"
+has "flow list shows the step count" "$out" "steps: 3"
+out=$(fb -c 'flow list' 2>&1)
+has "flow list is the same as flow" "$out" "broken"
+out=$(fb -c 'flow show build' 2>&1)
+has "flow show prints the steps" "$out" "2  sleep 0.3"
+lacks "flow show skips comments" "$out" "a comment"
+out=$(fb -c 'flow run build' 2>&1)
+has "flow run prints progress" "$out" "[1/3] echo compile"
+has "flow run prints the last step" "$out" "[3/3] echo linked"
+has "flow run reports success" "$out" "Flow completed: build, steps: 3/3"
+case $out in *"[2/3] sleep 0.3"*"ms"*) ok "flow run shows step times" ;; *) bad "flow run shows step times" ;; esac
+out=$(fb -c 'flow run build' 2>&1 | grep -c ' ok ')
+eq "flow run reports every step" "$out" "3"
+out=$(fb -c 'flow run broken' 2>&1)
+has "flow run reports the failed step" "$out" "failed (rc=3)"
+has "flow run reports the failure summary" "$out" "Flow failed: broken, step 2/3, rc=3"
+lacks "flow run stops at the first error" "$out" "NEVER"
+fb -c 'flow run broken' >/dev/null 2>&1
+eq "flow run returns the failing status" "$?" "3"
+fb -c 'flow run build' >/dev/null 2>&1
+eq "flow run returns 0 on success" "$?" "0"
+out=$(fb -c 'flow run fromfile' 2>&1)
+has "flow run reads flow files" "$out" "file-two"
+lacks "flow files skip comments" "$out" "file flow"
+out=$(fb -c 'flow run chain' 2>&1)
+has "flow steps share the shell state" "$out" "x=5"
+has "flows can run other flows" "$out" "Flow completed: build"
+out=$(fb -c 'flow run dup' 2>&1)
+has "the last definition of a flow wins" "$out" "new"
+lacks "an earlier definition is replaced" "$out" "old"
+out=$(fb -c 'flow run nope' 2>&1)
+has "flow run reports a missing flow" "$out" "'nope': no such flow"
+fb -c 'flow run nope' >/dev/null 2>&1
+eq "a missing flow returns 1" "$?" "1"
+out=$(fb -c 'flow run empty' 2>&1)
+has "flow run refuses an empty flow" "$out" "has no steps"
+out=$(fb -c 'flow run ../x' 2>&1)
+has "flow run refuses a bad name" "$out" "invalid flow name"
+fb -c 'flow run ../x' >/dev/null 2>&1
+eq "a bad flow name returns 2" "$?" "2"
+out=$(fb -c 'flow run' 2>&1)
+has "flow run needs a name" "$out" "usage: flow"
+out=$(fb -c 'flow bogus' 2>&1)
+has "flow rejects unknown subcommands" "$out" "usage: flow"
+out=$(fb --lang ru -c 'flow run build' 2>&1)
+has "flow messages are translated" "$out" "Сценарий выполнен: build"
+out=$(printf 'flow run broken\necho rc=$?\n' | fb 2>&1)
+has "flow works in piped sessions" "$out" "rc=3"
+out=$(fb -c 'flow run build; flow run broken' 2>&1)
+has "flows run one after another" "$out" "Flow failed: broken"
+
+printf '%s\n' 'flow ok {' '  echo a' '}' 'flow bad name {' 'flow open {' '  echo x' > "$FC"
+out=$(fb -c 'flow' 2>&1)
+has "an invalid flow header is reported with its line" "$out" "$FC:4: invalid line, ignored"
+has "an unfinished flow block is reported" "$out" "$FC:5: invalid line, ignored"
+has "valid flows still load after errors" "$out" "ok"
+lacks "an unfinished flow is not defined" "$out" "open"
+printf '%s\n' 'flow bad%name {' '  echo x' '}' > "$FC"
+out=$(fb -c 'flow' 2>&1)
+has "a flow block with a bad name is reported" "$out" "$FC:1: invalid line, ignored"
+rm -f "$FC" "$FD"/*.flow
+out=$(fb -c 'flow' 2>&1)
+has "flow explains how to define flows" "$out" "No flows defined."
+has "flow names the flows directory" "$out" "$FD"
+printf '%s\n' "description = demo project" "match = $TMP/ctx/a" 'FOO = alpha' 'LIT = '"'"'$HOME'"'"'' 'EXP = "$HOME/x"' 'PATH += /opt/ctxtest' > "$PD/demo.profile"
+printf '%s\n' "match = $TMP/ctx/a/b" 'FOO = deep' > "$PD/deep.profile"
+printf '%s\n' "match = $TMP/ctx/c" "match = $TMP/ctx/none" 'FOO = gamma' 'bad line here' > "$PD/gamma.profile"
+: > "$FC"
+
+out=$(cd "$TMP/ctx/a" && fb -c 'echo $FOO' 2>&1)
+eq "a profile is picked up from the start directory" "$out" "alpha"
+out=$(cd "$TMP/ctx/a/b" && fb -c 'echo $FOO' 2>&1)
+eq "the longest matching directory wins" "$out" "deep"
+out=$(cd "$TMP/ctx/a/b/" && fb -c 'echo $FOO' 2>&1)
+eq "a subdirectory of the match uses the profile" "$out" "deep"
+out=$(cd "$TMP/ctx" && fb -c 'echo [$FOO]' 2>&1)
+eq "no profile outside the matched directories" "$out" "[]"
+out=$(cd "$TMP/ctx/a" && fb -c 'echo $LIT $EXP' 2>&1)
+eq "single quotes keep a value literal and others expand" "$out" "\$HOME $HOME/x"
+out=$(cd "$TMP/ctx/a" && fb -c 'echo $PATH' 2>&1)
+has "NAME += VALUE prepends to the current value" "$out" "/opt/ctxtest:"
+out=$(cd "$TMP/ctx/a" && fb -c 'env' 2>&1)
+has "profile variables are exported" "$out" "FOO=alpha"
+out=$(fb -c "cd $TMP/ctx/a; echo \$FOO; cd $TMP/ctx/none/..; echo [\$FOO]" 2>&1)
+eq "cd into and out of a project switches the profile" "$out" "alpha
+[]"
+out=$(fb -c "cd $TMP/ctx/a; cd $TMP/ctx/a/b; echo \$FOO; cd ..; echo \$FOO" 2>&1)
+eq "cd between nested projects switches profiles" "$out" "deep
+alpha"
+out=$(FOO=orig fb -c "cd $TMP/ctx/a; echo \$FOO; cd /; echo \$FOO" 2>&1)
+eq "leaving a project restores the earlier value" "$out" "alpha
+orig"
+out=$(env -u PATH_TEST FOO=orig "$ABSBIN" -c 'echo ok' 2>&1)
+eq "the shell works without profiles" "$out" "ok"
+out=$(cd "$TMP/ctx/c" && fb -c 'echo $FOO' 2>&1)
+has "a profile with several match lines applies" "$out" "gamma"
+has "an invalid profile line is reported on activation" "$out" "gamma.profile:4: invalid profile line, ignored"
+out=$(cd "$TMP/ctx/a" && fb -c 'context' 2>&1)
+has "context shows the profile and its mode" "$out" "Profile:    demo (auto) - demo project"
+has "context lists the variable names" "$out" "Variables:  FOO, LIT, EXP, PATH"
+has "context shows the directory" "$out" "Directory:  $TMP/ctx/a"
+has "context shows the project" "$out" "Project:    a ($TMP/ctx/a)"
+has "context shows recent commands" "$out" "Recent commands:"
+out=$(cd "$TMP/ctx" && fb -c 'context' 2>&1)
+has "context shows no profile when none matches" "$out" "Profile:    none"
+has "context outside a repository says so" "$out" "not a repository"
+out=$(cd "$TMP/ctx/a" && fb --lang ru -c 'context' 2>&1)
+has "context is translated" "$out" "Профиль:     demo (авто)"
+out=$(fb -c 'context list' 2>&1)
+has "context list shows the profiles" "$out" "deep"
+has "context list shows the match directories" "$out" "match: $TMP/ctx/a/b"
+out=$(cd "$TMP/ctx/a" && fb -c 'context list' 2>&1)
+has "context list marks the active profile" "$out" "* demo"
+out=$(fb -c "context use gamma; echo \$FOO; cd $TMP/ctx/a; echo \$FOO; context" 2>&1)
+has "context use activates a profile by name" "$out" "Profile active: gamma, variables: 1"
+has "a manual profile is not replaced by cd" "$out" "gamma (manual)"
+out=$(fb -c "context use gamma; context auto; cd $TMP/ctx/a; echo \$FOO" 2>&1)
+has "context auto resumes automatic selection" "$out" "alpha"
+out=$(cd "$TMP/ctx/a" && fb -c 'context off; echo [$FOO]; cd ../c; echo [$FOO]; context' 2>&1)
+has "context off drops the profile" "$out" "[]"
+has "context off stops automatic selection" "$out" "Profile:    off"
+out=$(fb -c 'context use nothere' 2>&1)
+has "context use reports a missing profile" "$out" "'nothere': no such profile"
+fb -c 'context use nothere' >/dev/null 2>&1
+eq "a missing profile returns 1" "$?" "1"
+out=$(fb -c 'context use ../x' 2>&1)
+has "context use refuses a bad name" "$out" "invalid profile name"
+out=$(fb -c 'context bogus' 2>&1)
+has "context rejects unknown subcommands" "$out" "usage: context"
+printf 'context = off\n' > "$FC"
+out=$(cd "$TMP/ctx/a" && fb -c 'echo [$FOO]; config' 2>&1)
+has "context = off disables automatic profiles" "$out" "[]"
+has "config shows the context switch" "$out" "context = off"
+printf 'context = maybe\n' > "$FC"
+out=$(fb -c 'true' 2>&1)
+has "a bad context value is reported" "$out" "$FC:1: invalid value, ignored"
+: > "$FC"
+rm -f "$PD"/*.profile
+out=$(fb -c 'context list' 2>&1)
+has "context list explains an empty directory" "$out" "No profiles found in $PD"
+
+if command -v git >/dev/null 2>&1; then
+	CG="$TMP/ctx/repo"
+	mkdir -p "$CG"
+	printf '%s\n' "match = $CG" 'REPOVAR = 1' > "$PD/repo.profile"
+	git -C "$CG" init -q -b main . >/dev/null 2>&1
+	printf 'a\n' > "$CG/a.txt"
+	git -C "$CG" add a.txt
+	git -C "$CG" -c user.email=t@t -c user.name=t commit -qm init >/dev/null 2>&1
+	mkdir -p "$CG/sub"
+	out=$(cd "$CG/sub" && fb -c 'context' 2>&1)
+	has "context shows the Git root as the project" "$out" "Project:    repo ($CG)"
+	has "context shows the branch" "$out" "Git:        main"
+	has "context shows a clean tree" "$out" "clean"
+	printf 'b\n' >> "$CG/a.txt"
+	printf 'n\n' > "$CG/new.txt"
+	out=$(cd "$CG" && fb -c 'context' 2>&1)
+	has "context shows modified files" "$out" "modified"
+	has "context shows untracked files" "$out" "untracked files"
+	git -C "$CG" add a.txt
+	out=$(cd "$CG" && fb -c 'context' 2>&1)
+	has "context shows staged files" "$out" "staged"
+	out=$(cd "$CG" && fb -c 'echo $REPOVAR' 2>&1)
+	eq "a profile applies inside a Git project" "$out" "1"
+	printf 'prompt = "%%d> "\n' > "$FC"
+	out=$(cd "$CG" && fb -c 'context' 2>&1)
+	has "context shows Git even when the prompt has no Git segment" "$out" "Git:        main"
+	: > "$FC"
+	rm -rf "$CG"
+else
+	printf 'skip context git tests (git not found)\n'
+fi
+
+if command -v python3 >/dev/null 2>&1; then
+	TESTDIR=$(cd "$(dirname "$0")" && pwd)
+	PBIN=$(cd "$(dirname "$BIN")" && pwd)/$(basename "$BIN")
+	printf '%s\n' "match = $TMP/ctx/a" 'PTYVAR = 1' > "$PD/demo.profile"
+	rm -f "$FH"
+	out=$(cd "$TMP/ctx" && env KRYNTAL_CONFIG="$FC" KRYNTAL_PROFILES="$PD" KRYNTAL_HISTORY="$FH" KRYNTAL_FLOWS="$FD" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'echo markerone\r' 'false\r' 'cd a\r' 'context\r' 'cd ..\r' '\004' 2>&1)
+	has "context lists recent commands" "$out" "echo markerone"
+	has "context shows failed commands" "$out" "rc=1"
+	has "an interactive cd announces the profile" "$out" "Profile active: demo, variables: 1"
+	has "leaving the project announces the change" "$out" "Profile inactive: demo"
+	printf '%s\n' 'flow ptyflow {' '  echo stepone' '  false' '  echo steptwo' '}' > "$FC"
+	out=$(env KRYNTAL_CONFIG="$FC" KRYNTAL_PROFILES="$PD" KRYNTAL_HISTORY="$FH" KRYNTAL_FLOWS="$FD" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'flow run ptyflow\r' '\004' 2>&1)
+	has "flow runs in an interactive session" "$out" "Flow failed: ptyflow, step 2/3"
+	lacks "an interactive flow stops at the error" "$out" "[3/3]"
+fi
+rm -rf "$FD" "$PD" "$FC" "$FH" "$TMP/ctx"
+
 printf '%s: %s tests, %s failed\n' "$0" "$N" "$FAILS"
 [ "$FAILS" -eq 0 ]

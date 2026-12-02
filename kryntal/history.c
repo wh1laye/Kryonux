@@ -304,7 +304,7 @@ int hist_clear(struct history *h)
 	return 0;
 }
 
-static void fmt_duration(long ms, char *buf, size_t n)
+void hist_fmt_duration(long ms, char *buf, size_t n)
 {
 	if (ms < 1000)
 		snprintf(buf, n, "%ldms", ms);
@@ -360,12 +360,44 @@ int hist_print(const struct history *h, int limit)
 		if (!localtime_r(&when, &tm) ||
 		    strftime(ts, sizeof(ts), "%Y-%m-%d %H:%M:%S", &tm) == 0)
 			snprintf(ts, sizeof(ts), "%ld", t.e[i].start);
-		fmt_duration(t.e[i].ms, dur, sizeof(dur));
+		hist_fmt_duration(t.e[i].ms, dur, sizeof(dur));
 		printf("%5d  %s  rc=%-3d  %8s  ", i + 1, ts, t.e[i].status, dur);
 		print_cmd(t.e[i].cmd);
 	}
 	free_entries(&t);
 	return 0;
+}
+
+int hist_print_recent(const struct history *h, int limit, const char *indent, int color)
+{
+	struct history t;
+	int first;
+	int i;
+	int shown = 0;
+
+	memset(&t, 0, sizeof(t));
+	if (!h->has_path || parse_file(h->path, &t) != 0 || t.n == 0) {
+		free_entries(&t);
+		return 0;
+	}
+	first = limit > 0 && limit < t.n ? t.n - limit : 0;
+	for (i = t.n - 1; i >= first; i--) {
+		char dur[24];
+		char lab[16];
+		int ok = t.e[i].status == 0;
+
+		hist_fmt_duration(t.e[i].ms, dur, sizeof(dur));
+		if (ok)
+			snprintf(lab, sizeof(lab), "ok");
+		else
+			snprintf(lab, sizeof(lab), "rc=%d", t.e[i].status);
+		printf("%s%s%-6s%s %8s  ", indent, color ? (ok ? "\033[32m" : "\033[31m") : "", lab,
+		       color ? "\033[0m" : "", dur);
+		print_cmd(t.e[i].cmd);
+		shown++;
+	}
+	free_entries(&t);
+	return shown;
 }
 
 void hist_free(struct history *h)

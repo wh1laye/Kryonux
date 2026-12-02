@@ -35,11 +35,14 @@ static int bi_help(struct state *st, int argc, char **argv)
 	say(stdout, M_HELP_HISTORY, NULL);
 	say(stdout, M_HELP_PROMPT, NULL);
 	say(stdout, M_HELP_THEME, NULL);
+	say(stdout, M_HELP_FLOW, NULL);
+	say(stdout, M_HELP_CONTEXT, NULL);
 	say(stdout, M_HELP_VERSION, NULL);
 	say(stdout, M_HELP_TAIL, NULL);
 	say(stdout, M_HELP_SYNTAX, NULL);
 	say(stdout, M_HELP_EDIT, NULL);
 	say(stdout, M_HELP_FUNC, NULL);
+	say(stdout, M_HELP_FLOWS, NULL);
 	return 0;
 }
 
@@ -84,7 +87,6 @@ static int bi_cd(struct state *st, int argc, char **argv)
 	int have_old = getcwd(old, sizeof(old)) != NULL;
 	int back = 0;
 
-	(void)st;
 	if (argc > 2) {
 		say(stderr, M_ERR_ARGS, "cd");
 		return 1;
@@ -116,6 +118,7 @@ static int bi_cd(struct state *st, int argc, char **argv)
 		if (getcwd(cwd, sizeof(cwd)))
 			printf("%s\n", cwd);
 	}
+	context_auto(st);
 	return 0;
 }
 
@@ -437,6 +440,7 @@ static int bi_config(struct state *st, int argc, char **argv)
 	prompt_config_print(&st->cfg);
 	say(stdout, M_CFG_HIGHLIGHT, st->cfg.highlight ? "on" : "off");
 	say(stdout, M_CFG_SUGGEST, st->cfg.suggest ? "on" : "off");
+	say(stdout, M_CFG_CONTEXT, st->cfg.context ? "on" : "off");
 	if (st->hist.has_path)
 		say(stdout, M_CFG_HISTORY, st->hist.path);
 	{
@@ -570,6 +574,8 @@ static const struct builtin builtins[] = {
 	{ "history", bi_history },
 	{ "prompt", bi_prompt },
 	{ "theme", bi_theme },
+	{ "flow", flow_builtin },
+	{ "context", context_builtin },
 	{ "version", bi_version },
 };
 

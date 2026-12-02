@@ -143,6 +143,7 @@ int main(int argc, char **argv)
 	st.sargv = sargv;
 	st.sargc = sargc;
 	config_apply(&st);
+	context_auto(&st);
 	if (command) {
 		run_text(&st, command);
 		fflush(NULL);

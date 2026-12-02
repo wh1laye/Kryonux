@@ -61,3 +61,14 @@ suggest = on
 # mkcd() {
 # 	mkdir -p "$1" && cd "$1"
 # }
+
+# context = on | off: pick a project profile from ~/.config/kryntal/profiles
+# when the directory matches one of its "match = DIR" lines
+# context = on
+
+# flows: run with "flow run NAME"; steps stop at the first failure
+# flow build {
+# 	make
+# 	make check
+# }
+# more flows can live in ~/.config/kryntal/flows/NAME.flow, one step per line

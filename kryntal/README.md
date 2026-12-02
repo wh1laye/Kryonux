@@ -1,6 +1,6 @@
 # 🐚 Kryntal
 
-Kryntal is the Kryonux command shell. This is stage 2.2B of 6: a source build, an interactive read-eval-print loop, the config reader, the language engine, a command line parser with variable expansion, pipes, redirects, command chains, the environment built-ins, aliases, functions, script mode with POSIX and Bash hand-off, a persistent command history and an interactive line editor with incremental history search, live syntax highlighting, `Tab` completion, history suggestions, a live Git indicator in the prompt and colour themes.
+Kryntal is the Kryonux command shell. This is stage 3.1A of 6: a source build, an interactive read-eval-print loop, the config reader, the language engine, a command line parser with variable expansion, pipes, redirects, command chains, the environment built-ins, aliases, functions, script mode with POSIX and Bash hand-off, a persistent command history and an interactive line editor with incremental history search, live syntax highlighting, `Tab` completion, history suggestions, a live Git indicator in the prompt, colour themes, named flows and project contexts.
 
 ## Platforms
 
@@ -44,6 +44,7 @@ The file is `~/.config/kryntal/config` (`$XDG_CONFIG_HOME/kryntal/config` when s
 | `theme` | name of a colour theme (see [Themes](#themes)) | none |
 | `highlight` | `on` or `off` (also `yes`, `no`, `true`, `false`, `1`, `0`) | `on` |
 | `suggest` | `on` or `off` (same values) | `on` |
+| `context` | `on` or `off`: pick a project profile from the directory automatically | `on` |
 
 A value with trailing spaces needs quotes: `prompt = "kryntal> "`. See `config.example`. Prompt keys are listed in [Prompt](#prompt).
 
@@ -325,6 +326,67 @@ The command word is checked as you type, so it stays red until the name is compl
 ### History suggestions
 
 When the cursor is at the end of a non-empty line, the newest history entry that starts with the typed text is shown after the cursor in grey (`suggest = off` in the config turns it off; without colour the text is dim). `Right` or `Ctrl+F` appends all of it, `Ctrl+Right` or `Alt+F` appends the next word, and any other key edits the line and recomputes the suggestion. `Enter` runs only what you typed. Entries with a newline or another control character, such as multi-line functions, are never suggested.
+
+### Flow
+
+A flow is a named scenario of command lines. `flow run NAME` runs the steps in order in the current shell, prints the progress and the time of every step and stops at the first step that fails.
+
+```
+flow build {
+	# lines starting with # are skipped
+	make
+	make check
+	echo built
+}
+```
+
+A flow can also be a file `~/.config/kryntal/flows/NAME.flow` (`KRYNTAL_FLOWS` selects another directory) with one step per line. Flow names start with a letter or digit and may contain letters, digits, `_`, `-` and `.`. A flow in the config file wins over a file of the same name, and the last of two config flows with one name wins. A step is a whole command line, so `;`, `&&`, pipes and redirects work inside a step; steps share variables, aliases, functions and the working directory, and a step may run another flow (up to 8 levels).
+
+| Command | Effect |
+| :--- | :--- |
+| `flow`, `flow list` | list the flows with their step count and source |
+| `flow show NAME` | print the source and the numbered steps |
+| `flow run NAME` | run the flow |
+
+```
+Flow build (steps: 3)
+[1/3] make
+      ok  1.2s
+[2/3] make check
+      failed (rc=2)  4.8s
+Flow failed: build, step 2/3, rc=2, 6.0s
+```
+
+The status of `flow run` is 0 when every step succeeded and the status of the failing step otherwise. A block that is not closed with `}` or has a bad name is reported with its line number and ignored.
+
+### Context
+
+A profile is a file `~/.config/kryntal/profiles/NAME.profile` (`KRYNTAL_PROFILES` selects another directory) that ties environment variables to project directories:
+
+```
+description = Kryonux tree
+match = ~/src/Kryonux
+match = ~/src/kpkg-recipes
+CC = gcc
+PATH += ~/src/Kryonux/tools
+GREETING = '$literal'
+```
+
+- `match = DIR` may be repeated; the profile applies inside `DIR` and its subdirectories, and the longest matching directory wins
+- `NAME = VALUE` sets an exported variable; `~`, `$VAR` and `${VAR}` are expanded unless the value is in single quotes; `NAME += VALUE` puts `VALUE:` in front of the current value (for `PATH`)
+- `description` is shown by `context`; other lines are reported with their line number and ignored
+
+The profile is chosen at start and after every `cd`. Leaving the project restores the earlier values of the variables, and an interactive session prints a line when the profile changes. `context = off` in the config switches the automatic choice off. Scripts do not read profiles.
+
+`context` shows the project (the Git root or the current directory), the directory, the Git branch and state (modified, staged and untracked files; it works without a Git segment in the prompt), the active profile with its variable names and the last five commands from the history with their status and time.
+
+| Command | Effect |
+| :--- | :--- |
+| `context` | show the context |
+| `context list` | list the profiles and their directories (`*` marks the active one) |
+| `context use NAME` | switch to a profile by hand; `cd` no longer changes it |
+| `context auto` | go back to the automatic choice |
+| `context off` | drop the profile and stop choosing one |
 
 ## Adding a message
 

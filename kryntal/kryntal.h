@@ -27,6 +27,9 @@
 #define HIST_LINE_MAX 16384
 #define EDIT_LINE_MAX 65536
 #define EDIT_QUERY_MAX 256
+#define FLOW_NAME_MAX 64
+#define FLOW_STEPS_MAX 1024
+#define CTX_RECENT 5
 
 enum lang { LANG_EN, LANG_RU, LANG_COUNT };
 enum lang_src { SRC_DEFAULT, SRC_CONFIG, SRC_ENV, SRC_CLI, SRC_SESSION };
@@ -41,7 +44,7 @@ struct issue {
 	int theme;
 };
 
-enum def_kind { DEF_ALIAS, DEF_FUNC };
+enum def_kind { DEF_ALIAS, DEF_FUNC, DEF_FLOW };
 
 struct cfgdef {
 	enum def_kind kind;
@@ -102,6 +105,7 @@ struct config {
 	struct promptcfg pc;
 	int highlight;
 	int suggest;
+	int context;
 	struct issue issues[ISSUES_MAX];
 	int nissues;
 	struct cfgdef *defs;
@@ -117,6 +121,7 @@ struct gitinfo {
 	int staged;
 	int untracked;
 	char branch[GIT_BRANCH_MAX];
+	char root[PATH_MAX];
 };
 
 struct var {
@@ -215,8 +220,25 @@ struct comp {
 	int cap;
 };
 
+struct ctxsaved {
+	char *name;
+	char *old;
+	int was_set;
+};
+
+struct ctxstate {
+	char *active;
+	char *desc;
+	int pinned;
+	int nvars;
+	struct ctxsaved *saved;
+	int nsaved;
+	int scap;
+};
+
 struct state {
 	struct config cfg;
+	struct ctxstate ctx;
 	struct history hist;
 	enum lang_src src;
 	int status;
@@ -343,6 +365,16 @@ const char *prompt_palette_at(size_t i);
 
 int git_info(const struct promptcfg *p, struct gitinfo *g);
 
+int flow_name_valid(const char *name);
+int flow_dir(char *buf, size_t n);
+int flow_builtin(struct state *st, int argc, char **argv);
+int flow_def_name(const char *text, char *name, size_t n);
+
+int context_builtin(struct state *st, int argc, char **argv);
+void context_auto(struct state *st);
+void context_free(struct state *st);
+int profile_dir(char *buf, size_t n);
+
 int theme_name_valid(const char *name);
 void theme_clear(struct promptcfg *p);
 int theme_resolve(struct config *c);
@@ -410,6 +442,8 @@ void hist_load(struct history *h);
 void hist_add(struct history *h, const char *cmd, long start, long ms, int status);
 int hist_clear(struct history *h);
 int hist_print(const struct history *h, int limit);
+int hist_print_recent(const struct history *h, int limit, const char *indent, int color);
+void hist_fmt_duration(long ms, char *buf, size_t n);
 void hist_free(struct history *h);
 
 int edit_usable(void);

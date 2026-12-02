@@ -22,7 +22,7 @@ Instructions for AI coding agents (OpenCode, Claude Code and others) working in 
 | Path | Contents |
 | :--- | :--- |
 | `kpkg/` | Package manager sources (`*.c`, `kpkg.h`), `Makefile`, `etc/kpkg/`, installer scripts |
-| `kryntal/` | Kryntal shell sources (`*.c`, `kryntal.h`, `messages.h`), `themes/*.theme` colour themes, `Makefile`, `install.sh`, `uninstall.sh`, `tests/run.sh`, `tests/ptydrive.py`; Linux `x86_64` and ARM64 only, built from source |
+| `kryntal/` | Kryntal shell sources (`*.c`, `kryntal.h`, `messages.h`; flows in `flow.c`, project profiles in `context.c`), `themes/*.theme` colour themes, `Makefile`, `install.sh`, `uninstall.sh`, `tests/run.sh`, `tests/ptydrive.py`; Linux `x86_64` and ARM64 only, built from source |
 | `tools/` | Stage 3, ISO and kernel build scripts, tests (`test-*.sh`, `test-site.js`), forum SQL |
 | `tools/kernel/` | `kryonk` patch series, config, pin files, boot and userspace checks |
 | `tools/stage3/`, `tools/iso/` | Files installed into stage 3 and the live ISO (`kryonux-install`, `kryonux-firewall`, `kryonux-audit` and others) |

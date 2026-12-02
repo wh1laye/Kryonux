@@ -104,6 +104,11 @@ static void apply(struct config *c, char *key, char *val, int line)
 		} else {
 			add_issue(c, M_WARN_CFG_VALUE, line);
 		}
+	} else if (strcasecmp(key, "context") == 0) {
+		if (parse_bool(val, &b) == 0)
+			c->context = b;
+		else
+			add_issue(c, M_WARN_CFG_VALUE, line);
 	} else if (strcasecmp(key, "suggest") == 0) {
 		if (parse_bool(val, &b) == 0)
 			c->suggest = b;
@@ -125,6 +130,7 @@ void config_init(struct config *c)
 	c->lang = LANG_EN;
 	c->highlight = 1;
 	c->suggest = 1;
+	c->context = 1;
 	prompt_cfg_init(c);
 }
 
@@ -169,8 +175,53 @@ static int is_alias_line(const char *s)
 	return strncmp(s, "alias", 5) == 0 && (s[5] == ' ' || s[5] == '\t');
 }
 
+static int is_flow_line(const char *s)
+{
+	return strncmp(s, "flow", 4) == 0 && (s[4] == ' ' || s[4] == '\t');
+}
+
+static int flow_header(const char *s, char *name, size_t n, int *bad)
+{
+	const char *p = s + 4;
+	size_t len;
+
+	while (*p == ' ' || *p == '\t')
+		p++;
+	len = strcspn(p, " \t{");
+	*bad = 0;
+	if (len == 0 || len >= n) {
+		*bad = 1;
+		name[0] = '\0';
+	} else {
+		memcpy(name, p, len);
+		name[len] = '\0';
+		if (!flow_name_valid(name))
+			*bad = 1;
+	}
+	p += len;
+	while (*p == ' ' || *p == '\t')
+		p++;
+	return p[0] == '{' && p[1] == '\0';
+}
+
+static void flow_append(char **buf, size_t *len, const char *s)
+{
+	size_t sl = strlen(s);
+
+	*buf = xrealloc(*buf, *len + sl + 2);
+	(*buf)[(*len)++] = '\n';
+	memcpy(*buf + *len, s, sl + 1);
+	*len += sl;
+}
+
 void config_load(struct config *c)
 {
+	char *flowbuf = NULL;
+	size_t flowlen = 0;
+	int inflow = 0;
+	int flowline = 0;
+	int flowbad = 0;
+
 	FILE *f;
 	char *buf = NULL;
 	size_t cap = 0;
@@ -202,9 +253,43 @@ void config_load(struct config *c)
 		while (rl > 0 && (raw[rl - 1] == '\n' || raw[rl - 1] == '\r'))
 			raw[--rl] = '\0';
 		line++;
+		if (inflow) {
+			s = trim(buf);
+			if (strcmp(s, "}") == 0) {
+				if (flowbad)
+					add_issue(c, M_WARN_CFG_SYNTAX, flowline);
+				else
+					add_def(c, DEF_FLOW, flowline, flowbuf);
+				if (flowbad)
+					free(flowbuf);
+				flowbuf = NULL;
+				flowlen = 0;
+				inflow = 0;
+			} else if (*s && *s != '#' && *s != ';' && !flowbad) {
+				flow_append(&flowbuf, &flowlen, s);
+			}
+			free(raw);
+			continue;
+		}
 		if (acc.len == 0) {
 			s = trim(buf);
 			if (!*s || *s == '#' || *s == ';') {
+				free(raw);
+				continue;
+			}
+			if (is_flow_line(s)) {
+				char fname[FLOW_NAME_MAX];
+				int bad;
+
+				if (!flow_header(s, fname, sizeof(fname), &bad)) {
+					add_issue(c, M_WARN_CFG_SYNTAX, line);
+				} else {
+					inflow = 1;
+					flowline = line;
+					flowbad = bad;
+					flowlen = strlen(fname);
+					flowbuf = xstrdup(fname);
+				}
 				free(raw);
 				continue;
 			}
@@ -273,6 +358,10 @@ void config_load(struct config *c)
 			apply(c, key, trim(eq + 1), line);
 		free(s);
 	}
+	if (inflow) {
+		add_issue(c, M_WARN_CFG_SYNTAX, flowline);
+		free(flowbuf);
+	}
 	if (acc.len > 0)
 		add_issue(c, M_WARN_CFG_SYNTAX, accline);
 	feed_free(&acc);
@@ -318,7 +407,7 @@ void config_apply(struct state *st)
 				free(an);
 				free(av);
 			}
-		} else {
+		} else if (d->kind == DEF_FUNC) {
 			struct fn_info fi;
 
 			if (fn_scan(d->text, &fi) == FN_DONE) {

@@ -91,7 +91,7 @@ static int resolve_gitfile(const char *dir, const char *file, char *out, size_t 
 	return head_exists(out) ? 0 : -1;
 }
 
-static int find_gitdir(char *out, size_t n)
+static int find_gitdir(char *out, size_t n, char *root, size_t rn)
 {
 	char dir[PATH_MAX];
 	struct stat start;
@@ -112,11 +112,16 @@ static int find_gitdir(char *out, size_t n)
 			if (S_ISDIR(sb.st_mode)) {
 				if (head_exists(cand) && strlen(cand) < n) {
 					memcpy(out, cand, strlen(cand) + 1);
+					if (root)
+						snprintf(root, rn, "%s", dir);
 					return 0;
 				}
 			} else if (S_ISREG(sb.st_mode)) {
-				if (resolve_gitfile(dir, cand, out, n) == 0)
+				if (resolve_gitfile(dir, cand, out, n) == 0) {
+					if (root)
+						snprintf(root, rn, "%s", dir);
 					return 0;
+				}
 			}
 		}
 		if (strcmp(dir, "/") == 0 || !dir[0])
@@ -358,7 +363,7 @@ int git_info(const struct promptcfg *p, struct gitinfo *g)
 	memset(g, 0, sizeof(*g));
 	if (!p->git)
 		return 0;
-	if (find_gitdir(gitdir, sizeof(gitdir)) != 0)
+	if (find_gitdir(gitdir, sizeof(gitdir), g->root, sizeof(g->root)) != 0)
 		return 0;
 	g->found = 1;
 	head_ok = read_head(gitdir, g) == 0;

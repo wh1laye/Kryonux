@@ -408,6 +408,7 @@ int script_delegate(const char *path, char **args, int nargs, int *handled)
 void state_free(struct state *st)
 {
 	hist_free(&st->hist);
+	context_free(st);
 	vars_free(st);
 	aliases_free(st);
 	funcs_free(st);
