@@ -83,6 +83,7 @@ static void submit(struct state *st, struct feed *fd, struct feed *acc, const ch
 		if (!getcwd(st->cmd_cwd, sizeof(st->cmd_cwd)))
 			st->cmd_cwd[0] = '\0';
 		recovery_reset(st);
+		recovery_tail_reset(st);
 		st->line_runs = st->runs;
 	}
 	feed_add(acc, text);

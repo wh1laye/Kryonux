@@ -402,18 +402,52 @@ When a command fails in an interactive session, Kryntal adds a dimmed `hint:` li
 | Mistyped path | `cd Documnts` suggests `Documents`; `cat notes.tx` suggests `notes.txt` |
 | Missing directory | `mkdir -p DIR` for `cd` and for redirects |
 | No permission | `ls -l` to inspect, `doas` or `sudo` for system files, `cmd \| doas tee FILE` for redirects |
-| Failed build | missing `Makefile` and the project file that is there, `make -j1` to see the first error, missing `Cargo.toml`, `go.mod`, `package.json` or `pom.xml` |
+| Failed build | missing `Makefile` and the project file that is there, missing `Cargo.toml`, `go.mod`, `package.json` or `pom.xml`, and the cause of a known error in the tool output (see below) |
 | Crash | segmentation fault and other signals, out-of-memory kill |
 
 Names are compared with the Damerau-Levenshtein distance over built-ins, aliases, functions and every `PATH` program, so swapped letters are found first.
 
+### How failures reach the shell
+
+A child process that cannot start a program or open a redirect target sends a structured record (kind, `errno`, exit code and the name or path involved) through a close-on-exec pipe to the shell, and the shell prints the hint. The exit status is unchanged: `127` for a missing program, `126` for one that cannot be run. This also works for every stage of a pipeline.
+
+### Build errors
+
+For `make`, `ninja`, `cmake`, `gcc`, `cc`, `g++`, `clang`, `cargo`, `go`, `npm`, `yarn`, `pnpm`, `mvn`, `gradle` and `configure` (also behind `sudo`, `doas` and `env`) the shell keeps the last 16 KiB of the tool's error output while still passing it to the terminal unchanged. Only that output is analysed, and only specific messages are recognised:
+
+| Message in the output | Explanation |
+| :--- | :--- |
+| `fatal error: x.h: No such file or directory` | missing header, install the development package |
+| `undefined reference to 'sym'` | link error, add `-lNAME` or the object file |
+| `cannot find -lNAME` | missing library, install its development package |
+| `No rule to make target 'x'` | `make` needs a file that does not exist |
+| `missing separator` | a recipe line must start with a Tab |
+| `[-Werror=flag]` | a warning treated as an error |
+| `implicit declaration of function`, `'x' undeclared` | missing `#include` or a typo |
+| `internal compiler error` | compiler bug |
+| `No package 'x' found`, `Could NOT find X` | missing dependency for `pkg-config` or CMake |
+| `No space left on device`, `Cannot allocate memory` | full disk, out of memory |
+| `Permission denied`, `EACCES` | access to a file or directory was denied |
+| `Could not resolve host`, `Network is unreachable` | no network |
+| `x: command not found`, no working C compiler, npm `ERESOLVE` | missing tool, compiler or conflicting dependencies |
+
+When nothing matches, Recovery says that the cause was not recognised and gives no guess; the word `error` alone never produces a cause. Because the error output goes through a pipe while this is active, some compilers print without colours; `recovery = off` disables the capture. A redirect such as `2>file` or a pipeline stage other than a single command is not captured.
+
 ### Retry
 
-`retry` runs the last failed command line again, as typed, in the directory where it first ran. If you changed the directory meanwhile, `retry` enters it for the run and returns afterwards, unless the command itself moved the shell. A success forgets the command, another failure keeps it, and the hints appear again. `retry -s` (or `--show`) prints the stored command, its status and its directory without running it.
+Kryntal stores the last failed command line together with its directory, exit status, the project profile that was active, the reason when the program could not be started and the variables the profile had set. `retry` prints all of that (values of names containing `KEY`, `TOKEN`, `SECRET`, `PASS`, `AUTH` or `CRED` are hidden), adds a note when the profile or those variables changed since the failure, and asks `Run it again? [y/N]`. Only `y` or `yes` runs the command, exactly as typed, in the directory where it first ran; anything else, including the end of input, cancels it and keeps the command. With `lang = ru` the answers `д` and `да` also work. In piped input the answer is the next input line.
+
+If you changed the directory meanwhile, `retry` enters it for the run and returns afterwards, unless the command itself moved the shell. A success forgets the command, another failure keeps it, and the hints appear again.
+
+| Form | Effect |
+| :--- | :--- |
+| `retry` | show the command and context, ask `[y/N]`, run on `y` |
+| `retry -y`, `retry --yes` | run at once without the question |
+| `retry -s`, `retry --show` | only show the stored command and context |
 
 ### Help
 
-`help` lists the built-ins. `help COMMAND` shows a page with usage, behaviour and examples; `help syntax`, `help editing`, `help functions` and `help recovery` cover the topics. Aliases, functions and external programs are explained, a misspelled name gets a suggestion, and `Tab` completes the names. Pages follow `lang`.
+`help` lists the built-ins. `help COMMAND` (for example `help cd`, `help flow`, `help context`, `help retry`, `help config`) shows a page with usage, behaviour and examples; `help syntax`, `help editing`, `help functions` and `help recovery` cover the topics. The overview, the pages and `Tab` completion all come from one catalogue in `help.c`, so a command is described once. Aliases, functions and external programs are explained, a misspelled name gets a suggestion, and `Tab` completes the names. Pages follow `lang`.
 
 ## Adding a message
 

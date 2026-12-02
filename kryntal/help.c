@@ -4,38 +4,44 @@
 
 #include "kryntal.h"
 
+#define NO_LINE ((enum msg)-1)
+
+enum doc_kind { DOC_COMMAND, DOC_TOPIC };
+
 struct topic {
 	const char *name;
+	enum doc_kind kind;
+	enum msg line;
 	enum msg page;
 };
 
 static const struct topic topics[] = {
-	{ "help", M_HP_HELP },
-	{ "exit", M_HP_EXIT },
-	{ "cd", M_HP_CD },
-	{ "pwd", M_HP_PWD },
-	{ "export", M_HP_EXPORT },
-	{ "unset", M_HP_UNSET },
-	{ "env", M_HP_ENV },
-	{ "alias", M_HP_ALIAS },
-	{ "unalias", M_HP_UNALIAS },
-	{ "return", M_HP_RETURN },
-	{ "local", M_HP_LOCAL },
-	{ ":", M_HP_COLON },
-	{ "echo", M_HP_ECHO },
-	{ "lang", M_HP_LANG },
-	{ "config", M_HP_CONFIG },
-	{ "history", M_HP_HISTORY },
-	{ "retry", M_HP_RETRY },
-	{ "prompt", M_HP_PROMPT },
-	{ "theme", M_HP_THEME },
-	{ "flow", M_HP_FLOW },
-	{ "context", M_HP_CONTEXT },
-	{ "version", M_HP_VERSION },
-	{ "syntax", M_HP_SYNTAX },
-	{ "editing", M_HP_EDITING },
-	{ "functions", M_HP_FUNCTIONS },
-	{ "recovery", M_HP_RECOVERY }
+	{ "help", DOC_COMMAND, M_HELP_HELP, M_HP_HELP },
+	{ "exit", DOC_COMMAND, M_HELP_EXIT, M_HP_EXIT },
+	{ "cd", DOC_COMMAND, M_HELP_CD, M_HP_CD },
+	{ "pwd", DOC_COMMAND, M_HELP_PWD, M_HP_PWD },
+	{ "export", DOC_COMMAND, M_HELP_EXPORT, M_HP_EXPORT },
+	{ "unset", DOC_COMMAND, M_HELP_UNSET, M_HP_UNSET },
+	{ "env", DOC_COMMAND, M_HELP_ENV, M_HP_ENV },
+	{ "alias", DOC_COMMAND, M_HELP_ALIAS, M_HP_ALIAS },
+	{ "unalias", DOC_COMMAND, M_HELP_UNALIAS, M_HP_UNALIAS },
+	{ "return", DOC_COMMAND, M_HELP_RETURN, M_HP_RETURN },
+	{ "local", DOC_COMMAND, M_HELP_LOCAL, M_HP_LOCAL },
+	{ ":", DOC_COMMAND, M_HELP_COLON, M_HP_COLON },
+	{ "echo", DOC_COMMAND, M_HELP_ECHO, M_HP_ECHO },
+	{ "lang", DOC_COMMAND, M_HELP_LANG, M_HP_LANG },
+	{ "config", DOC_COMMAND, M_HELP_CONFIG, M_HP_CONFIG },
+	{ "history", DOC_COMMAND, M_HELP_HISTORY, M_HP_HISTORY },
+	{ "retry", DOC_COMMAND, M_HELP_RETRY, M_HP_RETRY },
+	{ "prompt", DOC_COMMAND, M_HELP_PROMPT, M_HP_PROMPT },
+	{ "theme", DOC_COMMAND, M_HELP_THEME, M_HP_THEME },
+	{ "flow", DOC_COMMAND, M_HELP_FLOW, M_HP_FLOW },
+	{ "context", DOC_COMMAND, M_HELP_CONTEXT, M_HP_CONTEXT },
+	{ "version", DOC_COMMAND, M_HELP_VERSION, M_HP_VERSION },
+	{ "syntax", DOC_TOPIC, M_HELP_SYNTAX, M_HP_SYNTAX },
+	{ "editing", DOC_TOPIC, M_HELP_EDIT, M_HP_EDITING },
+	{ "functions", DOC_TOPIC, M_HELP_FUNC, M_HP_FUNCTIONS },
+	{ "recovery", DOC_TOPIC, NO_LINE, M_HP_RECOVERY }
 };
 
 size_t help_topic_count(void)
@@ -50,33 +56,18 @@ const char *help_topic_name(size_t i)
 
 static void overview(void)
 {
+	size_t i;
+
 	say(stdout, M_HELP_HEAD, NULL);
-	say(stdout, M_HELP_HELP, NULL);
-	say(stdout, M_HELP_EXIT, NULL);
-	say(stdout, M_HELP_CD, NULL);
-	say(stdout, M_HELP_PWD, NULL);
-	say(stdout, M_HELP_EXPORT, NULL);
-	say(stdout, M_HELP_UNSET, NULL);
-	say(stdout, M_HELP_ENV, NULL);
-	say(stdout, M_HELP_ALIAS, NULL);
-	say(stdout, M_HELP_UNALIAS, NULL);
-	say(stdout, M_HELP_RETURN, NULL);
-	say(stdout, M_HELP_LOCAL, NULL);
-	say(stdout, M_HELP_COLON, NULL);
-	say(stdout, M_HELP_ECHO, NULL);
-	say(stdout, M_HELP_LANG, NULL);
-	say(stdout, M_HELP_CONFIG, NULL);
-	say(stdout, M_HELP_HISTORY, NULL);
-	say(stdout, M_HELP_RETRY, NULL);
-	say(stdout, M_HELP_PROMPT, NULL);
-	say(stdout, M_HELP_THEME, NULL);
-	say(stdout, M_HELP_FLOW, NULL);
-	say(stdout, M_HELP_CONTEXT, NULL);
-	say(stdout, M_HELP_VERSION, NULL);
+	for (i = 0; i < help_topic_count(); i++) {
+		if (topics[i].kind == DOC_COMMAND)
+			say(stdout, topics[i].line, NULL);
+	}
 	say(stdout, M_HELP_TAIL, NULL);
-	say(stdout, M_HELP_SYNTAX, NULL);
-	say(stdout, M_HELP_EDIT, NULL);
-	say(stdout, M_HELP_FUNC, NULL);
+	for (i = 0; i < help_topic_count(); i++) {
+		if (topics[i].kind == DOC_TOPIC && topics[i].line != NO_LINE)
+			say(stdout, topics[i].line, NULL);
+	}
 	say(stdout, M_HELP_FLOWS, NULL);
 	say(stdout, M_HELP_MORE, NULL);
 }

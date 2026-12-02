@@ -1786,7 +1786,7 @@ out=$(printf 'retry x\n' | "$BIN" --lang ru 2>&1)
 has "retry usage is translated" "$out" "использование: retry"
 out=$(printf 'true\nretry\n' | "$BIN" 2>&1)
 has "a successful command is not repeated" "$out" "no failed command"
-out=$(printf 'sh -c "exit 3"\nretry\necho $?\n' | "$BIN" 2>&1)
+out=$(printf 'sh -c "exit 3"\nretry\ny\necho $?\n' | "$BIN" 2>&1)
 has "retry runs the failed command again" "$out" "retry: sh -c \"exit 3\""
 has "retry returns the status of the command" "$out" "3"
 out=$(printf 'sh -c "exit 3"\nretry -s\n' | "$BIN" 2>&1)
@@ -1794,18 +1794,18 @@ has "retry -s shows the command" "$out" "Last failed command: sh -c \"exit 3\""
 has "retry -s shows the status" "$out" "Exit status 3, directory "
 out=$(printf 'false\nretry --show\n' | "$BIN" --lang ru 2>&1)
 has "retry -s is translated" "$out" "Последняя неудачная команда: false"
-out=$(printf 'false\nretry\nretry -s\n' | "$BIN" 2>&1)
+out=$(printf 'false\nretry\ny\nretry -s\n' | "$BIN" 2>&1)
 has "a failed retry keeps the command" "$out" "Last failed command: false"
-out=$(printf 'false\nretry\nretry -s\n' | "$BIN" 2>&1)
+out=$(printf 'false\nretry\ny\nretry -s\n' | "$BIN" 2>&1)
 lacks "retry does not store itself" "$out" "Last failed command: retry"
-out=$(printf 'cd %s\ntest -f marker\ncd /\ntouch %s/marker\nretry\npwd\nretry\n' "$RD" "$RD" | "$BIN" 2>&1)
+out=$(printf 'cd %s\ntest -f marker\ncd /\ntouch %s/marker\nretry\ny\npwd\nretry\n' "$RD" "$RD" | "$BIN" 2>&1)
 has "retry enters the original directory" "$out" "retry: using the directory $RD"
 has "retry returns to the current directory" "$out" "
 /
 "
 has "a successful retry forgets the command" "$out" "no failed command to repeat"
 rm -f "$RD/marker"
-out=$(printf 'cd %s\ntest -f marker\ncd /\nretry\npwd\n' "$RD" | "$BIN" 2>&1)
+out=$(printf 'cd %s\ntest -f marker\ncd /\nretry\ny\npwd\n' "$RD" | "$BIN" 2>&1)
 eq "a failed retry returns to the current directory" "$(printf '%s\n' "$out" | tail -1)" "/"
 out=$(printf 'true && false\nretry -s\n' | "$BIN" 2>&1)
 has "a failed chain is stored whole" "$out" "Last failed command: true && false"
@@ -1815,6 +1815,69 @@ out=$("$BIN" -c 'gti' 2>&1)
 lacks "-c gets no hints" "$out" "hint:"
 out=$(printf 'retry\n' | "$BIN" -c 'retry' 2>&1)
 has "-c has nothing to retry" "$out" "no failed command"
+out=$(printf 'false\nretry\ny\n' | "$BIN" 2>&1)
+has "retry asks for confirmation" "$out" "Run it again? [y/N]"
+has "retry shows the command before asking" "$out" "Last failed command: false"
+has "retry shows the profile" "$out" "Profile: (none)"
+out=$(printf 'false\nretry\nyes\n' | "$BIN" 2>&1)
+has "yes confirms the retry" "$out" "retry: false"
+out=$(printf 'false\nretry\nY\n' | "$BIN" 2>&1)
+has "Y confirms the retry" "$out" "retry: false"
+rm -f "$TMP/count"
+out=$(printf 'sh -c "echo ran >> %s/count; exit 1"\nretry\nn\nretry\n\nretry\nmaybe\n' "$TMP" | "$BIN" 2>&1)
+eq "declining never runs the command" "$(wc -l < "$TMP/count" | tr -d ' ')" "1"
+has "declining cancels the retry" "$out" "retry: cancelled"
+out=$(printf 'false\nretry\nn\necho $?\n' | "$BIN" 2>/dev/null)
+has "a cancelled retry fails" "$out" "1"
+out=$(printf 'false\nretry\n' | "$BIN" 2>&1)
+has "end of input cancels the retry" "$out" "retry: cancelled"
+out=$(printf 'sh -c "echo ran >> %s/count; exit 1"\nretry -y\n' "$TMP" | "$BIN" 2>&1)
+lacks "retry -y does not ask" "$out" "[y/N]"
+eq "retry -y runs the command at once" "$(wc -l < "$TMP/count" | tr -d ' ')" "3"
+out=$(printf 'false\nretry --yes\n' | "$BIN" 2>&1)
+has "retry --yes runs the command" "$out" "retry: false"
+out=$(printf 'false\nretry -s\n' | "$BIN" 2>&1)
+lacks "retry -s does not ask" "$out" "[y/N]"
+out=$(printf 'false\nretry -s -y\n' | "$BIN" 2>&1)
+has "retry -s -y is a usage error" "$out" "usage: retry [-s | --show] [-y | --yes]"
+out=$(printf 'false\nretry -s -y\necho $?\n' | "$BIN" 2>/dev/null)
+eq "retry -s -y status" "$out" "2"
+out=$(printf 'false\nretry\ny\n' | "$BIN" --lang ru 2>&1)
+has "the retry question is translated" "$out" "Запустить снова? [y/N]"
+has "retry is translated after confirmation" "$out" "retry: false"
+out=$(printf 'false\nretry\nд\n' | "$BIN" --lang ru 2>&1)
+has "the Russian answer confirms the retry" "$out" "retry: false"
+out=$(printf 'false\nretry\nn\n' | "$BIN" --lang ru 2>&1)
+has "the cancel message is translated" "$out" "retry: отменено"
+out=$(printf 'help retry\n' | "$BIN")
+has "help retry describes the confirmation" "$out" "Run it again? [y/N]"
+has "help retry describes -y" "$out" "-y, --yes"
+out=$(printf 'help retry\n' | "$BIN" --lang ru)
+has "help retry is translated" "$out" "Запустить снова? [y/N]"
+out=$(printf 'help recovery\n' | "$BIN")
+has "help recovery mentions undetermined causes" "$out" "reported as undetermined"
+for hc in help exit cd pwd export unset env alias unalias return local : echo lang config history retry prompt theme flow context version; do
+	out=$(printf 'help %s\n' "$hc" | "$BIN")
+	has "help $hc has usage" "$out" "Usage:"
+	case $out in
+		*"Example:"*|*"Examples:"*) ok "help $hc has examples" ;;
+		*) bad "help $hc has examples" ;;
+	esac
+	out=$(printf 'help %s\n' "$hc" | "$BIN" --lang ru)
+	has "help $hc has usage in Russian" "$out" "Использование:"
+	case $out in
+		*"Пример:"*|*"Примеры:"*) ok "help $hc has examples in Russian" ;;
+		*) bad "help $hc has examples in Russian" ;;
+	esac
+done
+out=$(printf 'help\n' | "$BIN")
+for hc in help exit cd pwd export unset env alias unalias return local : echo lang config history retry prompt theme flow context version; do
+	case $out in
+		*"  $hc "*|*"  $hc
+"*) ok "overview lists $hc" ;;
+		*) bad "overview lists $hc" ;;
+	esac
+done
 
 if command -v python3 >/dev/null 2>&1; then
 	TESTDIR=$(cd "$(dirname "$0")" && pwd)
@@ -1852,8 +1915,21 @@ if command -v python3 >/dev/null 2>&1; then
 	has "a crash is explained" "$out" "crashed"
 	out=$(rpty 'sh -c "exit 3"\r' '\004')
 	lacks "a plain failure gets no hint" "$out" "hint:"
-	out=$(rpty 'false\r' 'retry\r' '\004')
+	out=$(rpty 'false\r' 'retry\r' 'y\r' '\004')
 	has "retry runs inside a terminal session" "$out" "retry: false"
+	has "retry asks inside a terminal session" "$out" "Run it again? [y/N]"
+	out=$(rpty 'false\r' 'retry\r' 'n\r' '\004')
+	has "answering n in a terminal cancels the retry" "$out" "retry: cancelled"
+	lacks "answering n in a terminal does not run the command" "$out" "retry: false"
+	out=$(KRYNTAL_LANG=ru rpty 'false\r' 'retry\r' 'y\r' '\004')
+	has "the retry question is translated in a terminal" "$out" "Запустить снова? [y/N]"
+	out=$(rpty 'zzqqxxwwvv | cat\r' '\004')
+	has "a pipeline child reports the failed program to the shell" "$out" "kpkg search zzqqxxwwvv"
+	out=$(rpty 'echo x > nodir/o | cat\r' '\004')
+	has "a pipeline child reports the failed redirect to the shell" "$out" "to create it run: mkdir -p nodir"
+	out=$(rpty 'zzqqxxwwvv\r' 'retry -s\r' '\004')
+	has "retry keeps the reason of the failure" "$out" "Reason: No such file or directory"
+	has "retry keeps the exit status of the failure" "$out" "Exit status 127"
 	out=$(KRYNTAL_LANG=ru rpty 'ecoh hi\r' '\004')
 	has "hints are translated" "$out" "подсказка: возможно, вы имели в виду 'echo'?"
 	printf 'lang = ru\n' > "$TMP/rec.cfg"
@@ -1875,10 +1951,52 @@ if command -v python3 >/dev/null 2>&1; then
 		has "a failed build is explained" "$out" "build failed (exit status 2)"
 		out=$(cd "$RD/failmake" && env KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'make -j4\r' '\004' 2>&1)
 		has "a parallel build failure suggests -j1" "$out" "repeat with: make -j1"
-		out=$(cd "$RD" && env KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'cd failmake\r' 'make\r' 'cd ..\r' 'retry\r' '\004' 2>&1)
+		out=$(cd "$RD" && env KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'cd failmake\r' 'make\r' 'cd ..\r' 'retry\r' 'y\r' '\004' 2>&1)
 		has "retry repeats a build in its directory" "$out" "retry: using the directory $RD/failmake"
 		has "retry explains a repeated build failure" "$out" "build failed (exit status 2)"
 		lacks "retry does not report a missing Makefile" "$out" "no Makefile in this directory"
+
+		mkb() {
+			mkdir -p "$RD/$1"
+			printf 'all:\n\t@echo "%s" >&2; false\n' "$2" > "$RD/$1/Makefile"
+		}
+		mrun() {
+			(cd "$RD/$1" && env KRYNTAL_LANG="${MLANG:-en}" KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'make\r' '\004' 2>&1)
+		}
+		mkb be1 "x.c:1:10: fatal error: nosuch.h: No such file or directory"
+		out=$(mrun be1)
+		has "a missing header is explained" "$out" "the header 'nosuch.h' is missing"
+		has "the build output is shown unchanged" "$out" "fatal error: nosuch.h: No such file or directory"
+		out=$(MLANG=ru mrun be1)
+		has "a missing header is explained in Russian" "$out" "не найден заголовочный файл 'nosuch.h'"
+		mkb be2 "main.c:(.text+0x5): undefined reference to 'frobnicate'"
+		out=$(mrun be2)
+		has "an undefined reference is explained" "$out" "the code of 'frobnicate' is not linked in"
+		mkdir -p "$RD/be3"
+		printf 'all: missing.o\n' > "$RD/be3/Makefile"
+		out=$(mrun be3)
+		has "a missing make target is explained" "$out" "make needs 'missing.o'"
+		mkb be4 "a.c:3:5: error: unused variable 'x' [-Werror=unused-variable]"
+		out=$(mrun be4)
+		has "a -Werror warning is explained" "$out" "the warning 'unused-variable' is treated as an error"
+		mkb be5 "a.c:4:5: error: 'bar' undeclared (first use in this function)"
+		out=$(mrun be5)
+		has "an undeclared name is explained" "$out" "'bar' is not declared"
+		mkb be6 "ld: cannot find -lfoobar"
+		out=$(mrun be6)
+		has "a missing library is explained" "$out" "cannot find the library 'foobar'"
+		mkb be7 "something odd happened"
+		out=$(mrun be7)
+		has "an unknown build failure is reported as undetermined" "$out" "the cause was not recognised"
+		lacks "an unknown build failure gets no invented cause" "$out" "is missing"
+		mkb be8 "error: something went wrong"
+		out=$(mrun be8)
+		has "the word error alone does not give a cause" "$out" "the cause was not recognised"
+		lacks "the word error alone gets no header hint" "$out" "the header"
+		out=$(MLANG=ru mrun be7)
+		has "an undetermined cause is reported in Russian" "$out" "причина не определена"
+		out=$(cd "$RD" && env KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'cd be1\r' 'make\r' 'cd ..\r' 'retry -s\r' '\004' 2>&1)
+		has "retry keeps the exit status of a build" "$out" "Exit status 2"
 	fi
 fi
 

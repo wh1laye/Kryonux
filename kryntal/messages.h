@@ -301,8 +301,8 @@
 	  "Type 'help COMMAND' for details; topics: syntax, editing, functions, recovery.", \
 	  "Введите 'help КОМАНДА' для подробностей; темы: syntax, editing, functions, recovery.") \
 	X(M_HELP_RETRY, \
-	  "  retry [-s]          repeat the last failed command in its directory", \
-	  "  retry [-s]          повторить последнюю неудачную команду в её каталоге") \
+	  "  retry [-s] [-y]     repeat the last failed command after confirmation", \
+	  "  retry [-s] [-y]     повторить последнюю неудачную команду после подтверждения") \
 	X(M_CFG_RECOVERY, \
 	  "recovery = {}", \
 	  "recovery = {}") \
@@ -310,8 +310,8 @@
 	  "kryntal: retry: no failed command to repeat", \
 	  "kryntal: retry: нет неудачной команды для повтора") \
 	X(M_ERR_RETRY_USAGE, \
-	  "kryntal: retry: usage: retry [-s | --show]", \
-	  "kryntal: retry: использование: retry [-s | --show]") \
+	  "kryntal: retry: usage: retry [-s | --show] [-y | --yes]", \
+	  "kryntal: retry: использование: retry [-s | --show] [-y | --yes]") \
 	X(M_ERR_RETRY_CD, \
 	  "kryntal: retry: {}", \
 	  "kryntal: retry: {}") \
@@ -429,9 +429,90 @@
 	X(M_REC_KILLED, \
 	  "  hint: '{}' was killed (SIGKILL), often by the out-of-memory killer; check memory with: free -h  and use fewer parallel jobs, for example make -j2", \
 	  "  подсказка: '{}' убита (SIGKILL), часто из-за нехватки памяти; проверьте память: free -h  и уменьшите число параллельных задач, например make -j2") \
+	X(M_REC_BE_HEADER, \
+	  "  hint: the header '{}' is missing: install the development package that provides it (often named libNAME-dev or NAME-devel), then 'retry'", \
+	  "  подсказка: не найден заголовочный файл '{}': установите пакет разработки, который его содержит (часто libNAME-dev или NAME-devel), затем выполните 'retry'") \
+	X(M_REC_BE_UNDEF, \
+	  "  hint: link error: the code of '{}' is not linked in; add the library that defines it (-lNAME after the sources) or the missing object file, then 'retry'", \
+	  "  подсказка: ошибка линковки: код '{}' не подключён; добавьте библиотеку с ним (-lNAME после исходников) или недостающий объектный файл, затем выполните 'retry'") \
+	X(M_REC_BE_NOLIB, \
+	  "  hint: the linker cannot find the library '{}': install its development package (it provides lib{}.so), then 'retry'", \
+	  "  подсказка: компоновщик не находит библиотеку '{}': установите её пакет разработки (он содержит lib{}.so), затем выполните 'retry'") \
+	X(M_REC_BE_NORULE, \
+	  "  hint: make needs '{}', but the file does not exist and no rule creates it: check the name and the directory, or generate it first (./configure, cmake)", \
+	  "  подсказка: make требует '{}', но файла нет и нет правила для его создания: проверьте имя и каталог или сначала создайте его (./configure, cmake)") \
+	X(M_REC_BE_SEP, \
+	  "  hint: Makefile syntax error: a recipe line must start with a Tab character, not spaces", \
+	  "  подсказка: синтаксическая ошибка Makefile: строка рецепта должна начинаться с символа Tab, а не с пробелов") \
+	X(M_REC_BE_WERROR, \
+	  "  hint: the warning '{}' is treated as an error because of -Werror: fix the code that triggers it, or drop -Werror to build anyway", \
+	  "  подсказка: предупреждение '{}' считается ошибкой из-за -Werror: исправьте код, который его вызывает, или уберите -Werror") \
+	X(M_REC_BE_IMPLICIT, \
+	  "  hint: the function '{}' is used without a declaration: include the header that declares it or fix the name", \
+	  "  подсказка: функция '{}' используется без объявления: подключите заголовок с ней или исправьте имя") \
+	X(M_REC_BE_UNDECL, \
+	  "  hint: '{}' is not declared: a typo in the name, a missing #include, or a variable used outside its scope", \
+	  "  подсказка: '{}' не объявлено: опечатка в имени, не хватает #include или переменная используется вне своей области") \
+	X(M_REC_BE_ICE, \
+	  "  hint: the compiler crashed (internal compiler error): this is a compiler bug; try a lower -O level or another compiler version and report it", \
+	  "  подсказка: компилятор аварийно завершился (internal compiler error): это ошибка компилятора; попробуйте меньший уровень -O или другую версию компилятора и сообщите о ней") \
+	X(M_REC_BE_DISK, \
+	  "  hint: the disk is full (No space left on device): free space, check it with: df -h", \
+	  "  подсказка: диск заполнен (No space left on device): освободите место, проверьте: df -h") \
+	X(M_REC_BE_MEM, \
+	  "  hint: the build ran out of memory: check it with: free -h  and use fewer parallel jobs, for example make -j2", \
+	  "  подсказка: сборке не хватило памяти: проверьте: free -h  и уменьшите число параллельных задач, например make -j2") \
+	X(M_REC_BE_PERM, \
+	  "  hint: the build was denied access to a file or directory (Permission denied): check the owner and mode of the path named above with ls -l; do not build in a directory owned by root", \
+	  "  подсказка: сборке отказано в доступе к файлу или каталогу (Permission denied): проверьте владельца и права указанного выше пути командой ls -l; не собирайте в каталоге, принадлежащем root") \
+	X(M_REC_BE_PKG, \
+	  "  hint: pkg-config cannot find the package '{}': install its development package; for a non-standard prefix set PKG_CONFIG_PATH", \
+	  "  подсказка: pkg-config не находит пакет '{}': установите его пакет разработки; для нестандартного префикса задайте PKG_CONFIG_PATH") \
+	X(M_REC_BE_CMAKEDEP, \
+	  "  hint: CMake could not find '{}': install its development package or point CMAKE_PREFIX_PATH at it, then 'retry'", \
+	  "  подсказка: CMake не нашёл '{}': установите его пакет разработки или укажите путь в CMAKE_PREFIX_PATH, затем выполните 'retry'") \
+	X(M_REC_BE_NOCC, \
+	  "  hint: there is no working C compiler or linker: install one (for example gcc or clang) together with the libc development files, then 'retry'", \
+	  "  подсказка: нет рабочего компилятора C или компоновщика: установите его (например gcc или clang) вместе с файлами разработки libc, затем выполните 'retry'") \
+	X(M_REC_BE_NOTFOUND, \
+	  "  hint: the build runs '{}', but it is not installed or not in PATH: install it, then 'retry'", \
+	  "  подсказка: сборка запускает '{}', но программа не установлена или её нет в PATH: установите её и выполните 'retry'") \
+	X(M_REC_BE_NOSRC, \
+	  "  hint: the compiler was given '{}', which does not exist: check the file name and the directory", \
+	  "  подсказка: компилятору передан '{}', которого нет: проверьте имя файла и каталог") \
+	X(M_REC_BE_NPMDEPS, \
+	  "  hint: npm cannot resolve conflicting dependency versions (ERESOLVE): read the conflict above and align the versions; --legacy-peer-deps only hides it", \
+	  "  подсказка: npm не может согласовать версии зависимостей (ERESOLVE): прочитайте конфликт выше и согласуйте версии; --legacy-peer-deps лишь прячет его") \
+	X(M_REC_BE_NET, \
+	  "  hint: the build could not reach the network (name resolution or connection failed): check the connection, then 'retry'", \
+	  "  подсказка: сборка не смогла обратиться к сети (не разрешилось имя или нет соединения): проверьте подключение и выполните 'retry'") \
+	X(M_RETRY_PROFILE, \
+	  "Profile: {}", \
+	  "Профиль: {}") \
+	X(M_RETRY_NOPROFILE, \
+	  "(none)", \
+	  "(нет)") \
+	X(M_RETRY_REASON, \
+	  "Reason: {}", \
+	  "Причина: {}") \
+	X(M_RETRY_ENV, \
+	  "Environment: {}", \
+	  "Окружение: {}") \
+	X(M_RETRY_DRIFT_PROFILE, \
+	  "note: the active profile changed since the failure (then {}, now {})", \
+	  "заметка: активный профиль изменился после сбоя (было {}, стало {})") \
+	X(M_RETRY_DRIFT_ENV, \
+	  "note: these variables differ from the failure time: {}", \
+	  "заметка: эти переменные отличаются от момента сбоя: {}") \
+	X(M_RETRY_ASK, \
+	  "Run it again? [y/N] ", \
+	  "Запустить снова? [y/N] ") \
+	X(M_RETRY_CANCEL, \
+	  "retry: cancelled", \
+	  "retry: отменено") \
 	X(M_REC_BUILD_FAILED, \
-	  "  hint: build failed (exit status {}): fix the first error reported above, later ones are often follow-ups; then run 'retry'", \
-	  "  подсказка: сборка завершилась ошибкой (код {}): исправьте первую ошибку выше, следующие часто вторичны; затем выполните 'retry'") \
+	  "  hint: build failed (exit status {}); the cause was not recognised, so none is guessed: read the first error reported above, then run 'retry'", \
+	  "  подсказка: сборка завершилась ошибкой (код {}); причина не определена, поэтому предположений нет: прочитайте первую ошибку выше, затем выполните 'retry'") \
 	X(M_REC_BUILD_NOMAKE, \
 	  "  hint: no Makefile in this directory; go to the project root with cd, or look for CMakeLists.txt, configure or meson.build", \
 	  "  подсказка: в этом каталоге нет Makefile; перейдите в корень проекта через cd или поищите CMakeLists.txt, configure или meson.build") \
@@ -457,23 +538,23 @@
 	  "  hint: no CMakeLists.txt in this directory; give the source directory (cmake -S SRC -B build) or cd to the project root", \
 	  "  подсказка: в этом каталоге нет CMakeLists.txt; укажите каталог с исходниками (cmake -S SRC -B build) или перейдите в корень проекта") \
 	X(M_REC_BUILD_CMAKEFAIL, \
-	  "  hint: CMake failed: read the first 'CMake Error' above; a missing library needs its development package, and after changing the compiler or dependencies remove build/CMakeCache.txt, then 'retry'", \
-	  "  подсказка: CMake завершился ошибкой: прочитайте первую 'CMake Error' выше; для недостающей библиотеки нужен её пакет разработки, а после смены компилятора или зависимостей удалите build/CMakeCache.txt и выполните 'retry'") \
+	  "  hint: CMake failed; the cause was not recognised, so none is guessed: read the first 'CMake Error' above, then 'retry'", \
+	  "  подсказка: CMake завершился ошибкой; причина не определена, поэтому предположений нет: прочитайте первую 'CMake Error' выше, затем выполните 'retry'") \
 	X(M_REC_BUILD_CC, \
-	  "  hint: compilation failed (exit status {}): fix the first error, later ones often follow from it; 'fatal error: x.h: No such file' means a missing development header (install its package), 'undefined reference' is a link problem (add -lNAME after the sources)", \
-	  "  подсказка: компиляция не удалась (код {}): исправьте первую ошибку, остальные часто из-за неё; 'fatal error: x.h: No such file' означает нехватку заголовка (установите его пакет), 'undefined reference' - проблема линковки (добавьте -lИМЯ после исходников)") \
+	  "  hint: compilation failed (exit status {}); the cause was not recognised, so none is guessed: read the first compiler message above, then 'retry'", \
+	  "  подсказка: компиляция не удалась (код {}); причина не определена, поэтому предположений нет: прочитайте первое сообщение компилятора выше, затем выполните 'retry'") \
 	X(M_REC_BUILD_NOPROJECT, \
 	  "  hint: no {} in this directory; cd to the project root first", \
 	  "  подсказка: в этом каталоге нет {}; сначала перейдите в корень проекта") \
 	X(M_REC_BUILD_CONFIGFAIL, \
-	  "  hint: ./configure failed: the reason is at the end of config.log; install the missing development package, then 'retry'", \
-	  "  подсказка: ./configure завершился ошибкой: причина в конце config.log; установите недостающий пакет разработки и выполните 'retry'") \
+	  "  hint: ./configure failed; the cause was not recognised, so none is guessed: the reason is at the end of config.log, then 'retry'", \
+	  "  подсказка: ./configure завершился ошибкой; причина не определена, поэтому предположений нет: причина в конце config.log, затем выполните 'retry'") \
 	X(M_REC_BUILD_CARGO, \
-	  "  hint: cargo failed (exit status {}): fix the first error above; 'cargo check' is quicker than a full build and RUST_BACKTRACE=1 shows where a panic came from", \
-	  "  подсказка: cargo завершился ошибкой (код {}): исправьте первую ошибку выше; 'cargo check' быстрее полной сборки, а RUST_BACKTRACE=1 покажет источник паники") \
+	  "  hint: cargo failed (exit status {}); the cause was not recognised, so none is guessed: read the first error above ('cargo check' is quicker, RUST_BACKTRACE=1 shows where a panic came from)", \
+	  "  подсказка: cargo завершился ошибкой (код {}); причина не определена, поэтому предположений нет: прочитайте первую ошибку выше ('cargo check' быстрее, RUST_BACKTRACE=1 покажет источник паники)") \
 	X(M_REC_BUILD_NPM, \
-	  "  hint: {} failed (exit status {}): read the first error above; if the dependencies look stale, reinstall them, then 'retry'", \
-	  "  подсказка: {} завершился ошибкой (код {}): прочитайте первую ошибку выше; если зависимости устарели, переустановите их и выполните 'retry'") \
+	  "  hint: {} failed (exit status {}); the cause was not recognised, so none is guessed: read the first error above, then 'retry'", \
+	  "  подсказка: {} завершился ошибкой (код {}); причина не определена, поэтому предположений нет: прочитайте первую ошибку выше, затем выполните 'retry'") \
 	X(M_HP_HELP, \
 	  "help - show the command list or the details of a command\n" \
 	  "\n" \
@@ -564,12 +645,20 @@
 	  "\n" \
 	  "Usage: pwd\n" \
 	  "\n" \
-	  "Prints the absolute path of the current directory.", \
+	  "Prints the absolute path of the current directory.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  pwd\n" \
+	  "  echo \"in $(pwd)\"", \
 	  "pwd - показать рабочий каталог\n" \
 	  "\n" \
 	  "Использование: pwd\n" \
 	  "\n" \
-	  "Выводит абсолютный путь текущего каталога.") \
+	  "Выводит абсолютный путь текущего каталога.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  pwd\n" \
+	  "  echo \"in $(pwd)\"") \
 	X(M_HP_EXPORT, \
 	  "export - export variables to the environment\n" \
 	  "\n" \
@@ -743,13 +832,21 @@
 	  "Usage: : [ARG...]\n" \
 	  "\n" \
 	  "Does nothing and succeeds with status 0. Handy as a placeholder in a\n" \
-	  "function body or in a condition that must always be true.", \
+	  "function body or in a condition that must always be true.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  todo() { :; }\n" \
+	  "  : > notes.txt", \
 	  ": - ничего не делать\n" \
 	  "\n" \
 	  "Использование: : [АРГУМЕНТ...]\n" \
 	  "\n" \
 	  "Ничего не делает и завершается с кодом 0. Удобна как заглушка в теле\n" \
-	  "функции или в условии, которое всегда должно быть истинным.") \
+	  "функции или в условии, которое всегда должно быть истинным.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  todo() { :; }\n" \
+	  "  : > notes.txt") \
 	X(M_HP_ECHO, \
 	  "echo - print the arguments\n" \
 	  "\n" \
@@ -811,7 +908,11 @@
 	  "came from, prompt and colours, Git, highlight, suggest, context, recovery,\n" \
 	  "the history file and the number of aliases and functions. Values are\n" \
 	  "changed in the config file (a commented copy is installed as\n" \
-	  "config.example); restart Kryntal to apply them.", \
+	  "config.example); restart Kryntal to apply them.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  config\n" \
+	  "  KRYNTAL_CONFIG=/tmp/test.cfg kryntal", \
 	  "config - показать действующую конфигурацию\n" \
 	  "\n" \
 	  "Использование: config\n" \
@@ -820,7 +921,11 @@
 	  "источник, приглашение и цвета, Git, highlight, suggest, context, recovery,\n" \
 	  "файл истории и число алиасов и функций. Значения меняются в файле\n" \
 	  "конфигурации (закомментированный образец ставится как config.example);\n" \
-	  "чтобы применить их, перезапустите Kryntal.") \
+	  "чтобы применить их, перезапустите Kryntal.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  config\n" \
+	  "  KRYNTAL_CONFIG=/tmp/test.cfg kryntal") \
 	X(M_HP_HISTORY, \
 	  "history - show or clear the command history\n" \
 	  "\n" \
@@ -964,54 +1069,71 @@
 	  "\n" \
 	  "Usage: version\n" \
 	  "\n" \
-	  "Prints the Kryntal version. 'kryntal --version' does the same from outside.", \
+	  "Prints the Kryntal version. 'kryntal --version' does the same from outside.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  version\n" \
+	  "  kryntal --version", \
 	  "version - показать версию\n" \
 	  "\n" \
 	  "Использование: version\n" \
 	  "\n" \
-	  "Выводит версию Kryntal. То же делает 'kryntal --version' снаружи.") \
+	  "Выводит версию Kryntal. То же делает 'kryntal --version' снаружи.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  version\n" \
+	  "  kryntal --version") \
 	X(M_HP_RETRY, \
 	  "retry - repeat the last failed command\n" \
 	  "\n" \
-	  "Usage: retry [-s | --show]\n" \
+	  "Usage: retry [-s | --show] [-y | --yes]\n" \
 	  "\n" \
-	  "Runs the last command line that ended with a non-zero status again,\n" \
-	  "exactly as it was typed, in the directory where it first ran. If you have\n" \
-	  "moved elsewhere in the meantime, retry enters that directory for the run\n" \
-	  "and brings you back afterwards (unless the command itself changed the\n" \
-	  "directory). A successful retry forgets the command; a failed one keeps\n" \
-	  "it for another try. Commands that you fixed in between (a chmod, a\n" \
-	  "mkdir, an installed package) are the typical use.\n" \
+	  "Shows the last command line that ended with a non-zero status together\n" \
+	  "with its context: the exit status, the directory where it ran, the\n" \
+	  "project profile that was active, the reason when the program could not\n" \
+	  "be started, and the variables the profile had set (values of names\n" \
+	  "containing KEY, TOKEN, SECRET, PASS, AUTH or CRED are hidden). If the\n" \
+	  "profile or those variables changed since, a note says so. Then retry\n" \
+	  "asks 'Run it again? [y/N]' and runs the command exactly as it was typed\n" \
+	  "only after 'y'; any other answer cancels and keeps the command. In piped\n" \
+	  "input the answer is the next input line.\n" \
 	  "\n" \
-	  "-s, --show   print the stored command, its status and its directory\n" \
-	  "             without running it\n" \
+	  "  -s, --show  only show the stored command and context\n" \
+	  "  -y, --yes   skip the question and run at once\n" \
 	  "\n" \
-	  "Only interactive input and piped input are remembered, not scripts.\n" \
+	  "The command runs in its original directory; retry enters it for the run\n" \
+	  "and brings you back afterwards (unless the command changed the directory\n" \
+	  "itself). A successful retry forgets the command; a failed one keeps it.\n" \
 	  "\n" \
 	  "Examples:\n" \
-	  "  make\n" \
 	  "  retry\n" \
-	  "  retry -s", \
+	  "  retry -s\n" \
+	  "  retry -y", \
 	  "retry - повторить последнюю неудачную команду\n" \
 	  "\n" \
-	  "Использование: retry [-s | --show]\n" \
+	  "Использование: retry [-s | --show] [-y | --yes]\n" \
 	  "\n" \
-	  "Заново выполняет последнюю командную строку, завершившуюся с ненулевым\n" \
-	  "кодом, ровно в том виде, как она была введена, и в каталоге, где она\n" \
-	  "запускалась впервые. Если вы тем временем перешли в другой каталог,\n" \
-	  "retry входит в тот каталог на время запуска и возвращает вас обратно\n" \
-	  "(если сама команда не сменила каталог). Успешный повтор забывает команду,\n" \
-	  "неудачный сохраняет её для новой попытки. Типичный случай - команда,\n" \
-	  "которую вы исправили между попытками (chmod, mkdir, установленный пакет).\n" \
+	  "Показывает последнюю командную строку, завершившуюся с ненулевым кодом,\n" \
+	  "вместе с контекстом: код возврата, каталог запуска, активный профиль\n" \
+	  "проекта, причину, если программу не удалось запустить, и переменные,\n" \
+	  "заданные профилем (значения имён с KEY, TOKEN, SECRET, PASS, AUTH или\n" \
+	  "CRED скрываются). Если профиль или эти переменные изменились, заметка\n" \
+	  "об этом выводится. Затем retry спрашивает 'Запустить снова? [y/N]' и\n" \
+	  "запускает команду в точности как она была введена только после 'y';\n" \
+	  "любой другой ответ отменяет запуск и сохраняет команду. В конвейерном\n" \
+	  "вводе ответом служит следующая строка ввода.\n" \
 	  "\n" \
-	  "-s, --show   показать сохранённую команду, её код и каталог, не запуская\n" \
+	  "  -s, --show  только показать сохранённую команду и контекст\n" \
+	  "  -y, --yes   не спрашивать и запустить сразу\n" \
 	  "\n" \
-	  "Запоминается только интерактивный и конвейерный ввод, но не скрипты.\n" \
+	  "Команда выполняется в исходном каталоге; retry входит в него на время\n" \
+	  "запуска и возвращает вас обратно (если команда сама не сменила каталог).\n" \
+	  "Успешный retry забывает команду, неудачный сохраняет её.\n" \
 	  "\n" \
 	  "Примеры:\n" \
-	  "  make\n" \
 	  "  retry\n" \
-	  "  retry -s") \
+	  "  retry -s\n" \
+	  "  retry -y") \
 	X(M_HP_SYNTAX, \
 	  "syntax - quoting, variables, pipes and redirects\n" \
 	  "\n" \
@@ -1107,16 +1229,27 @@
 	  "               cannot write\n" \
 	  "  Paths        a missing directory (with mkdir -p), a file where a\n" \
 	  "               directory is expected, links that loop\n" \
-	  "  Builds       make, cmake, ninja, cc, cargo, npm, go and similar tools\n" \
-	  "               get advice about a missing project file or the first error\n" \
+	  "  Builds       make, cmake, ninja, cc, cargo, npm, go and similar tools:\n" \
+	  "               a missing project file, or the cause of a known error in\n" \
+	  "               their output (missing header or library, undefined\n" \
+	  "               reference, -Werror, no rule to make a target and others);\n" \
+	  "               an unrecognised error is reported as undetermined\n" \
 	  "  Crashes      segmentation faults, aborts and the out-of-memory killer\n" \
 	  "\n" \
-	  "After fixing the cause run 'retry' to repeat the failed command in its\n" \
-	  "directory (see: help retry).\n" \
+	  "To explain builds, the error output of build tools is also kept (the last\n" \
+	  "16 KiB) while it is shown unchanged; compilers may then print without\n" \
+	  "colours because their error output is not a terminal.\n" \
+	  "\n" \
+	  "After fixing the cause run 'retry': it shows the command and its context\n" \
+	  "and asks [y/N] before repeating it in its directory (see: help retry).\n" \
 	  "\n" \
 	  "Settings: 'recovery = on | off' in the config file (default on) and\n" \
 	  "'lang = en | ru' for the language of the hints. Hints appear only in\n" \
-	  "interactive sessions, never in scripts, -c or piped input.", \
+	  "interactive sessions, never in scripts, -c or piped input.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  help retry\n" \
+	  "  help config", \
 	  "recovery - объяснение ошибок и быстрый повтор\n" \
 	  "\n" \
 	  "Когда команда в интерактивном сеансе завершается ошибкой, Kryntal\n" \
@@ -1132,17 +1265,29 @@
 	  "  Пути          отсутствующий каталог (с mkdir -p), файл там, где нужен\n" \
 	  "                каталог, зацикленные ссылки\n" \
 	  "  Сборка        make, cmake, ninja, cc, cargo, npm, go и похожие\n" \
-	  "                инструменты: совет про отсутствующий файл проекта или\n" \
-	  "                про первую ошибку\n" \
+	  "                инструменты: отсутствующий файл проекта или причина\n" \
+	  "                известной ошибки в их выводе (нет заголовка или\n" \
+	  "                библиотеки, undefined reference, -Werror, нет правила\n" \
+	  "                для цели и другие); нераспознанная ошибка помечается\n" \
+	  "                как причина не определена\n" \
 	  "  Падения       ошибки сегментации, аварийные завершения и убийца\n" \
 	  "                по нехватке памяти\n" \
 	  "\n" \
-	  "Исправив причину, выполните 'retry', чтобы повторить неудачную команду\n" \
-	  "в её каталоге (см.: help retry).\n" \
+	  "Для объяснения сборок вывод ошибок сборочных инструментов также\n" \
+	  "сохраняется (последние 16 КиБ), при этом показывается без изменений;\n" \
+	  "компиляторы могут печатать без цветов, так как их вывод ошибок не\n" \
+	  "является терминалом.\n" \
+	  "\n" \
+	  "Исправив причину, выполните 'retry': он покажет команду и её контекст\n" \
+	  "и спросит [y/N] перед повтором в её каталоге (см.: help retry).\n" \
 	  "\n" \
 	  "Настройки: 'recovery = on | off' в файле конфигурации (по умолчанию on)\n" \
 	  "и 'lang = en | ru' для языка подсказок. Подсказки появляются только\n" \
-	  "в интерактивных сеансах, но не в скриптах, -c и конвейерном вводе.") \
+	  "в интерактивных сеансах, но не в скриптах, -c и конвейерном вводе.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  help retry\n" \
+	  "  help config") \
 	X(M_REC_PATH_ISFILE, \
 	  "  hint: '{}' is a file, not a directory; to look at it use: cat {}", \
 	  "  подсказка: '{}' - файл, а не каталог; чтобы посмотреть его, выполните: cat {}") \

@@ -510,7 +510,7 @@ static void hint_missing(const char *path, enum path_use use)
 	emit(M_REC_PATH_MISSING, path, NULL);
 }
 
-void recovery_path_fail(struct state *st, const char *path, int err, enum path_use use)
+static void path_fail_hint(struct state *st, const char *path, int err, enum path_use use)
 {
 	struct stat sb;
 
@@ -664,7 +664,7 @@ static void hint_denied(struct state *st, const char *cmd)
 	emit_q(M_REC_DENIED_GEN, full);
 }
 
-void recovery_exec_fail(struct state *st, const char *cmd, int err)
+static void exec_fail_hint(struct state *st, const char *cmd, int err)
 {
 	if (!active(st) || !cmd || !*cmd)
 		return;
@@ -690,7 +690,164 @@ void recovery_exec_fail(struct state *st, const char *cmd, int err)
 	}
 }
 
+static void report_send(const struct state *st, const struct childrep *r)
+{
+	const char *p = (const char *)r;
+	size_t left = sizeof(*r);
+
+	while (left > 0) {
+		ssize_t n = write(st->report_fd, p, left);
+
+		if (n < 0) {
+			if (errno == EINTR)
+				continue;
+			return;
+		}
+		p += n;
+		left -= (size_t)n;
+	}
+}
+
+void recovery_exec_fail(struct state *st, const char *cmd, int err)
+{
+	if (!active(st) || !cmd || !*cmd)
+		return;
+	if (st->report_on) {
+		struct childrep r;
+
+		memset(&r, 0, sizeof(r));
+		r.kind = FK_EXEC;
+		r.err = err;
+		r.code = err == ENOENT || err == ENOTDIR ? 127 : 126;
+		snprintf(r.path, sizeof(r.path), "%s", cmd);
+		report_send(st, &r);
+		return;
+	}
+	st->fail_kind = FK_EXEC;
+	st->fail_err = err;
+	exec_fail_hint(st, cmd, err);
+}
+
+void recovery_path_fail(struct state *st, const char *path, int err, enum path_use use)
+{
+	if (!active(st) || !path || !*path)
+		return;
+	if (st->report_on) {
+		struct childrep r;
+
+		memset(&r, 0, sizeof(r));
+		r.kind = FK_PATH;
+		r.err = err;
+		r.code = 1;
+		r.use = (int)use;
+		snprintf(r.path, sizeof(r.path), "%s", path);
+		report_send(st, &r);
+		return;
+	}
+	st->fail_kind = FK_PATH;
+	st->fail_err = err;
+	path_fail_hint(st, path, err, use);
+}
+
+int recovery_report_open(const struct state *st, int fds[2])
+{
+	if (!active(st))
+		return -1;
+	if (pipe(fds) != 0)
+		return -1;
+	if (fcntl(fds[0], F_SETFD, FD_CLOEXEC) != 0 || fcntl(fds[1], F_SETFD, FD_CLOEXEC) != 0) {
+		close(fds[0]);
+		close(fds[1]);
+		return -1;
+	}
+	return 0;
+}
+
+void recovery_report_collect(struct state *st, int fd)
+{
+	struct childrep r;
+	char *p = (char *)&r;
+	size_t got = 0;
+
+	if (fd < 0)
+		return;
+	while (got < sizeof(r)) {
+		ssize_t n = read(fd, p + got, sizeof(r) - got);
+
+		if (n < 0 && errno == EINTR)
+			continue;
+		if (n <= 0)
+			break;
+		got += (size_t)n;
+	}
+	close(fd);
+	if (got != sizeof(r))
+		return;
+	r.path[sizeof(r.path) - 1] = '\0';
+	if (r.kind == FK_EXEC)
+		recovery_exec_fail(st, r.path, r.err);
+	else if (r.kind == FK_PATH && (r.use == PU_CD || r.use == PU_WRITE || r.use == PU_READ))
+		recovery_path_fail(st, r.path, r.err, (enum path_use)r.use);
+}
+
+#define TAIL_MAX 16384
+
+void recovery_tail_reset(struct state *st)
+{
+	free(st->tail);
+	st->tail = NULL;
+	st->tail_len = 0;
+}
+
+void recovery_tail_add(struct state *st, const char *buf, size_t n)
+{
+	size_t i = 0;
+
+	if (!st->tail) {
+		st->tail = xmalloc(TAIL_MAX + 1);
+		st->tail_len = 0;
+	}
+	while (i < n) {
+		unsigned char c = (unsigned char)buf[i];
+
+		if (c == 0x1b) {
+			i++;
+			if (i < n && buf[i] == '[') {
+				i++;
+				while (i < n && !((buf[i] >= '@' && buf[i] <= '~')))
+					i++;
+				if (i < n)
+					i++;
+			}
+			continue;
+		}
+		if (c == 0 || c == '\r')
+			c = c == 0 ? ' ' : '\n';
+		if (st->tail_len == TAIL_MAX) {
+			memmove(st->tail, st->tail + 1, TAIL_MAX - 1);
+			st->tail_len--;
+		}
+		st->tail[st->tail_len++] = (char)c;
+		i++;
+	}
+	st->tail[st->tail_len] = '\0';
+}
+
 void recovery_reset(struct state *st)
+{
+	int i;
+
+	for (i = 0; i < st->fail_argc; i++)
+		free(st->fail_argv[i]);
+	free(st->fail_argv);
+	st->fail_argv = NULL;
+	st->fail_argc = 0;
+	st->fail_status = 0;
+	st->fail_kind = FK_NONE;
+	st->fail_err = 0;
+}
+
+static void fail_clear_argv(struct state *st)
 {
 	int i;
 
@@ -702,11 +859,23 @@ void recovery_reset(struct state *st)
 	st->fail_status = 0;
 }
 
+static void retry_clear(struct state *st)
+{
+	free(st->retry_line);
+	st->retry_line = NULL;
+	free(st->retry_profile);
+	st->retry_profile = NULL;
+	free(st->retry_env);
+	st->retry_env = NULL;
+	st->retry_kind = FK_NONE;
+	st->retry_err = 0;
+}
+
 void recovery_free(struct state *st)
 {
 	recovery_reset(st);
-	free(st->retry_line);
-	st->retry_line = NULL;
+	recovery_tail_reset(st);
+	retry_clear(st);
 }
 
 void recovery_record(struct state *st, int argc, char **argv, int status, int is_func)
@@ -718,7 +887,7 @@ void recovery_record(struct state *st, int argc, char **argv, int status, int is
 		return;
 	if ((is_func || strcmp(argv[0], "retry") == 0) && st->fail_argc > 0)
 		return;
-	recovery_reset(st);
+	fail_clear_argv(st);
 	n = argc < FAIL_ARGS_MAX ? argc : FAIL_ARGS_MAX;
 	st->fail_argv = xmalloc((size_t)n * sizeof(*st->fail_argv));
 	for (i = 0; i < n; i++)
@@ -739,17 +908,21 @@ static int is_wrapper(const char *b)
 	return 0;
 }
 
-static int head_index(const struct state *st)
+static int head_of(char *const *argv, int argc)
 {
 	int idx = 0;
 
-	while (idx < st->fail_argc && is_wrapper(base_of(st->fail_argv[idx]))) {
+	while (idx < argc && is_wrapper(base_of(argv[idx]))) {
 		idx++;
-		while (idx < st->fail_argc &&
-		       (st->fail_argv[idx][0] == '-' || strchr(st->fail_argv[idx], '=')))
+		while (idx < argc && (argv[idx][0] == '-' || strchr(argv[idx], '=')))
 			idx++;
 	}
-	return idx < st->fail_argc ? idx : 0;
+	return idx < argc ? idx : 0;
+}
+
+static int head_index(const struct state *st)
+{
+	return head_of(st->fail_argv, st->fail_argc);
 }
 
 static enum btool tool_of(const char *b)
@@ -772,6 +945,13 @@ static enum btool tool_of(const char *b)
 			return t[i].tool;
 	}
 	return B_NONE;
+}
+
+int recovery_wants_tail(const struct state *st, char *const *argv, int argc)
+{
+	if (!active(st) || argc <= 0)
+		return 0;
+	return tool_of(base_of(argv[head_of(argv, argc)])) != B_NONE;
 }
 
 static int has_arg(char **argv, int argc, int from, const char *a)
@@ -814,6 +994,225 @@ static int exists(const char *p)
 	return access(p, F_OK) == 0;
 }
 
+#define HAS(p, lit) (strncmp((p), (lit), sizeof(lit) - 1) == 0)
+
+static const char *skip_quote(const char *p)
+{
+	if ((unsigned char)p[0] == 0xe2 && (unsigned char)p[1] == 0x80 &&
+	    ((unsigned char)p[2] == 0x98 || (unsigned char)p[2] == 0x99))
+		return p + 3;
+	if (*p == '`' || *p == '\'' || *p == '"')
+		return p + 1;
+	return p;
+}
+
+static int grab(const char *p, const char *stop, char *out, size_t n)
+{
+	size_t i = 0;
+
+	while (*p && (unsigned char)*p >= 0x20 && !strchr(stop, *p) && i + 1 < n)
+		out[i++] = *p++;
+	out[i] = '\0';
+	return i > 0;
+}
+
+static int grab_quoted(const char *p, char *out, size_t n)
+{
+	return grab(skip_quote(p), "'\"`\xe2 ,;()", out, n);
+}
+
+static int ends_with(const char *s, size_t len, const char *suffix)
+{
+	size_t sl = strlen(suffix);
+
+	return len >= sl && strncmp(s + len - sl, suffix, sl) == 0;
+}
+
+static int compiler_prefix(const char *s, size_t len)
+{
+	static const char *const names[] = { "gcc", "g++", "clang", "clang++", "cc", "c++" };
+	size_t i;
+
+	for (i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+		if (ends_with(s, len, names[i]))
+			return 1;
+	}
+	return 0;
+}
+
+static int diag_nosrc(const char *t)
+{
+	const char *p;
+
+	for (p = t; (p = strstr(p, ": No such file or directory")) != NULL; p++) {
+		const char *ls = p;
+		const char *e;
+		char name[128];
+		size_t n;
+
+		while (ls > t && ls[-1] != '\n')
+			ls--;
+		e = strstr(ls, ": error: ");
+		if (!e || e >= p || !compiler_prefix(ls, (size_t)(e - ls)))
+			continue;
+		n = (size_t)(p - (e + 9));
+		if (n == 0 || n >= sizeof(name))
+			continue;
+		memcpy(name, e + 9, n);
+		name[n] = '\0';
+		if (strchr(name, ' '))
+			continue;
+		emit(M_REC_BE_NOSRC, name, NULL);
+		return 1;
+	}
+	return 0;
+}
+
+static int diag_notfound(const char *t)
+{
+	static const char *const marks[] = { ": command not found", ": not found" };
+	size_t i;
+
+	for (i = 0; i < sizeof(marks) / sizeof(marks[0]); i++) {
+		const char *p = strstr(t, marks[i]);
+		const char *b;
+		char name[128];
+
+		if (!p)
+			continue;
+		b = p;
+		while (b > t && b[-1] != ' ' && b[-1] != ':' && b[-1] != '\n')
+			b--;
+		if (b == p || (size_t)(p - b) >= sizeof(name))
+			continue;
+		memcpy(name, b, (size_t)(p - b));
+		name[p - b] = '\0';
+		emit(M_REC_BE_NOTFOUND, name, NULL);
+		return 1;
+	}
+	return 0;
+}
+
+static int diag_undeclared(const char *t)
+{
+	const char *p = strstr(t, "undeclared");
+	const char *e;
+	const char *b;
+	char name[128];
+
+	if (!p)
+		return 0;
+	e = p;
+	while (e > t && e[-1] == ' ')
+		e--;
+	if (e - t >= 3 && memcmp(e - 3, "\xe2\x80\x99", 3) == 0)
+		e -= 3;
+	else if (e > t && (e[-1] == '\'' || e[-1] == '`' || e[-1] == '"'))
+		e--;
+	else
+		return 0;
+	b = e;
+	while (b > t && (isalnum((unsigned char)b[-1]) || b[-1] == '_'))
+		b--;
+	if (b == e || (size_t)(e - b) >= sizeof(name))
+		return 0;
+	memcpy(name, b, (size_t)(e - b));
+	name[e - b] = '\0';
+	emit(M_REC_BE_UNDECL, name, NULL);
+	return 1;
+}
+
+static int tail_match(const struct state *st)
+{
+	const char *t = st->tail;
+	const char *p;
+	char name[128];
+
+	if (!t || !*t)
+		return 0;
+	p = strstr(t, "fatal error: ");
+	if (p && grab(p + 13, ":\n", name, sizeof(name)) &&
+	    HAS(p + 13 + strlen(name), ": No such file or directory")) {
+		emit(M_REC_BE_HEADER, name, NULL);
+		return 1;
+	}
+	if ((p = strstr(t, "internal compiler error")) != NULL) {
+		emit(M_REC_BE_ICE, NULL, NULL);
+		return 1;
+	}
+	if ((p = strstr(t, "undefined reference to ")) != NULL && grab_quoted(p + 23, name, sizeof(name))) {
+		emit(M_REC_BE_UNDEF, name, NULL);
+		return 1;
+	}
+	if ((p = strstr(t, "cannot find -l")) != NULL && grab(p + 14, " \n:'\"", name, sizeof(name))) {
+		emit(M_REC_BE_NOLIB, name, name);
+		return 1;
+	}
+	if ((p = strstr(t, "No rule to make target ")) != NULL && grab_quoted(p + 23, name, sizeof(name))) {
+		emit(M_REC_BE_NORULE, name, NULL);
+		return 1;
+	}
+	if (strstr(t, "missing separator")) {
+		emit(M_REC_BE_SEP, NULL, NULL);
+		return 1;
+	}
+	if ((p = strstr(t, "[-Werror=")) != NULL && grab(p + 9, "]\n ", name, sizeof(name))) {
+		emit(M_REC_BE_WERROR, name, NULL);
+		return 1;
+	}
+	if ((p = strstr(t, "implicit declaration of function ")) != NULL &&
+	    grab_quoted(p + 33, name, sizeof(name))) {
+		emit(M_REC_BE_IMPLICIT, name, NULL);
+		return 1;
+	}
+	if (diag_undeclared(t))
+		return 1;
+	if (strstr(t, "No space left on device")) {
+		emit(M_REC_BE_DISK, NULL, NULL);
+		return 1;
+	}
+	if (strstr(t, "Cannot allocate memory") || strstr(t, "virtual memory exhausted")) {
+		emit(M_REC_BE_MEM, NULL, NULL);
+		return 1;
+	}
+	if ((p = strstr(t, "No package '")) != NULL && grab(p + 12, "'\n", name, sizeof(name))) {
+		emit(M_REC_BE_PKG, name, NULL);
+		return 1;
+	}
+	if ((p = strstr(t, "Could NOT find ")) != NULL && grab(p + 15, " \n(", name, sizeof(name))) {
+		emit(M_REC_BE_CMAKEDEP, name, NULL);
+		return 1;
+	}
+	if (strstr(t, "C compiler cannot create executables") || strstr(t, "no acceptable C compiler found") ||
+	    strstr(t, "no acceptable cc found") || strstr(t, "linker `cc` not found")) {
+		emit(M_REC_BE_NOCC, NULL, NULL);
+		return 1;
+	}
+	if ((p = strstr(t, "clang: error: no such file or directory: ")) != NULL &&
+	    grab_quoted(p + 41, name, sizeof(name))) {
+		emit(M_REC_BE_NOSRC, name, NULL);
+		return 1;
+	}
+	if (diag_nosrc(t))
+		return 1;
+	if (diag_notfound(t))
+		return 1;
+	if (strstr(t, "ERESOLVE")) {
+		emit(M_REC_BE_NPMDEPS, NULL, NULL);
+		return 1;
+	}
+	if (strstr(t, "Permission denied") || strstr(t, "EACCES")) {
+		emit(M_REC_BE_PERM, NULL, NULL);
+		return 1;
+	}
+	if (strstr(t, "Could not resolve host") || strstr(t, "Temporary failure in name resolution") ||
+	    strstr(t, "Network is unreachable")) {
+		emit(M_REC_BE_NET, NULL, NULL);
+		return 1;
+	}
+	return 0;
+}
+
 static void hint_noproject(const char *file)
 {
 	emit(M_REC_BUILD_NOPROJECT, file, NULL);
@@ -829,6 +1228,8 @@ static void hint_build(const struct state *st, int idx, int status)
 	char num[16];
 
 	snprintf(num, sizeof(num), "%d", status);
+	if (t != B_NONE && tail_match(st))
+		return;
 	switch (t) {
 	case B_MAKE:
 		if (!has_arg(argv, argc, 1, "-f") && !has_arg(argv, argc, 1, "-C") &&
@@ -1010,6 +1411,108 @@ void recovery_status(struct state *st)
 	hint_build(st, idx, status);
 }
 
+static int secret_name(const char *name)
+{
+	static const char *const keys[] = { "KEY", "TOKEN", "SECRET", "PASS", "AUTH", "CRED" };
+	size_t i;
+	size_t j;
+
+	for (i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
+		size_t kl = strlen(keys[i]);
+
+		for (j = 0; name[j]; j++) {
+			if (strncasecmp(name + j, keys[i], kl) == 0)
+				return 1;
+		}
+	}
+	return 0;
+}
+
+#define ENV_SNAP_MAX 2048
+
+static char *env_snapshot(const struct state *st)
+{
+	char *buf = NULL;
+	size_t len = 0;
+	int i;
+
+	for (i = 0; i < st->ctx.nsaved; i++) {
+		const char *name = st->ctx.saved[i].name;
+		const char *v;
+		size_t need;
+
+		if (!name || !*name || strchr(name, '='))
+			continue;
+		v = getenv(name);
+		need = strlen(name) + (v ? strlen(v) + 1 : 0) + 1;
+		if (len + need > ENV_SNAP_MAX)
+			break;
+		buf = xrealloc(buf, len + need + 1);
+		if (v)
+			len += (size_t)snprintf(buf + len, need + 1, "%s=%s\n", name, v);
+		else
+			len += (size_t)snprintf(buf + len, need + 1, "%s\n", name);
+	}
+	return buf;
+}
+
+static char *env_display(const char *snap)
+{
+	char *out = xstrdup("");
+	const char *p = snap;
+
+	while (p && *p) {
+		const char *nl = strchr(p, '\n');
+		size_t ll = nl ? (size_t)(nl - p) : strlen(p);
+		char *line = xstrndup(p, ll);
+		char *eq = strchr(line, '=');
+		size_t need;
+		char *next;
+
+		if (eq && secret_name(line))
+			snprintf(eq + 1, strlen(eq + 1) + 1, "%s", strlen(eq + 1) >= 3 ? "***" : "*");
+		need = strlen(out) + strlen(line) + 3;
+		next = xmalloc(need);
+		snprintf(next, need, "%s%s%s", out, *out ? ", " : "", line);
+		free(out);
+		free(line);
+		out = next;
+		p = nl ? nl + 1 : p + ll;
+	}
+	return out;
+}
+
+static char *env_drift(const char *snap)
+{
+	char *out = NULL;
+	const char *p = snap;
+
+	while (p && *p) {
+		const char *nl = strchr(p, '\n');
+		size_t ll = nl ? (size_t)(nl - p) : strlen(p);
+		char *line = xstrndup(p, ll);
+		char *eq = strchr(line, '=');
+		const char *cur;
+		int differs;
+
+		if (eq)
+			*eq = '\0';
+		cur = getenv(line);
+		differs = eq ? (!cur || strcmp(cur, eq + 1) != 0) : cur != NULL;
+		if (differs) {
+			size_t need = (out ? strlen(out) : 0) + strlen(line) + 3;
+			char *next = xmalloc(need);
+
+			snprintf(next, need, "%s%s%s", out ? out : "", out ? ", " : "", line);
+			free(out);
+			out = next;
+		}
+		free(line);
+		p = nl ? nl + 1 : p + ll;
+	}
+	return out;
+}
+
 void recovery_line_done(struct state *st, const char *text, int ran)
 {
 	size_t n;
@@ -1025,10 +1528,14 @@ void recovery_line_done(struct state *st, const char *text, int ran)
 		n--;
 	if (n == 0)
 		return;
-	free(st->retry_line);
+	retry_clear(st);
 	st->retry_line = xstrndup(text, n);
 	snprintf(st->retry_cwd, sizeof(st->retry_cwd), "%s", st->cmd_cwd);
 	st->retry_status = st->status;
+	st->retry_profile = st->ctx.active ? xstrdup(st->ctx.active) : NULL;
+	st->retry_env = env_snapshot(st);
+	st->retry_kind = st->fail_kind;
+	st->retry_err = st->fail_err;
 }
 
 static void enter_dir(struct state *st)
@@ -1040,6 +1547,95 @@ static void enter_dir(struct state *st)
 	context_auto(st);
 }
 
+static void retry_show(const struct state *st)
+{
+	char num[16];
+	const char *now = st->ctx.active;
+
+	snprintf(num, sizeof(num), "%d", st->retry_status);
+	say(stdout, M_RETRY_SHOW, st->retry_line);
+	say2(stdout, M_RETRY_SHOW_CTX, num, st->retry_cwd[0] ? st->retry_cwd : "?");
+	say(stdout, M_RETRY_PROFILE, st->retry_profile ? st->retry_profile : tr(M_RETRY_NOPROFILE));
+	if (st->retry_kind != FK_NONE && st->retry_err != 0)
+		say(stdout, M_RETRY_REASON, strerror(st->retry_err));
+	if (st->retry_env && *st->retry_env) {
+		char *disp = env_display(st->retry_env);
+
+		say(stdout, M_RETRY_ENV, disp);
+		free(disp);
+	}
+	if ((st->retry_profile != NULL) != (now != NULL) ||
+	    (st->retry_profile && now && strcmp(st->retry_profile, now) != 0))
+		say2(stdout, M_RETRY_DRIFT_PROFILE, st->retry_profile ? st->retry_profile : tr(M_RETRY_NOPROFILE),
+		     now ? now : tr(M_RETRY_NOPROFILE));
+	if (st->retry_env) {
+		char *drift = env_drift(st->retry_env);
+
+		if (drift) {
+			say(stdout, M_RETRY_DRIFT_ENV, drift);
+			free(drift);
+		}
+	}
+}
+
+static int answer_yes(const char *a)
+{
+	if (strcasecmp(a, "y") == 0 || strcasecmp(a, "yes") == 0)
+		return 1;
+	if (lang_get() == LANG_RU && (strcmp(a, "д") == 0 || strcmp(a, "Д") == 0 ||
+				      strcmp(a, "да") == 0 || strcmp(a, "Да") == 0 || strcmp(a, "ДА") == 0))
+		return 1;
+	return 0;
+}
+
+static int retry_confirm(void)
+{
+	char ans[64];
+	size_t n = 0;
+	int tty = isatty(STDIN_FILENO);
+	int hit_eof = 0;
+
+	fputs(tr(M_RETRY_ASK), stderr);
+	fflush(stderr);
+	fflush(stdout);
+	if (tty) {
+		char ch;
+
+		for (;;) {
+			ssize_t r = read(STDIN_FILENO, &ch, 1);
+
+			if (r < 0 && errno == EINTR)
+				continue;
+			if (r <= 0) {
+				hit_eof = 1;
+				break;
+			}
+			if (ch == '\n')
+				break;
+			if (n + 1 < sizeof(ans))
+				ans[n++] = ch;
+		}
+	} else {
+		int c;
+
+		while ((c = getchar()) != EOF && c != '\n') {
+			if (n + 1 < sizeof(ans))
+				ans[n++] = (char)c;
+		}
+		hit_eof = c == EOF;
+		fputc('\n', stderr);
+	}
+	ans[n] = '\0';
+	if (hit_eof && n == 0)
+		return 0;
+	while (n > 0 && isspace((unsigned char)ans[n - 1]))
+		ans[--n] = '\0';
+	n = 0;
+	while (isspace((unsigned char)ans[n]))
+		n++;
+	return answer_yes(ans + n);
+}
+
 int retry_builtin(struct state *st, int argc, char **argv)
 {
 	char here[PATH_MAX];
@@ -1048,10 +1644,21 @@ int retry_builtin(struct state *st, int argc, char **argv)
 	char *dir;
 	int have_here;
 	int moved = 0;
+	int show = 0;
+	int yes = 0;
 	int rc;
+	int i;
 
 	st->retry_skip = 1;
-	if (argc > 2 || (argc == 2 && strcmp(argv[1], "-s") != 0 && strcmp(argv[1], "--show") != 0)) {
+	for (i = 1; i < argc; i++) {
+		if (strcmp(argv[i], "-s") == 0 || strcmp(argv[i], "--show") == 0)
+			show = 1;
+		else if (strcmp(argv[i], "-y") == 0 || strcmp(argv[i], "--yes") == 0)
+			yes = 1;
+		else
+			show = yes = 1;
+	}
+	if (argc > 3 || (show && yes)) {
 		say(stderr, M_ERR_RETRY_USAGE, NULL);
 		return 2;
 	}
@@ -1059,13 +1666,12 @@ int retry_builtin(struct state *st, int argc, char **argv)
 		say(stderr, M_ERR_RETRY_NONE, NULL);
 		return 1;
 	}
-	if (argc == 2) {
-		char num[16];
-
-		snprintf(num, sizeof(num), "%d", st->retry_status);
-		say(stdout, M_RETRY_SHOW, st->retry_line);
-		say2(stdout, M_RETRY_SHOW_CTX, num, st->retry_cwd[0] ? st->retry_cwd : "?");
+	retry_show(st);
+	if (show)
 		return 0;
+	if (!yes && !retry_confirm()) {
+		say(stderr, M_RETRY_CANCEL, NULL);
+		return 1;
 	}
 	line = xstrdup(st->retry_line);
 	dir = xstrdup(st->retry_cwd);
@@ -1091,12 +1697,10 @@ int retry_builtin(struct state *st, int argc, char **argv)
 	recovery_reset(st);
 	if (moved && have_here && getcwd(now, sizeof(now)) && strcmp(now, dir) == 0 && chdir(here) == 0)
 		enter_dir(st);
-	if (rc != 0) {
+	if (rc != 0)
 		st->retry_status = rc;
-	} else {
-		free(st->retry_line);
-		st->retry_line = NULL;
-	}
+	else
+		retry_clear(st);
 	free(line);
 	free(dir);
 	return rc;

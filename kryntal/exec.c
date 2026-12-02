@@ -1,5 +1,6 @@
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
@@ -271,9 +272,9 @@ static void apply_env(const struct rcmd *rc)
 	}
 }
 
-static void child_exec(struct state *st, struct rcmd *rc) __attribute__((noreturn));
+static void child_exec(struct state *st, struct rcmd *rc, int rep_w, int err_w) __attribute__((noreturn));
 
-static void child_exec(struct state *st, struct rcmd *rc)
+static void child_exec(struct state *st, struct rcmd *rc, int rep_w, int err_w)
 {
 	builtin_fn fn;
 	const struct func *ff;
@@ -281,6 +282,14 @@ static void child_exec(struct state *st, struct rcmd *rc)
 	int e;
 
 	reset_signals();
+	if (rep_w >= 0) {
+		st->report_on = 1;
+		st->report_fd = rep_w;
+	}
+	if (err_w >= 0 && err_w != STDERR_FILENO) {
+		dup2(err_w, STDERR_FILENO);
+		close(err_w);
+	}
 	if (apply_redirs(st, rc, NULL, NULL) < 0)
 		_exit(1);
 	if (rc->argv.n == 0)
@@ -308,6 +317,8 @@ static void child_exec(struct state *st, struct rcmd *rc)
 	_exit(e == ENOENT || e == ENOTDIR ? 127 : 126);
 }
 
+static int decode_status(int ws, int *interrupted);
+
 static int wait_pid(pid_t pid, int *interrupted)
 {
 	int ws;
@@ -316,6 +327,78 @@ static int wait_pid(pid_t pid, int *interrupted)
 		if (errno != EINTR)
 			return 1;
 	}
+	return decode_status(ws, interrupted);
+}
+
+static void forward_err(const char *buf, size_t n)
+{
+	size_t off = 0;
+
+	while (off < n) {
+		ssize_t w = write(STDERR_FILENO, buf + off, n - off);
+
+		if (w < 0) {
+			if (errno == EINTR)
+				continue;
+			return;
+		}
+		off += (size_t)w;
+	}
+}
+
+static int wait_tee(struct state *st, pid_t pid, int fd, int *interrupted)
+{
+	char buf[4096];
+	int ws = 0;
+	int exited = 0;
+
+	for (;;) {
+		struct pollfd pf;
+		int r;
+
+		pf.fd = fd;
+		pf.events = POLLIN;
+		pf.revents = 0;
+		r = poll(&pf, 1, exited ? 0 : 100);
+		if (r > 0) {
+			ssize_t n = read(fd, buf, sizeof(buf));
+
+			if (n > 0) {
+				forward_err(buf, (size_t)n);
+				recovery_tail_add(st, buf, (size_t)n);
+				continue;
+			}
+			if (n < 0 && (errno == EINTR || errno == EAGAIN))
+				continue;
+			break;
+		}
+		if (r < 0 && errno != EINTR)
+			break;
+		if (exited)
+			break;
+		if (r == 0 || r < 0) {
+			pid_t w = waitpid(pid, &ws, WNOHANG);
+
+			if (w == pid) {
+				exited = 1;
+			} else if (w < 0 && errno != EINTR) {
+				close(fd);
+				return 1;
+			}
+		}
+	}
+	close(fd);
+	while (!exited) {
+		if (waitpid(pid, &ws, 0) >= 0)
+			break;
+		if (errno != EINTR)
+			return 1;
+	}
+	return decode_status(ws, interrupted);
+}
+
+static int decode_status(int ws, int *interrupted)
+{
 	if (WIFEXITED(ws))
 		return WEXITSTATUS(ws);
 	if (WIFSIGNALED(ws)) {
@@ -380,19 +463,57 @@ static int run_single(struct state *st, struct rcmd *rc, int *interrupted)
 		free(sv);
 		return code;
 	}
-	pid = fork();
-	if (pid < 0) {
-		say(stderr, M_ERR_FORK, strerror(errno));
-		return 1;
+	{
+		int rep[2] = { -1, -1 };
+		int tl[2] = { -1, -1 };
+		int status;
+
+		if (recovery_report_open(st, rep) != 0)
+			rep[0] = rep[1] = -1;
+		if (rep[0] >= 0 && recovery_wants_tail(st, rc->argv.v, rc->argv.n) &&
+		    pipe(tl) == 0) {
+			if (fcntl(tl[0], F_SETFD, FD_CLOEXEC) != 0 || fcntl(tl[1], F_SETFD, FD_CLOEXEC) != 0) {
+				close(tl[0]);
+				close(tl[1]);
+				tl[0] = tl[1] = -1;
+			}
+		} else {
+			tl[0] = tl[1] = -1;
+		}
+		pid = fork();
+		if (pid < 0) {
+			say(stderr, M_ERR_FORK, strerror(errno));
+			if (rep[0] >= 0) {
+				close(rep[0]);
+				close(rep[1]);
+			}
+			if (tl[0] >= 0) {
+				close(tl[0]);
+				close(tl[1]);
+			}
+			return 1;
+		}
+		if (pid == 0) {
+			if (rep[0] >= 0)
+				close(rep[0]);
+			if (tl[0] >= 0)
+				close(tl[0]);
+			child_exec(st, rc, rep[1], tl[1]);
+		}
+		if (rep[1] >= 0)
+			close(rep[1]);
+		if (tl[1] >= 0)
+			close(tl[1]);
+		status = tl[0] >= 0 ? wait_tee(st, pid, tl[0], interrupted) : wait_pid(pid, interrupted);
+		recovery_report_collect(st, rep[0]);
+		return status;
 	}
-	if (pid == 0)
-		child_exec(st, rc);
-	return wait_pid(pid, interrupted);
 }
 
 static int run_multi(struct state *st, struct rcmd *rcs, int n, int *interrupted)
 {
 	pid_t *pids = xmalloc((size_t)n * sizeof(*pids));
+	int *reps = xmalloc((size_t)n * sizeof(*reps));
 	int started = 0;
 	int prev = -1;
 	int failed = 0;
@@ -402,6 +523,7 @@ static int run_multi(struct state *st, struct rcmd *rcs, int n, int *interrupted
 	fflush(NULL);
 	for (i = 0; i < n; i++) {
 		int p[2] = { -1, -1 };
+		int rp[2] = { -1, -1 };
 		pid_t pid;
 
 		if (i < n - 1 && pipe(p) < 0) {
@@ -409,6 +531,8 @@ static int run_multi(struct state *st, struct rcmd *rcs, int n, int *interrupted
 			failed = 1;
 			break;
 		}
+		if (recovery_report_open(st, rp) != 0)
+			rp[0] = rp[1] = -1;
 		pid = fork();
 		if (pid < 0) {
 			say(stderr, M_ERR_FORK, strerror(errno));
@@ -416,10 +540,16 @@ static int run_multi(struct state *st, struct rcmd *rcs, int n, int *interrupted
 				close(p[0]);
 			if (p[1] >= 0)
 				close(p[1]);
+			if (rp[0] >= 0)
+				close(rp[0]);
+			if (rp[1] >= 0)
+				close(rp[1]);
 			failed = 1;
 			break;
 		}
 		if (pid == 0) {
+			if (rp[0] >= 0)
+				close(rp[0]);
 			if (prev >= 0 && prev != 0) {
 				dup2(prev, 0);
 				close(prev);
@@ -430,13 +560,16 @@ static int run_multi(struct state *st, struct rcmd *rcs, int n, int *interrupted
 				dup2(p[1], 1);
 				close(p[1]);
 			}
-			child_exec(st, &rcs[i]);
+			child_exec(st, &rcs[i], rp[1], -1);
 		}
+		if (rp[1] >= 0)
+			close(rp[1]);
 		if (prev >= 0)
 			close(prev);
 		if (p[1] >= 0)
 			close(p[1]);
 		prev = p[0];
+		reps[started] = rp[0];
 		pids[started++] = pid;
 	}
 	if (prev >= 0)
@@ -447,7 +580,10 @@ static int run_multi(struct state *st, struct rcmd *rcs, int n, int *interrupted
 		if (i == started - 1)
 			status = code;
 	}
+	for (i = 0; i < started; i++)
+		recovery_report_collect(st, reps[i]);
 	free(pids);
+	free(reps);
 	return failed ? 1 : status;
 }
 
@@ -459,6 +595,7 @@ static int run_pipeline(struct state *st, const struct pipeline *pl, int *interr
 	int i;
 
 	st->runs++;
+	recovery_tail_reset(st);
 	for (i = 0; i < pl->ncmds; i++) {
 		if (rcmd_expand(st, &pl->cmds[i], &rcs[i]) < 0) {
 			status = 1;

@@ -8,6 +8,11 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 🐚 Kryntal
 #### Added
+- Kryntal Recovery: a child process now reports a failed program start or redirect to the shell as a structured record (kind, `errno`, exit code, name or path) through a close-on-exec pipe, and the shell prints the hint, also for every stage of a pipeline; the exit status stays `127` or `126`
+- Recovery build analysis: the last 16 KiB of the error output of build tools (`make`, `ninja`, `cmake`, `gcc`, `cc`, `g++`, `clang`, `cargo`, `go`, `npm`, `yarn`, `pnpm`, `mvn`, `gradle`, `configure`) is kept while it is still shown unchanged, and known messages (missing header or library, `undefined reference`, `No rule to make target`, `missing separator`, `-Werror`, undeclared or implicit names, internal compiler error, missing `pkg-config` or CMake dependency, full disk, out of memory, permission denied, no network, missing tool or compiler, npm `ERESOLVE`) get an explanation of the cause
+- `retry` stores the profile, the reason of a failed start and the variables of the profile with the command, directory and exit status, shows them with notes about a changed profile or variables (secret-looking values are hidden) and asks `Run it again? [y/N]` before running; new `retry -y` / `--yes` skips the question
+- `help` is driven by one command catalogue in `help.c` (overview, pages and `Tab` completion); `config`, `pwd`, `:`, `version` and `help recovery` pages gained examples
+- Tests for the confirmation, `retry -y`, cancelling, structured pipeline reports, build diagnosis in both languages and the usage and examples of every help page
 - New `kryntal/` directory with stage 1.1 of the Kryntal shell: a C17 source build (`Makefile` with `-Werror`, hardening flags and a target check that accepts only Linux `x86_64` and ARM64), `install.sh` and `uninstall.sh` (prefix, `DESTDIR` and `--purge` support, no prebuilt binaries) and `make check` with a shell test suite
 - Interactive read-eval-print loop with quoting, a built-in set (`help`, `exit`, `cd`, `pwd`, `echo`, `lang`, `config`, `version`), external command execution with exit status tracking and `Ctrl+C` / `Ctrl+D` handling
 - Config reader for `~/.config/kryntal/config` (`lang`, `prompt`, `KRYNTAL_CONFIG` and `XDG_CONFIG_HOME` overrides) with line-numbered warnings for invalid lines, unknown keys and bad values
@@ -72,6 +77,8 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - 138 new `make check` cases for help pages in both languages (every built-in is checked), `retry` state, directory and status handling, silent scripts, and interactive hints for typos, paths, permissions, crashes, builds, languages and `recovery = off` through the pseudo-terminal driver
 
 #### Changed
+- Unrecognised build failures now say that the cause was not recognised instead of suggesting generic causes; the hint texts for `make`, `cc`, `cargo`, `npm`, `cmake` and `configure` were reworded and translated
+- `retry` no longer runs the stored command without asking; scripts and piped input answer with the next input line or use `retry -y`
 - The default `prompt` now contains `%g`, so the branch and changes show inside a Git repository without any configuration; outside a repository the prompt looks as before
 - `config_report` is split into `config_report_from`; config issues can point at a theme file
 - `kryntal/README.md`: stage 2.2B, new "Git" and "Themes" sections, the new tokens, keys and roles, `theme` in the built-in list
