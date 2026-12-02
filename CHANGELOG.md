@@ -8,6 +8,8 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 🐚 Kryntal
 #### Fixed
+- Prefix assignments are expanded one after another, so `A=1 B=$A cmd` gives `B` the new value of `A` (also for `${A}`, for chains and for assignment-only lines); the earlier value is not touched, the values stay temporary and the command words are still expanded in the shell's own environment
+- `make check` covers `$10`, `${10}`, `${11}`, `${12}` in functions (`$10` is `${1}0`, as in POSIX shells), missing multi-digit arguments and sequential prefix assignments
 - `context` finds flows in `NAME.kryntal` files as well as `NAME.flow` files, so the flow list of the project matches `flow list` and `flow run`; names that are not valid flow names are skipped
 - `retry` restores the whole recorded execution context before running the command again, not only the directory: the profile that was active at the failure (also when it was chosen with `context use` or switched off with `context off`) and the values of its variables, including a variable that was unset or changed after the failure; the previous profile, its mode and the variable values are put back afterwards when the retried command did not change them itself, and `retry` no longer announces a profile switch while it changes the directory
 - Variables whose value contains a newline are not stored in the `retry` snapshot
