@@ -1747,6 +1747,30 @@ printf 'context = maybe\n' > "$FC"
 out=$(fb -c 'true' 2>&1)
 has "a bad context value is reported" "$out" "$FC:1: invalid value, ignored"
 : > "$FC"
+printf '%s\n' 'echo kone' > "$FD/kfile.kryntal"
+printf '%s\n' 'echo ftwo' > "$FD/ffile.flow"
+printf '%s\n' 'echo bad' > "$FD/bad%name.kryntal"
+out=$(cd "$TMP/ctx/a" && fb -c 'context' 2>&1)
+has "context lists a .kryntal flow" "$out" "kfile"
+has "context still lists a .flow flow" "$out" "ffile"
+lacks "context skips an invalid .kryntal flow name" "$out" "bad%name"
+rm -f "$FD/kfile.kryntal" "$FD/ffile.flow" "$FD/bad%name.kryntal"
+mkdir -p "$TMP/ctx/r1" "$TMP/ctx/r2"
+printf '%s\n' "match = $TMP/ctx/r1" 'RFOO = alpha' > "$PD/rdemo.profile"
+printf '%s\n' "match = $TMP/ctx/r2" 'RFOO = gamma' > "$PD/rgam.profile"
+out=$(cd "$TMP/ctx/r1" && printf 'sh -c '"'"'test "$RFOO" = alpha; exit 4'"'"'\nretry -s\n' | fb 2>&1)
+has "retry shows the profile variables" "$out" "RFOO=alpha"
+out=$(cd "$TMP/ctx/r1" && printf 'sh -c '"'"'echo got=$RFOO; exit 4'"'"'\ncd %s\nretry -y\necho [$RFOO]\n' "$TMP/ctx/r2" | fb 2>&1)
+has "retry restores the profile variables of the failure" "$out" "got=alpha"
+has "retry keeps the current profile afterwards" "$out" "[gamma]"
+out=$(cd "$TMP/ctx/r1" && printf 'sh -c '"'"'echo got=$RFOO; exit 4'"'"'\ncontext off\nretry -y\necho [$RFOO]\n' | fb 2>&1)
+has "retry brings the profile back when it was switched off" "$out" "got=alpha"
+has "retry puts the switched-off state back" "$out" "[]"
+out=$(cd "$TMP/ctx/r1" && printf 'sh -c '"'"'echo got=$RFOO; exit 4'"'"'\nexport RFOO=changed\nretry -y\necho [$RFOO]\n' | fb 2>&1)
+has "retry restores a variable changed after the failure" "$out" "got=alpha"
+has "retry puts the changed variable back" "$out" "[changed]"
+rm -f "$PD"/rdemo.profile "$PD"/rgam.profile
+: > "$FC"
 rm -f "$PD"/*.profile
 out=$(fb -c 'context list' 2>&1)
 has "context list explains an empty directory" "$out" "No profiles found in $PD"

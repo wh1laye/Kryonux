@@ -8,6 +8,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 🐚 Kryntal
 #### Fixed
+- `context` finds flows in `NAME.kryntal` files as well as `NAME.flow` files, so the flow list of the project matches `flow list` and `flow run`; names that are not valid flow names are skipped
+- `retry` restores the whole recorded execution context before running the command again, not only the directory: the profile that was active at the failure (also when it was chosen with `context use` or switched off with `context off`) and the values of its variables, including a variable that was unset or changed after the failure; the previous profile, its mode and the variable values are put back afterwards when the retried command did not change them itself, and `retry` no longer announces a profile switch while it changes the directory
+- Variables whose value contains a newline are not stored in the `retry` snapshot
+- `make check` covers `.kryntal` flows in `context` and `retry` with a profile switched by `cd`, switched off and with a changed variable
 - `return` inside a Flow step ends the flow and the calling user function instead of being swallowed by the flow; the flow reports completion with the steps run so far, the function gets the status of `return`, and a flow started outside any function keeps the shell line running
 - Scripts are checked for NUL bytes in the whole file, not only in the first 512 bytes, so a binary file with a late NUL byte is refused with `cannot execute binary file` and status `126`
 - `make check` covers `return` in flows (inside a function, with and without a status, at top level) and a late NUL byte in a script

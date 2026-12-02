@@ -867,6 +867,7 @@ static void retry_clear(struct state *st)
 	st->retry_profile = NULL;
 	free(st->retry_env);
 	st->retry_env = NULL;
+	st->retry_pin = 0;
 	st->retry_kind = FK_NONE;
 	st->retry_err = 0;
 }
@@ -1441,9 +1442,11 @@ static char *env_snapshot(const struct state *st)
 		const char *v;
 		size_t need;
 
-		if (!name || !*name || strchr(name, '='))
+		if (!name || !*name || strchr(name, '=') || strchr(name, '\n'))
 			continue;
 		v = getenv(name);
+		if (v && strchr(v, '\n'))
+			continue;
 		need = strlen(name) + (v ? strlen(v) + 1 : 0) + 1;
 		if (len + need > ENV_SNAP_MAX)
 			break;
@@ -1534,6 +1537,7 @@ void recovery_line_done(struct state *st, const char *text, int ran)
 	st->retry_status = st->status;
 	st->retry_profile = st->ctx.active ? xstrdup(st->ctx.active) : NULL;
 	st->retry_env = env_snapshot(st);
+	st->retry_pin = context_pin(st);
 	st->retry_kind = st->fail_kind;
 	st->retry_err = st->fail_err;
 }
@@ -1542,9 +1546,9 @@ static void enter_dir(struct state *st)
 {
 	char cwd[PATH_MAX];
 
+	(void)st;
 	if (getcwd(cwd, sizeof(cwd)))
 		setenv("PWD", cwd, 1);
-	context_auto(st);
 }
 
 static void retry_show(const struct state *st)
@@ -1642,6 +1646,11 @@ int retry_builtin(struct state *st, int argc, char **argv)
 	char now[PATH_MAX];
 	char *line;
 	char *dir;
+	char *prev_profile;
+	char *prev_env;
+	char *applied;
+	int prev_pin;
+	int applied_pin;
 	int have_here;
 	int moved = 0;
 	int show = 0;
@@ -1690,6 +1699,12 @@ int retry_builtin(struct state *st, int argc, char **argv)
 		enter_dir(st);
 		say(stderr, M_RETRY_IN_DIR, dir);
 	}
+	prev_profile = st->ctx.active ? xstrdup(st->ctx.active) : NULL;
+	prev_pin = context_pin(st);
+	prev_env = env_snapshot(st);
+	context_replay(st, st->retry_profile, st->retry_pin, st->retry_env);
+	applied = st->ctx.active ? xstrdup(st->ctx.active) : NULL;
+	applied_pin = context_pin(st);
 	say(stderr, M_RETRY_RUN, line);
 	run_text(st, line);
 	rc = st->status;
@@ -1697,6 +1712,13 @@ int retry_builtin(struct state *st, int argc, char **argv)
 	recovery_reset(st);
 	if (moved && have_here && getcwd(now, sizeof(now)) && strcmp(now, dir) == 0 && chdir(here) == 0)
 		enter_dir(st);
+	if (applied_pin == context_pin(st) &&
+	    (applied != NULL) == (st->ctx.active != NULL) &&
+	    (!applied || strcmp(applied, st->ctx.active) == 0))
+		context_replay(st, prev_profile, prev_pin, prev_env);
+	free(applied);
+	free(prev_profile);
+	free(prev_env);
 	if (rc != 0)
 		st->retry_status = rc;
 	else

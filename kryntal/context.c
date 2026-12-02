@@ -522,6 +522,42 @@ static void ctx_read_warn(const char *name)
 		say(stderr, M_WARN_PROFILE_READ, path);
 }
 
+int context_pin(const struct state *st)
+{
+	return st->ctx.pinned;
+}
+
+void context_replay(struct state *st, const char *profile, int pin, const char *snap)
+{
+	const char *p = snap;
+
+	if (profile && ctx_activate(st, profile) != 0) {
+		ctx_clear(st);
+		ctx_read_warn(profile);
+	} else if (!profile) {
+		ctx_clear(st);
+	}
+	st->ctx.pinned = pin;
+	while (p && *p) {
+		const char *nl = strchr(p, '\n');
+		size_t ll = nl ? (size_t)(nl - p) : strlen(p);
+		char *line = xstrndup(p, ll);
+		char *eq = strchr(line, '=');
+
+		if (eq)
+			*eq = '\0';
+		if (*line) {
+			ctx_save(st, line);
+			if (eq)
+				var_export(st, line, eq + 1);
+			else
+				var_unset(st, line);
+		}
+		free(line);
+		p = nl ? nl + 1 : p + ll;
+	}
+}
+
 static void say_activated(const struct state *st);
 
 void context_auto(struct state *st)
@@ -1026,11 +1062,16 @@ static void flows_collect(struct state *st, struct strv *out)
 		return;
 	while ((de = readdir(d)) != NULL) {
 		size_t len = strlen(de->d_name);
+		size_t el = 0;
 		char *base;
 
-		if (len <= 5 || strcmp(de->d_name + len - 5, ".flow") != 0)
+		if (len > 5 && strcmp(de->d_name + len - 5, ".flow") == 0)
+			el = 5;
+		else if (len > 8 && strcmp(de->d_name + len - 8, ".kryntal") == 0)
+			el = 8;
+		if (el == 0)
 			continue;
-		base = xstrndup(de->d_name, len - 5);
+		base = xstrndup(de->d_name, len - el);
 		if (flow_name_valid(base))
 			strv_add_unique(out, base);
 		free(base);

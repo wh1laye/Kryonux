@@ -292,6 +292,7 @@ struct state {
 	int fail_err;
 	char *retry_profile;
 	char *retry_env;
+	int retry_pin;
 	enum fail_kind retry_kind;
 	int retry_err;
 	char *tail;
@@ -412,6 +413,8 @@ char *flow_inline_def(const char *line);
 
 int context_builtin(struct state *st, int argc, char **argv);
 void context_auto(struct state *st);
+int context_pin(const struct state *st);
+void context_replay(struct state *st, const char *profile, int pin, const char *snap);
 void context_free(struct state *st);
 int profile_dir(char *buf, size_t n);
 
