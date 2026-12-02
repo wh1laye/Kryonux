@@ -5,6 +5,7 @@
 #include <string.h>
 #include <sys/types.h>
 #include <time.h>
+#include <unistd.h>
 
 #include "kryntal.h"
 
@@ -78,21 +79,32 @@ static void submit(struct state *st, struct feed *fd, struct feed *acc, const ch
 	long ms;
 	int rec = st->interactive;
 
+	if (acc->len == 0) {
+		if (!getcwd(st->cmd_cwd, sizeof(st->cmd_cwd)))
+			st->cmd_cwd[0] = '\0';
+		recovery_reset(st);
+		st->line_runs = st->runs;
+	}
+	feed_add(acc, text);
 	if (rec) {
-		feed_add(acc, text);
 		wall = (long)time(NULL);
 		clock_gettime(CLOCK_MONOTONIC, &t0);
 	}
 	feed_line(st, fd, text);
-	if (!rec || fd->len > 0)
+	if (fd->len > 0)
 		return;
-	clock_gettime(CLOCK_MONOTONIC, &t1);
-	ms = ((long)t1.tv_sec - (long)t0.tv_sec) * 1000L +
-	     (t1.tv_nsec - t0.tv_nsec) / 1000000L;
-	if (ms < 0)
-		ms = 0;
-	st->last_ms = ms;
-	hist_add(&st->hist, acc->buf, wall, ms, st->status);
+	if (rec) {
+		clock_gettime(CLOCK_MONOTONIC, &t1);
+		ms = ((long)t1.tv_sec - (long)t0.tv_sec) * 1000L +
+		     (t1.tv_nsec - t0.tv_nsec) / 1000000L;
+		if (ms < 0)
+			ms = 0;
+		st->last_ms = ms;
+	}
+	recovery_status(st);
+	recovery_line_done(st, acc->buf, st->runs != st->line_runs);
+	if (rec)
+		hist_add(&st->hist, acc->buf, wall, ms, st->status);
 	feed_reset(acc);
 }
 

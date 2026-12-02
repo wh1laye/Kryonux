@@ -30,6 +30,8 @@
 #define FLOW_NAME_MAX 64
 #define FLOW_STEPS_MAX 1024
 #define CTX_RECENT 5
+#define FAIL_ARGS_MAX 16
+#define NAME_LIMIT 255
 
 enum lang { LANG_EN, LANG_RU, LANG_COUNT };
 enum lang_src { SRC_DEFAULT, SRC_CONFIG, SRC_ENV, SRC_CLI, SRC_SESSION };
@@ -106,6 +108,7 @@ struct config {
 	int highlight;
 	int suggest;
 	int context;
+	int recovery;
 	struct issue issues[ISSUES_MAX];
 	int nissues;
 	struct cfgdef *defs;
@@ -261,7 +264,19 @@ struct state {
 	char *arg0;
 	char **sargv;
 	int sargc;
+	unsigned long runs;
+	unsigned long line_runs;
+	char **fail_argv;
+	int fail_argc;
+	int fail_status;
+	char *retry_line;
+	char retry_cwd[PATH_MAX];
+	int retry_status;
+	int retry_skip;
+	char cmd_cwd[PATH_MAX];
 };
+
+enum path_use { PU_CD, PU_WRITE, PU_READ };
 
 struct strv {
 	char **v;
@@ -334,6 +349,8 @@ typedef int (*builtin_fn)(struct state *, int, char **);
 
 const char *tr(enum msg id);
 void say(FILE *f, enum msg id, const char *arg);
+void say2(FILE *f, enum msg id, const char *a, const char *b);
+char *msg_fmt(enum msg id, const char *a, const char *b);
 void lang_set(enum lang l);
 enum lang lang_get(void);
 int lang_parse(const char *s, enum lang *out);
@@ -472,5 +489,19 @@ char *xstrndup(const char *s, size_t n);
 void strv_push(struct strv *s, char *str);
 void strv_free(struct strv *s);
 void err_with(enum msg id, const char *name, int err);
+
+void recovery_reset(struct state *st);
+void recovery_free(struct state *st);
+void recovery_record(struct state *st, int argc, char **argv, int status, int is_func);
+void recovery_exec_fail(struct state *st, const char *cmd, int err);
+void recovery_path_fail(struct state *st, const char *path, int err, enum path_use use);
+void recovery_status(struct state *st);
+void recovery_line_done(struct state *st, const char *text, int ran);
+int retry_builtin(struct state *st, int argc, char **argv);
+int help_builtin(struct state *st, int argc, char **argv);
+size_t help_topic_count(void);
+const char *help_topic_name(size_t i);
+int edit_distance(const char *a, const char *b);
+int path_find_exec(const char *name, char *out, size_t n);
 
 #endif

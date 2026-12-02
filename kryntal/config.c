@@ -109,6 +109,11 @@ static void apply(struct config *c, char *key, char *val, int line)
 			c->context = b;
 		else
 			add_issue(c, M_WARN_CFG_VALUE, line);
+	} else if (strcasecmp(key, "recovery") == 0) {
+		if (parse_bool(val, &b) == 0)
+			c->recovery = b;
+		else
+			add_issue(c, M_WARN_CFG_VALUE, line);
 	} else if (strcasecmp(key, "suggest") == 0) {
 		if (parse_bool(val, &b) == 0)
 			c->suggest = b;
@@ -131,6 +136,7 @@ void config_init(struct config *c)
 	c->highlight = 1;
 	c->suggest = 1;
 	c->context = 1;
+	c->recovery = 1;
 	prompt_cfg_init(c);
 }
 

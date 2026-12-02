@@ -1712,6 +1712,176 @@ if command -v python3 >/dev/null 2>&1; then
 	has "flow runs in an interactive session" "$out" "Flow failed: ptyflow, step 2/3"
 	lacks "an interactive flow stops at the error" "$out" "[3/3]"
 fi
+RD="$TMP/rec"
+mkdir -p "$RD/Documents"
+out=$(printf 'help cd\n' | "$BIN")
+has "help COMMAND shows the page title" "$out" "cd - change the working directory"
+has "help COMMAND shows usage" "$out" "Usage: cd [DIR | -]"
+out=$(printf 'help cd\n' | "$BIN" --lang ru)
+has "help COMMAND is translated" "$out" "cd - сменить рабочий каталог"
+has "help COMMAND usage is translated" "$out" "Использование: cd [КАТАЛОГ | -]"
+out=$(printf 'help retry history\n' | "$BIN")
+has "help takes several names" "$out" "history - show or clear the command history"
+has "help shows retry" "$out" "retry - repeat the last failed command"
+out=$(printf 'help\n' | "$BIN")
+has "overview lists retry" "$out" "retry [-s]"
+has "overview points to help COMMAND" "$out" "Type 'help COMMAND' for details"
+has "overview describes help COMMAND" "$out" "help [COMMAND]"
+out=$(printf 'help\n' | "$BIN" --lang ru)
+has "overview hint is translated" "$out" "Введите 'help КОМАНДА'"
+out=$(printf 'help nosuchthing\n' | "$BIN" 2>&1)
+eq "unknown help topic" "$out" "kryntal: help: no help for 'nosuchthing'"
+out=$(printf 'help nosuchthing\necho $?\n' | "$BIN" 2>/dev/null)
+eq "unknown help topic fails" "$out" "1"
+out=$(printf 'help hlep\n' | "$BIN" 2>&1)
+has "help suggests a close topic" "$out" "did you mean 'help'?"
+out=$(printf 'help hlep\n' | "$BIN" --lang ru 2>&1)
+has "help suggestion is translated" "$out" "возможно, имелось в виду 'help'?"
+out=$(printf 'alias ll="ls -l"\nhelp ll\n' | "$BIN")
+eq "help explains an alias" "$out" "ll is an alias for 'ls -l'."
+out=$(printf 'f() { echo x; }\nhelp f\n' | "$BIN")
+eq "help explains a function" "$out" "f is a shell function."
+out=$(printf 'help ls\n' | "$BIN")
+has "help explains an external program" "$out" "ls is an external program:"
+has "help points to --help and man" "$out" "Try 'ls --help' or 'man ls'"
+for t in syntax editing functions recovery; do
+	out=$(printf 'help %s\n' "$t" | "$BIN" 2>&1)
+	case $out in
+		*"no help"*|"") bad "help topic $t" ;;
+		*) ok "help topic $t" ;;
+	esac
+done
+names=$(printf 'help\n' | "$BIN" | awk 'NR>1 && /^  [a-z:]/ {print $1}')
+for t in $names; do
+	out=$(printf 'help %s\n' "$t" | "$BIN" 2>&1)
+	rc=$(printf 'help %s\n' "$t" | "$BIN" >/dev/null 2>&1; echo $?)
+	outru=$(printf 'help %s\n' "$t" | "$BIN" --lang ru 2>&1)
+	case $out in
+		*"Usage:"*|*": - do nothing"*) ok "builtin $t has an English page" ;;
+		*) bad "builtin $t has an English page" ;;
+	esac
+	case $outru in
+		*"Использование:"*|*": - ничего не делать"*) ok "builtin $t has a Russian page" ;;
+		*) bad "builtin $t has a Russian page" ;;
+	esac
+	eq "help $t succeeds" "$rc" "0"
+done
+out=$(printf 'config\n' | "$BIN")
+has "config shows recovery on by default" "$out" "recovery = on"
+printf 'recovery = off\n' > "$TMP/rec.cfg"
+out=$(printf 'config\n' | KRYNTAL_CONFIG="$TMP/rec.cfg" "$BIN")
+has "config shows recovery off" "$out" "recovery = off"
+printf 'recovery = maybe\n' > "$TMP/rec.cfg"
+out=$(printf 'config\n' | KRYNTAL_CONFIG="$TMP/rec.cfg" "$BIN" 2>&1)
+has "bad recovery value is reported" "$out" "rec.cfg:1: invalid value, ignored"
+out=$(printf 'retry\n' | "$BIN" 2>&1)
+eq "retry without a failure" "$out" "kryntal: retry: no failed command to repeat"
+out=$(printf 'retry\necho $?\n' | "$BIN" 2>/dev/null)
+eq "retry without a failure fails" "$out" "1"
+out=$(printf 'retry x\necho $?\n' | "$BIN" 2>&1)
+has "retry usage error" "$out" "usage: retry [-s | --show]"
+out=$(printf 'retry x\necho $?\n' | "$BIN" 2>/dev/null)
+eq "retry usage error status" "$out" "2"
+out=$(printf 'retry x\n' | "$BIN" --lang ru 2>&1)
+has "retry usage is translated" "$out" "использование: retry"
+out=$(printf 'true\nretry\n' | "$BIN" 2>&1)
+has "a successful command is not repeated" "$out" "no failed command"
+out=$(printf 'sh -c "exit 3"\nretry\necho $?\n' | "$BIN" 2>&1)
+has "retry runs the failed command again" "$out" "retry: sh -c \"exit 3\""
+has "retry returns the status of the command" "$out" "3"
+out=$(printf 'sh -c "exit 3"\nretry -s\n' | "$BIN" 2>&1)
+has "retry -s shows the command" "$out" "Last failed command: sh -c \"exit 3\""
+has "retry -s shows the status" "$out" "Exit status 3, directory "
+out=$(printf 'false\nretry --show\n' | "$BIN" --lang ru 2>&1)
+has "retry -s is translated" "$out" "Последняя неудачная команда: false"
+out=$(printf 'false\nretry\nretry -s\n' | "$BIN" 2>&1)
+has "a failed retry keeps the command" "$out" "Last failed command: false"
+out=$(printf 'false\nretry\nretry -s\n' | "$BIN" 2>&1)
+lacks "retry does not store itself" "$out" "Last failed command: retry"
+out=$(printf 'cd %s\ntest -f marker\ncd /\ntouch %s/marker\nretry\npwd\nretry\n' "$RD" "$RD" | "$BIN" 2>&1)
+has "retry enters the original directory" "$out" "retry: using the directory $RD"
+has "retry returns to the current directory" "$out" "
+/
+"
+has "a successful retry forgets the command" "$out" "no failed command to repeat"
+rm -f "$RD/marker"
+out=$(printf 'cd %s\ntest -f marker\ncd /\nretry\npwd\n' "$RD" | "$BIN" 2>&1)
+eq "a failed retry returns to the current directory" "$(printf '%s\n' "$out" | tail -1)" "/"
+out=$(printf 'true && false\nretry -s\n' | "$BIN" 2>&1)
+has "a failed chain is stored whole" "$out" "Last failed command: true && false"
+out=$(printf 'gti\n' | "$BIN" 2>&1)
+lacks "piped input gets no hints" "$out" "hint:"
+out=$("$BIN" -c 'gti' 2>&1)
+lacks "-c gets no hints" "$out" "hint:"
+out=$(printf 'retry\n' | "$BIN" -c 'retry' 2>&1)
+has "-c has nothing to retry" "$out" "no failed command"
+
+if command -v python3 >/dev/null 2>&1; then
+	TESTDIR=$(cd "$(dirname "$0")" && pwd)
+	PBIN=$(cd "$(dirname "$BIN")" && pwd)/$(basename "$BIN")
+	: > "$TMP/rec.cfg"
+	rpty() { (cd "$RD" && env KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" "$@" 2>&1); }
+	printf 'echo planted\n' > "$RD/plain.sh"
+	chmod 644 "$RD/plain.sh"
+	printf 'x\n' > "$RD/notes.txt"
+	out=$(rpty 'ecoh hi\r' '\004')
+	has "a typo gets a suggestion" "$out" "did you mean 'echo'?"
+	out=$(rpty 'cd..\r' '\004')
+	has "a missing space is found" "$out" "did you mean 'cd ..'? (a space is missing)"
+	out=$(rpty 'zzqqxxwwvv\r' '\004')
+	has "an unknown command points to the package manager" "$out" "kpkg search zzqqxxwwvv"
+	out=$(rpty 'cd Documnts\r' '\004')
+	has "cd suggests a close directory" "$out" "'Documnts' does not exist; did you mean 'Documents'?"
+	out=$(rpty 'cd nowhere\r' '\004')
+	has "cd explains how to create a directory" "$out" "mkdir -p nowhere"
+	out=$(rpty 'cd notes.txt\r' '\004')
+	has "cd explains that a file is not a directory" "$out" "is a file, not a directory"
+	out=$(rpty 'cat notes.tx\r' '\004')
+	has "a failed tool gets a path suggestion" "$out" "did you mean 'notes.txt'?"
+	out=$(rpty 'cat ./nothing/here\r' '\004')
+	has "a failed tool gets a missing path hint" "$out" "'./nothing/here' does not exist"
+	out=$(rpty 'echo x > nodir/out.txt\r' '\004')
+	has "a redirect into a missing directory is explained" "$out" "to create it run: mkdir -p nodir"
+	out=$(rpty './plain.sh\r' '\004')
+	has "a file without execute permission is explained" "$out" "chmod u+x ./plain.sh"
+	out=$(rpty 'plain.sh\r' '\004')
+	has "a file in the current directory is found" "$out" "is in the current directory but is not executable"
+	out=$(rpty 'Documents\r' '\004')
+	has "a directory used as a command is explained" "$out" "to enter it use: cd Documents"
+	out=$(rpty 'sh -c "kill -SEGV \$\$"\r' '\004')
+	has "a crash is explained" "$out" "crashed"
+	out=$(rpty 'sh -c "exit 3"\r' '\004')
+	lacks "a plain failure gets no hint" "$out" "hint:"
+	out=$(rpty 'false\r' 'retry\r' '\004')
+	has "retry runs inside a terminal session" "$out" "retry: false"
+	out=$(KRYNTAL_LANG=ru rpty 'ecoh hi\r' '\004')
+	has "hints are translated" "$out" "подсказка: возможно, вы имели в виду 'echo'?"
+	printf 'lang = ru\n' > "$TMP/rec.cfg"
+	out=$(rpty 'cd nowhere\r' '\004')
+	has "lang = ru translates the hints" "$out" "подсказка: 'nowhere' не существует"
+	printf 'recovery = off\n' > "$TMP/rec.cfg"
+	out=$(rpty 'ecoh hi\r' 'cd nowhere\r' '\004')
+	lacks "recovery = off silences the hints" "$out" "hint:"
+	has "recovery = off keeps the error" "$out" "command not found"
+	: > "$TMP/rec.cfg"
+	out=$(rpty 'help rec\t' '\003' '\004')
+	has "help completes topics" "$out" "recovery"
+	if command -v make >/dev/null 2>&1; then
+		mkdir -p "$RD/nomake" "$RD/failmake"
+		printf 'all:\n\t@false\n' > "$RD/failmake/Makefile"
+		out=$(cd "$RD/nomake" && env KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'make\r' '\004' 2>&1)
+		has "make without a Makefile is explained" "$out" "no Makefile in this directory"
+		out=$(cd "$RD/failmake" && env KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'make\r' '\004' 2>&1)
+		has "a failed build is explained" "$out" "build failed (exit status 2)"
+		out=$(cd "$RD/failmake" && env KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'make -j4\r' '\004' 2>&1)
+		has "a parallel build failure suggests -j1" "$out" "repeat with: make -j1"
+		out=$(cd "$RD" && env KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'cd failmake\r' 'make\r' 'cd ..\r' 'retry\r' '\004' 2>&1)
+		has "retry repeats a build in its directory" "$out" "retry: using the directory $RD/failmake"
+		has "retry explains a repeated build failure" "$out" "build failed (exit status 2)"
+		lacks "retry does not report a missing Makefile" "$out" "no Makefile in this directory"
+	fi
+fi
+
 rm -rf "$FD" "$PD" "$FC" "$FH" "$TMP/ctx"
 
 printf '%s: %s tests, %s failed\n' "$0" "$N" "$FAILS"

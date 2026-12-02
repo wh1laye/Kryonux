@@ -519,6 +519,15 @@ static int add_special(struct state *st, struct comp *c, const char *rname,
 		add_words(c, "en ru", prefix);
 		return 1;
 	}
+	if (strcmp(rname, "help") == 0) {
+		size_t k;
+
+		for (k = 0; k < help_topic_count(); k++) {
+			if (has_prefix(help_topic_name(k), prefix, pl))
+				item_add(c, help_topic_name(k), 0);
+		}
+		return 1;
+	}
 	if (strcmp(rname, "history") == 0) {
 		add_words(c, "clear", prefix);
 		return 1;

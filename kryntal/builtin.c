@@ -11,41 +11,6 @@ struct builtin {
 	builtin_fn fn;
 };
 
-static int bi_help(struct state *st, int argc, char **argv)
-{
-	(void)st;
-	(void)argc;
-	(void)argv;
-	say(stdout, M_HELP_HEAD, NULL);
-	say(stdout, M_HELP_HELP, NULL);
-	say(stdout, M_HELP_EXIT, NULL);
-	say(stdout, M_HELP_CD, NULL);
-	say(stdout, M_HELP_PWD, NULL);
-	say(stdout, M_HELP_EXPORT, NULL);
-	say(stdout, M_HELP_UNSET, NULL);
-	say(stdout, M_HELP_ENV, NULL);
-	say(stdout, M_HELP_ALIAS, NULL);
-	say(stdout, M_HELP_UNALIAS, NULL);
-	say(stdout, M_HELP_RETURN, NULL);
-	say(stdout, M_HELP_LOCAL, NULL);
-	say(stdout, M_HELP_COLON, NULL);
-	say(stdout, M_HELP_ECHO, NULL);
-	say(stdout, M_HELP_LANG, NULL);
-	say(stdout, M_HELP_CONFIG, NULL);
-	say(stdout, M_HELP_HISTORY, NULL);
-	say(stdout, M_HELP_PROMPT, NULL);
-	say(stdout, M_HELP_THEME, NULL);
-	say(stdout, M_HELP_FLOW, NULL);
-	say(stdout, M_HELP_CONTEXT, NULL);
-	say(stdout, M_HELP_VERSION, NULL);
-	say(stdout, M_HELP_TAIL, NULL);
-	say(stdout, M_HELP_SYNTAX, NULL);
-	say(stdout, M_HELP_EDIT, NULL);
-	say(stdout, M_HELP_FUNC, NULL);
-	say(stdout, M_HELP_FLOWS, NULL);
-	return 0;
-}
-
 static int bi_exit(struct state *st, int argc, char **argv)
 {
 	if (argc > 2) {
@@ -108,7 +73,10 @@ static int bi_cd(struct state *st, int argc, char **argv)
 		target = argv[1];
 	}
 	if (chdir(target) != 0) {
-		err_with(M_ERR_CD, target, errno);
+		int e = errno;
+
+		err_with(M_ERR_CD, target, e);
+		recovery_path_fail(st, target, e, PU_CD);
 		return 1;
 	}
 	set_pwd(have_old ? old : NULL);
@@ -441,6 +409,7 @@ static int bi_config(struct state *st, int argc, char **argv)
 	say(stdout, M_CFG_HIGHLIGHT, st->cfg.highlight ? "on" : "off");
 	say(stdout, M_CFG_SUGGEST, st->cfg.suggest ? "on" : "off");
 	say(stdout, M_CFG_CONTEXT, st->cfg.context ? "on" : "off");
+	say(stdout, M_CFG_RECOVERY, st->cfg.recovery ? "on" : "off");
 	if (st->hist.has_path)
 		say(stdout, M_CFG_HISTORY, st->hist.path);
 	{
@@ -556,7 +525,7 @@ static int bi_version(struct state *st, int argc, char **argv)
 }
 
 static const struct builtin builtins[] = {
-	{ "help", bi_help },
+	{ "help", help_builtin },
 	{ "exit", bi_exit },
 	{ "cd", bi_cd },
 	{ "pwd", bi_pwd },
@@ -572,6 +541,7 @@ static const struct builtin builtins[] = {
 	{ "lang", bi_lang },
 	{ "config", bi_config },
 	{ "history", bi_history },
+	{ "retry", retry_builtin },
 	{ "prompt", bi_prompt },
 	{ "theme", bi_theme },
 	{ "flow", flow_builtin },

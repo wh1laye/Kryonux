@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 
@@ -18,19 +19,47 @@ const char *tr(enum msg id)
 	return current == LANG_RU ? tab_ru[id] : tab_en[id];
 }
 
-void say(FILE *f, enum msg id, const char *arg)
+char *msg_fmt(enum msg id, const char *a, const char *b)
 {
 	const char *s = tr(id);
-	const char *p = arg ? strstr(s, "{}") : NULL;
+	const char *p1 = a ? strstr(s, "{}") : NULL;
+	const char *p2 = p1 && b ? strstr(p1 + 2, "{}") : NULL;
+	size_t n = strlen(s) + (a ? strlen(a) : 0) + (b ? strlen(b) : 0) + 1;
+	char *out = xmalloc(n);
+	char *w = out;
 
-	if (p) {
-		fwrite(s, 1, (size_t)(p - s), f);
-		fputs(arg, f);
-		fputs(p + 2, f);
-	} else {
-		fputs(s, f);
+	if (!p1) {
+		strcpy(out, s);
+		return out;
 	}
+	memcpy(w, s, (size_t)(p1 - s));
+	w += p1 - s;
+	strcpy(w, a);
+	w += strlen(a);
+	if (p2) {
+		memcpy(w, p1 + 2, (size_t)(p2 - (p1 + 2)));
+		w += p2 - (p1 + 2);
+		strcpy(w, b);
+		w += strlen(b);
+		strcpy(w, p2 + 2);
+	} else {
+		strcpy(w, p1 + 2);
+	}
+	return out;
+}
+
+void say2(FILE *f, enum msg id, const char *a, const char *b)
+{
+	char *s = msg_fmt(id, a, b);
+
+	fputs(s, f);
 	fputc('\n', f);
+	free(s);
+}
+
+void say(FILE *f, enum msg id, const char *arg)
+{
+	say2(f, id, arg, NULL);
 }
 
 void lang_set(enum lang l)

@@ -7,7 +7,7 @@ DESTDIR ?=
 THEMES := $(wildcard themes/*.theme)
 CFLAGS += -DTHEMES_SYSDIR=\"$(PREFIX)/share/kryntal/themes\"
 
-SRCS := main.c util.c lang.c config.c parse.c expand.c env.c builtin.c exec.c repl.c alias.c func.c script.c history.c syntax.c complete.c prompt.c git.c theme.c flow.c context.c edit.c
+SRCS := main.c util.c lang.c config.c parse.c expand.c env.c builtin.c exec.c repl.c alias.c func.c script.c history.c syntax.c complete.c prompt.c git.c theme.c flow.c context.c recovery.c help.c edit.c
 HDRS := kryntal.h messages.h
 TRIPLE := $(shell $(CC) -dumpmachine 2>/dev/null)
 

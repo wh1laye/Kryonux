@@ -62,6 +62,10 @@ suggest = on
 # 	mkdir -p "$1" && cd "$1"
 # }
 
+# recovery = on | off: hints after failed commands (typos, permissions,
+# paths, builds); they follow lang and never appear in scripts
+# recovery = on
+
 # context = on | off: pick a project profile from ~/.config/kryntal/profiles
 # when the directory matches one of its "match = DIR" lines
 # context = on

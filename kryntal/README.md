@@ -45,6 +45,7 @@ The file is `~/.config/kryntal/config` (`$XDG_CONFIG_HOME/kryntal/config` when s
 | `highlight` | `on` or `off` (also `yes`, `no`, `true`, `false`, `1`, `0`) | `on` |
 | `suggest` | `on` or `off` (same values) | `on` |
 | `context` | `on` or `off`: pick a project profile from the directory automatically | `on` |
+| `recovery` | `on` or `off`: hints after failed commands (see [Recovery](#recovery)) | `on` |
 
 A value with trailing spaces needs quotes: `prompt = "kryntal> "`. See `config.example`. Prompt keys are listed in [Prompt](#prompt).
 
@@ -387,6 +388,32 @@ The profile is chosen at start and after every `cd`. Leaving the project restore
 | `context use NAME` | switch to a profile by hand; `cd` no longer changes it |
 | `context auto` | go back to the automatic choice |
 | `context off` | drop the profile and stop choosing one |
+
+## Recovery
+
+When a command fails in an interactive session, Kryntal adds a dimmed `hint:` line under the error. Hints never change the command, its output or its exit status, and scripts, `-c` and piped input never get them. They are English by default and Russian with `lang = ru`; `recovery = off` in the config switches them off.
+
+| Situation | Example hint |
+| :--- | :--- |
+| Mistyped command | `gti` suggests `git`; `cd..` suggests `cd ..` |
+| Unknown command | the package search command for Kryonux, `kpkg search NAME` |
+| Not executable | `chmod u+x ./script.sh`, then `retry` |
+| Directory used as a command | `cd NAME` |
+| Mistyped path | `cd Documnts` suggests `Documents`; `cat notes.tx` suggests `notes.txt` |
+| Missing directory | `mkdir -p DIR` for `cd` and for redirects |
+| No permission | `ls -l` to inspect, `doas` or `sudo` for system files, `cmd \| doas tee FILE` for redirects |
+| Failed build | missing `Makefile` and the project file that is there, `make -j1` to see the first error, missing `Cargo.toml`, `go.mod`, `package.json` or `pom.xml` |
+| Crash | segmentation fault and other signals, out-of-memory kill |
+
+Names are compared with the Damerau-Levenshtein distance over built-ins, aliases, functions and every `PATH` program, so swapped letters are found first.
+
+### Retry
+
+`retry` runs the last failed command line again, as typed, in the directory where it first ran. If you changed the directory meanwhile, `retry` enters it for the run and returns afterwards, unless the command itself moved the shell. A success forgets the command, another failure keeps it, and the hints appear again. `retry -s` (or `--show`) prints the stored command, its status and its directory without running it.
+
+### Help
+
+`help` lists the built-ins. `help COMMAND` shows a page with usage, behaviour and examples; `help syntax`, `help editing`, `help functions` and `help recovery` cover the topics. Aliases, functions and external programs are explained, a misspelled name gets a suggestion, and `Tab` completes the names. Pages follow `lang`.
 
 ## Adding a message
 

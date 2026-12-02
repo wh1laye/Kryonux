@@ -6,8 +6,8 @@
 	  "Kryntal {} - type 'help' for commands, 'exit' to quit.", \
 	  "Kryntal {} - введите 'help' для списка команд, 'exit' для выхода.") \
 	X(M_HELP_HEAD, "Built-in commands:", "Встроенные команды:") \
-	X(M_HELP_HELP, "  help                show this help", \
-	  "  help                показать эту справку") \
+	X(M_HELP_HELP, "  help [COMMAND]      show this help or the details of a command", \
+	  "  help [КОМАНДА]      показать справку или подробности о команде") \
 	X(M_HELP_EXIT, "  exit [CODE]         leave the shell", \
 	  "  exit [CODE]         выйти из оболочки") \
 	X(M_HELP_CD, "  cd [DIR]            change the working directory", \
@@ -297,6 +297,855 @@
 	  "kryntal: {}: не удаётся прочитать файл профиля") \
 	X(M_CFG_CONTEXT, "context = {}", \
 	  "context = {}") \
+	X(M_HELP_MORE, \
+	  "Type 'help COMMAND' for details; topics: syntax, editing, functions, recovery.", \
+	  "Введите 'help КОМАНДА' для подробностей; темы: syntax, editing, functions, recovery.") \
+	X(M_HELP_RETRY, \
+	  "  retry [-s]          repeat the last failed command in its directory", \
+	  "  retry [-s]          повторить последнюю неудачную команду в её каталоге") \
+	X(M_CFG_RECOVERY, \
+	  "recovery = {}", \
+	  "recovery = {}") \
+	X(M_ERR_RETRY_NONE, \
+	  "kryntal: retry: no failed command to repeat", \
+	  "kryntal: retry: нет неудачной команды для повтора") \
+	X(M_ERR_RETRY_USAGE, \
+	  "kryntal: retry: usage: retry [-s | --show]", \
+	  "kryntal: retry: использование: retry [-s | --show]") \
+	X(M_ERR_RETRY_CD, \
+	  "kryntal: retry: {}", \
+	  "kryntal: retry: {}") \
+	X(M_RETRY_RUN, \
+	  "retry: {}", \
+	  "retry: {}") \
+	X(M_RETRY_IN_DIR, \
+	  "retry: using the directory {}", \
+	  "retry: используется каталог {}") \
+	X(M_RETRY_SHOW, \
+	  "Last failed command: {}", \
+	  "Последняя неудачная команда: {}") \
+	X(M_RETRY_SHOW_CTX, \
+	  "Exit status {}, directory {}", \
+	  "Код возврата {}, каталог {}") \
+	X(M_ERR_HELP_NONE, \
+	  "kryntal: help: no help for '{}'", \
+	  "kryntal: help: нет справки для '{}'") \
+	X(M_ERR_HELP_DID, \
+	  "kryntal: help: no help for '{}'; did you mean '{}'?", \
+	  "kryntal: help: нет справки для '{}'; возможно, имелось в виду '{}'?") \
+	X(M_HELP_IS_ALIAS, \
+	  "{} is an alias for '{}'.", \
+	  "{} - алиас для '{}'.") \
+	X(M_HELP_IS_FUNC, \
+	  "{} is a shell function.", \
+	  "{} - функция оболочки.") \
+	X(M_HELP_IS_EXT, \
+	  "{} is an external program: {}", \
+	  "{} - внешняя программа: {}") \
+	X(M_HELP_EXT_TRY, \
+	  "Try '{} --help' or 'man {}' for details.", \
+	  "Подробности: '{} --help' или 'man {}'.") \
+	X(M_REC_DID_YOU, \
+	  "  hint: did you mean '{}'?", \
+	  "  подсказка: возможно, вы имели в виду '{}'?") \
+	X(M_REC_DID_ANY, \
+	  "  hint: did you mean one of: {}?", \
+	  "  подсказка: возможно, вы имели в виду: {}?") \
+	X(M_REC_SPLIT, \
+	  "  hint: did you mean '{}'? (a space is missing)", \
+	  "  подсказка: возможно, вы имели в виду '{}'? (не хватает пробела)") \
+	X(M_REC_INSTALL, \
+	  "  hint: '{}' is not installed or not in PATH; on Kryonux search for it with: kpkg search {}", \
+	  "  подсказка: '{}' не установлена или её нет в PATH; в Kryonux найдите пакет так: kpkg search {}") \
+	X(M_REC_USE_DOT, \
+	  "  hint: '{}' is in the current directory; run it as ./{}", \
+	  "  подсказка: '{}' лежит в текущем каталоге; запустите её как ./{}") \
+	X(M_REC_DOT_CHMOD, \
+	  "  hint: '{}' is in the current directory but is not executable; run: chmod u+x {}", \
+	  "  подсказка: '{}' лежит в текущем каталоге, но не исполняемый; выполните: chmod u+x {}") \
+	X(M_REC_IS_DIR_CD, \
+	  "  hint: '{}' is a directory; to enter it use: cd {}", \
+	  "  подсказка: '{}' - каталог; чтобы войти в него, выполните: cd {}") \
+	X(M_REC_NO_INTERP, \
+	  "  hint: the file '{}' exists, but its interpreter (the #! line) or a required loader is missing", \
+	  "  подсказка: файл '{}' существует, но не найден его интерпретатор (строка #!) или нужный загрузчик") \
+	X(M_REC_NOT_EXEC, \
+	  "  hint: '{}' is not executable; run: chmod u+x {}  and then 'retry'", \
+	  "  подсказка: '{}' не исполняемый файл; выполните: chmod u+x {}  и затем 'retry'") \
+	X(M_REC_NOEXEC_FS, \
+	  "  hint: '{}' has execute permission, but the system refused to run it; the file system may be mounted noexec or a parent directory is not searchable (check: ls -ld {})", \
+	  "  подсказка: у '{}' есть право на исполнение, но система отказала в запуске; файловая система может быть смонтирована noexec или у родительского каталога нет права поиска (проверьте: ls -ld {})") \
+	X(M_REC_DENIED_GEN, \
+	  "  hint: permission denied for '{}'; check the owner and mode with: ls -l {}  if it needs administrator rights, repeat the command with doas (or sudo)", \
+	  "  подсказка: доступ к '{}' запрещён; проверьте владельца и права: ls -l {}  если нужны права администратора, повторите команду через doas (или sudo)") \
+	X(M_REC_NOEXEC_FMT, \
+	  "  hint: '{}' is not a valid program for this system: a script without a #! line or a binary for another architecture", \
+	  "  подсказка: '{}' не является программой для этой системы: это скрипт без строки #! или бинарный файл для другой архитектуры") \
+	X(M_REC_TXTBSY, \
+	  "  hint: '{}' is open for writing by another process; wait until it finishes, then 'retry'", \
+	  "  подсказка: '{}' открыт на запись другим процессом; дождитесь его завершения и выполните 'retry'") \
+	X(M_REC_E2BIG, \
+	  "  hint: the argument list is too long; pass fewer files at once, or use find -exec ... + or xargs", \
+	  "  подсказка: список аргументов слишком длинный; передавайте меньше файлов за раз или используйте find -exec ... + либо xargs") \
+	X(M_REC_PATH_DID, \
+	  "  hint: '{}' does not exist; did you mean '{}'?", \
+	  "  подсказка: '{}' не существует; возможно, вы имели в виду '{}'?") \
+	X(M_REC_PATH_CREATE, \
+	  "  hint: '{}' does not exist; to create it run: mkdir -p {}", \
+	  "  подсказка: '{}' не существует; чтобы создать его, выполните: mkdir -p {}") \
+	X(M_REC_PATH_MISSING, \
+	  "  hint: '{}' does not exist; check the spelling and the current directory (pwd)", \
+	  "  подсказка: '{}' не существует; проверьте написание и текущий каталог (pwd)") \
+	X(M_REC_PATH_FILE_CD, \
+	  "  hint: '{}' is a file, not a directory; to go to the folder that contains it use: cd {}", \
+	  "  подсказка: '{}' - файл, а не каталог; чтобы перейти в содержащую его папку, выполните: cd {}") \
+	X(M_REC_PATH_NOTDIR, \
+	  "  hint: '{}' is not a directory: a component of the path is a regular file", \
+	  "  подсказка: '{}' не каталог: один из компонентов пути - обычный файл") \
+	X(M_REC_PATH_DENIED, \
+	  "  hint: permission denied for '{}'; check the owner and mode with: ls -ld {}  (every parent directory needs search permission); system locations need doas or sudo", \
+	  "  подсказка: доступ к '{}' запрещён; проверьте владельца и права: ls -ld {}  (у каждого родительского каталога нужно право поиска); для системных мест нужен doas или sudo") \
+	X(M_REC_WRITE_DENIED, \
+	  "  hint: you cannot write to '{}'; use a location you own (your home directory or /tmp), fix the mode with chmod, or write as an administrator: cmd | doas tee FILE (a redirect always uses your own rights, even after doas or sudo)", \
+	  "  подсказка: вы не можете писать в '{}'; выберите своё место (домашний каталог или /tmp), исправьте права через chmod или пишите от администратора: cmd | doas tee ФАЙЛ (перенаправление всегда выполняется с вашими правами, даже после doas или sudo)") \
+	X(M_REC_READ_DENIED, \
+	  "  hint: '{}' is not readable by you; check it with: ls -l {}  and use doas or sudo if administrator rights are intended", \
+	  "  подсказка: '{}' недоступен вам для чтения; проверьте: ls -l {}  и используйте doas или sudo, если нужны права администратора") \
+	X(M_REC_IS_DIR_W, \
+	  "  hint: '{}' is a directory; redirect into a file inside it, for example {}/out.txt", \
+	  "  подсказка: '{}' - каталог; перенаправляйте вывод в файл внутри него, например {}/out.txt") \
+	X(M_REC_ROFS, \
+	  "  hint: the file system of '{}' is read-only; remount it read-write or choose another location", \
+	  "  подсказка: файловая система для '{}' доступна только для чтения; перемонтируйте её для записи или выберите другое место") \
+	X(M_REC_LOOP, \
+	  "  hint: '{}' goes through a symbolic link loop or a broken link; inspect it with: ls -l", \
+	  "  подсказка: путь '{}' проходит через цикл символических ссылок или битую ссылку; проверьте: ls -l") \
+	X(M_REC_NAMELONG, \
+	  "  hint: the name or path '{}' is too long", \
+	  "  подсказка: имя или путь '{}' слишком длинные") \
+	X(M_REC_SIGNAL, \
+	  "  hint: '{}' crashed: {}; check its input and recent changes, or run it under gdb", \
+	  "  подсказка: '{}' аварийно завершилась: {}; проверьте входные данные и недавние изменения или запустите под gdb") \
+	X(M_REC_KILLED, \
+	  "  hint: '{}' was killed (SIGKILL), often by the out-of-memory killer; check memory with: free -h  and use fewer parallel jobs, for example make -j2", \
+	  "  подсказка: '{}' убита (SIGKILL), часто из-за нехватки памяти; проверьте память: free -h  и уменьшите число параллельных задач, например make -j2") \
+	X(M_REC_BUILD_FAILED, \
+	  "  hint: build failed (exit status {}): fix the first error reported above, later ones are often follow-ups; then run 'retry'", \
+	  "  подсказка: сборка завершилась ошибкой (код {}): исправьте первую ошибку выше, следующие часто вторичны; затем выполните 'retry'") \
+	X(M_REC_BUILD_NOMAKE, \
+	  "  hint: no Makefile in this directory; go to the project root with cd, or look for CMakeLists.txt, configure or meson.build", \
+	  "  подсказка: в этом каталоге нет Makefile; перейдите в корень проекта через cd или поищите CMakeLists.txt, configure или meson.build") \
+	X(M_REC_BUILD_CMAKE, \
+	  "  hint: no Makefile here, but CMakeLists.txt exists; configure first: cmake -S . -B build && cmake --build build", \
+	  "  подсказка: Makefile нет, но есть CMakeLists.txt; сначала настройте проект: cmake -S . -B build && cmake --build build") \
+	X(M_REC_BUILD_CONFIGURE, \
+	  "  hint: no Makefile here, but ./configure exists; run ./configure first, then make", \
+	  "  подсказка: Makefile нет, но есть ./configure; сначала выполните ./configure, затем make") \
+	X(M_REC_BUILD_AUTOGEN, \
+	  "  hint: no Makefile here, but a bootstrap script exists; run ./autogen.sh (or autoreconf -i), then ./configure and make", \
+	  "  подсказка: Makefile нет, но есть скрипт начальной настройки; выполните ./autogen.sh (или autoreconf -i), затем ./configure и make") \
+	X(M_REC_BUILD_MESON, \
+	  "  hint: no Makefile here, but meson.build exists; configure first: meson setup build && ninja -C build", \
+	  "  подсказка: Makefile нет, но есть meson.build; сначала настройте проект: meson setup build && ninja -C build") \
+	X(M_REC_BUILD_JOBS, \
+	  "  hint: parallel jobs interleave the output and hide the first error; repeat with: make -j1  (exit status {})", \
+	  "  подсказка: параллельные задачи перемешивают вывод и прячут первую ошибку; повторите так: make -j1  (код {})") \
+	X(M_REC_BUILD_NONINJA, \
+	  "  hint: no build.ninja in this directory; configure with meson setup build or cmake -G Ninja -B build, then use ninja -C build", \
+	  "  подсказка: в этом каталоге нет build.ninja; настройте проект: meson setup build или cmake -G Ninja -B build, затем ninja -C build") \
+	X(M_REC_BUILD_NOCMAKE, \
+	  "  hint: no CMakeLists.txt in this directory; give the source directory (cmake -S SRC -B build) or cd to the project root", \
+	  "  подсказка: в этом каталоге нет CMakeLists.txt; укажите каталог с исходниками (cmake -S SRC -B build) или перейдите в корень проекта") \
+	X(M_REC_BUILD_CMAKEFAIL, \
+	  "  hint: CMake failed: read the first 'CMake Error' above; a missing library needs its development package, and after changing the compiler or dependencies remove build/CMakeCache.txt, then 'retry'", \
+	  "  подсказка: CMake завершился ошибкой: прочитайте первую 'CMake Error' выше; для недостающей библиотеки нужен её пакет разработки, а после смены компилятора или зависимостей удалите build/CMakeCache.txt и выполните 'retry'") \
+	X(M_REC_BUILD_CC, \
+	  "  hint: compilation failed (exit status {}): fix the first error, later ones often follow from it; 'fatal error: x.h: No such file' means a missing development header (install its package), 'undefined reference' is a link problem (add -lNAME after the sources)", \
+	  "  подсказка: компиляция не удалась (код {}): исправьте первую ошибку, остальные часто из-за неё; 'fatal error: x.h: No such file' означает нехватку заголовка (установите его пакет), 'undefined reference' - проблема линковки (добавьте -lИМЯ после исходников)") \
+	X(M_REC_BUILD_NOPROJECT, \
+	  "  hint: no {} in this directory; cd to the project root first", \
+	  "  подсказка: в этом каталоге нет {}; сначала перейдите в корень проекта") \
+	X(M_REC_BUILD_CONFIGFAIL, \
+	  "  hint: ./configure failed: the reason is at the end of config.log; install the missing development package, then 'retry'", \
+	  "  подсказка: ./configure завершился ошибкой: причина в конце config.log; установите недостающий пакет разработки и выполните 'retry'") \
+	X(M_REC_BUILD_CARGO, \
+	  "  hint: cargo failed (exit status {}): fix the first error above; 'cargo check' is quicker than a full build and RUST_BACKTRACE=1 shows where a panic came from", \
+	  "  подсказка: cargo завершился ошибкой (код {}): исправьте первую ошибку выше; 'cargo check' быстрее полной сборки, а RUST_BACKTRACE=1 покажет источник паники") \
+	X(M_REC_BUILD_NPM, \
+	  "  hint: {} failed (exit status {}): read the first error above; if the dependencies look stale, reinstall them, then 'retry'", \
+	  "  подсказка: {} завершился ошибкой (код {}): прочитайте первую ошибку выше; если зависимости устарели, переустановите их и выполните 'retry'") \
+	X(M_HP_HELP, \
+	  "help - show the command list or the details of a command\n" \
+	  "\n" \
+	  "Usage: help [COMMAND | TOPIC]...\n" \
+	  "\n" \
+	  "Without arguments help lists the built-in commands. With a name it shows\n" \
+	  "a detailed page: usage, behaviour and examples. For an alias, a function\n" \
+	  "or an external program it says what the name is and where to look next,\n" \
+	  "and a misspelled name gets a suggestion. Press Tab after 'help ' to\n" \
+	  "complete command and topic names.\n" \
+	  "\n" \
+	  "Topics: syntax, editing, functions, recovery\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  help cd\n" \
+	  "  help retry history\n" \
+	  "  help recovery", \
+	  "help - показать список команд или подробности о команде\n" \
+	  "\n" \
+	  "Использование: help [КОМАНДА | ТЕМА]...\n" \
+	  "\n" \
+	  "Без аргументов help выводит список встроенных команд. С именем показывает\n" \
+	  "подробную страницу: использование, поведение и примеры. Для алиаса,\n" \
+	  "функции или внешней программы сообщает, что это такое и где искать\n" \
+	  "дальше, а при опечатке предлагает похожее имя. Нажмите Tab после 'help ',\n" \
+	  "чтобы дополнить имя команды или темы.\n" \
+	  "\n" \
+	  "Темы: syntax, editing, functions, recovery\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  help cd\n" \
+	  "  help retry history\n" \
+	  "  help recovery") \
+	X(M_HP_EXIT, \
+	  "exit - leave the shell\n" \
+	  "\n" \
+	  "Usage: exit [CODE]\n" \
+	  "\n" \
+	  "Leaves Kryntal with the exit status CODE (a number; only the low 8 bits\n" \
+	  "are used). Without CODE the status of the last command is used. A CODE\n" \
+	  "that is not a number is an error: the shell still exits, with status 2.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  exit\n" \
+	  "  exit 3", \
+	  "exit - выйти из оболочки\n" \
+	  "\n" \
+	  "Использование: exit [КОД]\n" \
+	  "\n" \
+	  "Завершает Kryntal с кодом возврата КОД (число; используются младшие\n" \
+	  "8 бит). Без КОДА берётся код последней команды. КОД, не являющийся числом,\n" \
+	  "- ошибка: оболочка всё равно завершается, с кодом 2.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  exit\n" \
+	  "  exit 3") \
+	X(M_HP_CD, \
+	  "cd - change the working directory\n" \
+	  "\n" \
+	  "Usage: cd [DIR | -]\n" \
+	  "\n" \
+	  "Without an argument cd goes to $HOME. 'cd -' returns to the previous\n" \
+	  "directory ($OLDPWD) and prints it. $PWD and $OLDPWD are updated, and a\n" \
+	  "project profile that matches the new directory is applied (see: help\n" \
+	  "context). If the directory cannot be entered, Recovery suggests a close\n" \
+	  "name or the likely cause (see: help recovery).\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  cd ~/src\n" \
+	  "  cd ..\n" \
+	  "  cd -", \
+	  "cd - сменить рабочий каталог\n" \
+	  "\n" \
+	  "Использование: cd [КАТАЛОГ | -]\n" \
+	  "\n" \
+	  "Без аргумента cd переходит в $HOME. 'cd -' возвращает в предыдущий каталог\n" \
+	  "($OLDPWD) и выводит его. Переменные $PWD и $OLDPWD обновляются, а профиль\n" \
+	  "проекта, подходящий новому каталогу, применяется (см.: help context).\n" \
+	  "Если войти в каталог не удалось, Recovery предложит похожее имя или\n" \
+	  "назовёт вероятную причину (см.: help recovery).\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  cd ~/src\n" \
+	  "  cd ..\n" \
+	  "  cd -") \
+	X(M_HP_PWD, \
+	  "pwd - print the working directory\n" \
+	  "\n" \
+	  "Usage: pwd\n" \
+	  "\n" \
+	  "Prints the absolute path of the current directory.", \
+	  "pwd - показать рабочий каталог\n" \
+	  "\n" \
+	  "Использование: pwd\n" \
+	  "\n" \
+	  "Выводит абсолютный путь текущего каталога.") \
+	X(M_HP_EXPORT, \
+	  "export - export variables to the environment\n" \
+	  "\n" \
+	  "Usage: export [-p] [NAME[=VALUE]...]\n" \
+	  "\n" \
+	  "'export NAME=VALUE' sets the variable and passes it to every program that\n" \
+	  "Kryntal starts. 'export NAME' exports a variable that already exists.\n" \
+	  "Without arguments, or with -p, export lists the exported variables in a\n" \
+	  "sorted, quoted form. A name must start with a letter or '_' and contain\n" \
+	  "only letters, digits and '_'.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  export EDITOR=nano\n" \
+	  "  export PATH=\"$HOME/bin:$PATH\"\n" \
+	  "  export -p", \
+	  "export - передать переменные в окружение\n" \
+	  "\n" \
+	  "Использование: export [-p] [ИМЯ[=ЗНАЧЕНИЕ]...]\n" \
+	  "\n" \
+	  "'export ИМЯ=ЗНАЧЕНИЕ' задаёт переменную и передаёт её каждой программе,\n" \
+	  "которую запускает Kryntal. 'export ИМЯ' экспортирует уже существующую\n" \
+	  "переменную. Без аргументов или с -p export выводит экспортированные\n" \
+	  "переменные в отсортированном виде с кавычками. Имя должно начинаться\n" \
+	  "с буквы или '_' и состоять из букв, цифр и '_'.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  export EDITOR=nano\n" \
+	  "  export PATH=\"$HOME/bin:$PATH\"\n" \
+	  "  export -p") \
+	X(M_HP_UNSET, \
+	  "unset - remove variables or functions\n" \
+	  "\n" \
+	  "Usage: unset [-v | -f] NAME...\n" \
+	  "\n" \
+	  "-v (the default) removes variables, -f removes shell functions. Names\n" \
+	  "that do not exist are ignored; an invalid name is an error.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  unset EDITOR\n" \
+	  "  unset -f mkcd", \
+	  "unset - удалить переменные или функции\n" \
+	  "\n" \
+	  "Использование: unset [-v | -f] ИМЯ...\n" \
+	  "\n" \
+	  "-v (по умолчанию) удаляет переменные, -f удаляет функции оболочки.\n" \
+	  "Несуществующие имена игнорируются; недопустимое имя - ошибка.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  unset EDITOR\n" \
+	  "  unset -f mkcd") \
+	X(M_HP_ENV, \
+	  "env - print the environment\n" \
+	  "\n" \
+	  "Usage: env\n" \
+	  "       env [NAME=VALUE...] COMMAND [ARG...]\n" \
+	  "\n" \
+	  "Without arguments env prints the exported variables. With arguments the\n" \
+	  "external env program is started, so 'env VAR=1 command' runs the command\n" \
+	  "with a changed environment.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  env\n" \
+	  "  env LANG=C ls", \
+	  "env - показать окружение\n" \
+	  "\n" \
+	  "Использование: env\n" \
+	  "               env [ИМЯ=ЗНАЧЕНИЕ...] КОМАНДА [АРГУМЕНТ...]\n" \
+	  "\n" \
+	  "Без аргументов env выводит экспортированные переменные. С аргументами\n" \
+	  "запускается внешняя программа env, поэтому 'env VAR=1 команда' выполняет\n" \
+	  "команду с изменённым окружением.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  env\n" \
+	  "  env LANG=C ls") \
+	X(M_HP_ALIAS, \
+	  "alias - define aliases or list them\n" \
+	  "\n" \
+	  "Usage: alias [-p] [NAME[=VALUE]...]\n" \
+	  "\n" \
+	  "'alias' or 'alias -p' lists every alias, 'alias NAME' shows one and\n" \
+	  "'alias NAME=VALUE' defines it. An alias is expanded where a command may\n" \
+	  "start: at the beginning of a line and after |, &&, ||, ; and variable\n" \
+	  "assignments. It never expands itself and quoted words are left alone.\n" \
+	  "To keep aliases between sessions add 'alias NAME = VALUE' lines to the\n" \
+	  "config file.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  alias ll='ls -l'\n" \
+	  "  alias gs='git status'\n" \
+	  "  alias ll", \
+	  "alias - задать алиасы или показать их\n" \
+	  "\n" \
+	  "Использование: alias [-p] [ИМЯ[=ЗНАЧЕНИЕ]...]\n" \
+	  "\n" \
+	  "'alias' или 'alias -p' выводит все алиасы, 'alias ИМЯ' показывает один,\n" \
+	  "'alias ИМЯ=ЗНАЧЕНИЕ' задаёт его. Алиас раскрывается там, где может начаться\n" \
+	  "команда: в начале строки и после |, &&, ||, ; и присваиваний переменных.\n" \
+	  "Он никогда не раскрывает сам себя, а слова в кавычках не трогает. Чтобы\n" \
+	  "сохранить алиасы между сеансами, добавьте строки 'alias ИМЯ = ЗНАЧЕНИЕ'\n" \
+	  "в файл конфигурации.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  alias ll='ls -l'\n" \
+	  "  alias gs='git status'\n" \
+	  "  alias ll") \
+	X(M_HP_UNALIAS, \
+	  "unalias - remove aliases\n" \
+	  "\n" \
+	  "Usage: unalias [-a] NAME...\n" \
+	  "\n" \
+	  "Removes the named aliases; -a removes all of them. An unknown name is\n" \
+	  "reported as an error.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  unalias ll\n" \
+	  "  unalias -a", \
+	  "unalias - удалить алиасы\n" \
+	  "\n" \
+	  "Использование: unalias [-a] ИМЯ...\n" \
+	  "\n" \
+	  "Удаляет указанные алиасы; -a удаляет все. Неизвестное имя считается\n" \
+	  "ошибкой.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  unalias ll\n" \
+	  "  unalias -a") \
+	X(M_HP_RETURN, \
+	  "return - leave a function\n" \
+	  "\n" \
+	  "Usage: return [CODE]\n" \
+	  "\n" \
+	  "Ends the current function and gives CODE as its status (the status of the\n" \
+	  "last command when CODE is omitted). See: help functions.\n" \
+	  "\n" \
+	  "Example:\n" \
+	  "  check() { test -f \"$1\" || return 3; echo found; }", \
+	  "return - выйти из функции\n" \
+	  "\n" \
+	  "Использование: return [КОД]\n" \
+	  "\n" \
+	  "Завершает текущую функцию и возвращает КОД как её код возврата (код\n" \
+	  "последней команды, если КОД опущен). См.: help functions.\n" \
+	  "\n" \
+	  "Пример:\n" \
+	  "  check() { test -f \"$1\" || return 3; echo found; }") \
+	X(M_HP_LOCAL, \
+	  "local - declare a function variable\n" \
+	  "\n" \
+	  "Usage: local NAME[=VALUE]...\n" \
+	  "\n" \
+	  "Inside a function creates a variable whose previous value, or absence, is\n" \
+	  "restored when the function returns. Without a value the variable starts\n" \
+	  "empty.\n" \
+	  "\n" \
+	  "Example:\n" \
+	  "  count() { local n=$#; echo \"$n arguments\"; }", \
+	  "local - объявить переменную функции\n" \
+	  "\n" \
+	  "Использование: local ИМЯ[=ЗНАЧЕНИЕ]...\n" \
+	  "\n" \
+	  "Внутри функции создаёт переменную, прежнее значение (или отсутствие)\n" \
+	  "которой восстанавливается при выходе из функции. Без значения переменная\n" \
+	  "начинается пустой.\n" \
+	  "\n" \
+	  "Пример:\n" \
+	  "  count() { local n=$#; echo \"$n arguments\"; }") \
+	X(M_HP_COLON, \
+	  ": - do nothing\n" \
+	  "\n" \
+	  "Usage: : [ARG...]\n" \
+	  "\n" \
+	  "Does nothing and succeeds with status 0. Handy as a placeholder in a\n" \
+	  "function body or in a condition that must always be true.", \
+	  ": - ничего не делать\n" \
+	  "\n" \
+	  "Использование: : [АРГУМЕНТ...]\n" \
+	  "\n" \
+	  "Ничего не делает и завершается с кодом 0. Удобна как заглушка в теле\n" \
+	  "функции или в условии, которое всегда должно быть истинным.") \
+	X(M_HP_ECHO, \
+	  "echo - print the arguments\n" \
+	  "\n" \
+	  "Usage: echo [-n] [ARG...]\n" \
+	  "\n" \
+	  "Prints the arguments separated by single spaces, followed by a newline.\n" \
+	  "-n leaves the newline out. Backslash sequences are not interpreted; use\n" \
+	  "quotes to keep spacing as typed.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  echo hello world\n" \
+	  "  echo -n \"no newline\"\n" \
+	  "  echo \"$HOME\"", \
+	  "echo - вывести аргументы\n" \
+	  "\n" \
+	  "Использование: echo [-n] [АРГУМЕНТ...]\n" \
+	  "\n" \
+	  "Выводит аргументы через одиночные пробелы и перевод строки. -n убирает\n" \
+	  "перевод строки. Обратные косые черты не обрабатываются; чтобы сохранить\n" \
+	  "пробелы как есть, используйте кавычки.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  echo hello world\n" \
+	  "  echo -n \"no newline\"\n" \
+	  "  echo \"$HOME\"") \
+	X(M_HP_LANG, \
+	  "lang - show or switch the interface language\n" \
+	  "\n" \
+	  "Usage: lang [en | ru]\n" \
+	  "\n" \
+	  "Without an argument shows the current language. 'lang ru' switches for\n" \
+	  "this session only. English is the default for every message, including\n" \
+	  "help and Recovery hints. To make Russian permanent put 'lang = ru' in the\n" \
+	  "config file; the KRYNTAL_LANG variable and the --lang option override the\n" \
+	  "file.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  lang\n" \
+	  "  lang ru", \
+	  "lang - показать или сменить язык интерфейса\n" \
+	  "\n" \
+	  "Использование: lang [en | ru]\n" \
+	  "\n" \
+	  "Без аргумента показывает текущий язык. 'lang ru' переключает язык только\n" \
+	  "на этот сеанс. По умолчанию все сообщения, включая справку и подсказки\n" \
+	  "Recovery, выводятся на английском. Чтобы русский язык был постоянным,\n" \
+	  "добавьте 'lang = ru' в файл конфигурации; переменная KRYNTAL_LANG и\n" \
+	  "параметр --lang важнее файла.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  lang\n" \
+	  "  lang en") \
+	X(M_HP_CONFIG, \
+	  "config - show the active configuration\n" \
+	  "\n" \
+	  "Usage: config\n" \
+	  "\n" \
+	  "Prints the config file path and what is in effect: language and where it\n" \
+	  "came from, prompt and colours, Git, highlight, suggest, context, recovery,\n" \
+	  "the history file and the number of aliases and functions. Values are\n" \
+	  "changed in the config file (a commented copy is installed as\n" \
+	  "config.example); restart Kryntal to apply them.", \
+	  "config - показать действующую конфигурацию\n" \
+	  "\n" \
+	  "Использование: config\n" \
+	  "\n" \
+	  "Выводит путь к файлу конфигурации и действующие настройки: язык и его\n" \
+	  "источник, приглашение и цвета, Git, highlight, suggest, context, recovery,\n" \
+	  "файл истории и число алиасов и функций. Значения меняются в файле\n" \
+	  "конфигурации (закомментированный образец ставится как config.example);\n" \
+	  "чтобы применить их, перезапустите Kryntal.") \
+	X(M_HP_HISTORY, \
+	  "history - show or clear the command history\n" \
+	  "\n" \
+	  "Usage: history [N | clear]\n" \
+	  "\n" \
+	  "Lists the entries as number, date and time, rc=STATUS, duration and the\n" \
+	  "command. N shows only the last N entries; 'history clear' empties the\n" \
+	  "file. Only interactive sessions record commands, in\n" \
+	  "~/.config/kryntal/history (KRYNTAL_HISTORY overrides the path). Ctrl+R\n" \
+	  "searches the history while you type.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  history\n" \
+	  "  history 20\n" \
+	  "  history clear", \
+	  "history - показать или очистить историю команд\n" \
+	  "\n" \
+	  "Использование: history [N | clear]\n" \
+	  "\n" \
+	  "Выводит записи: номер, дата и время, rc=КОД, длительность и команда.\n" \
+	  "N показывает только последние N записей; 'history clear' очищает файл.\n" \
+	  "Команды записывают только интерактивные сеансы, в\n" \
+	  "~/.config/kryntal/history (путь меняет KRYNTAL_HISTORY). Ctrl+R ищет\n" \
+	  "по истории во время набора.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  history\n" \
+	  "  history 20\n" \
+	  "  history clear") \
+	X(M_HP_PROMPT, \
+	  "prompt - preview the prompt\n" \
+	  "\n" \
+	  "Usage: prompt [-c]\n" \
+	  "\n" \
+	  "Renders the prompt the way the next one will look, using the last exit\n" \
+	  "status. -c forces colours (otherwise they are used only on a colour\n" \
+	  "terminal). The prompt is set with 'prompt = ...' in the\n" \
+	  "config file; see config.example for the % codes.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  prompt\n" \
+	  "  prompt -c", \
+	  "prompt - предпросмотр приглашения\n" \
+	  "\n" \
+	  "Использование: prompt [-c]\n" \
+	  "\n" \
+	  "Показывает приглашение так, как будет выглядеть следующее, с учётом\n" \
+	  "последнего кода возврата. -c включает цвета принудительно (иначе они\n" \
+	  "только на цветном терминале). Приглашение задаётся\n" \
+	  "строкой 'prompt = ...' в файле конфигурации; коды % смотрите в\n" \
+	  "config.example.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  prompt\n" \
+	  "  prompt -c") \
+	X(M_HP_THEME, \
+	  "theme - list the colour themes or switch the theme\n" \
+	  "\n" \
+	  "Usage: theme [NAME]\n" \
+	  "\n" \
+	  "Without an argument lists the available themes. 'theme NAME' switches to\n" \
+	  "one for the current session. Themes are NAME.theme files in\n" \
+	  "~/.config/kryntal/themes or the system themes directory; 'theme = NAME'\n" \
+	  "in the config file makes the choice permanent.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  theme\n" \
+	  "  theme tokyo-night", \
+	  "theme - показать цветовые темы или сменить тему\n" \
+	  "\n" \
+	  "Использование: theme [ИМЯ]\n" \
+	  "\n" \
+	  "Без аргумента выводит доступные темы. 'theme ИМЯ' переключает тему на\n" \
+	  "текущий сеанс. Темы - файлы ИМЯ.theme в ~/.config/kryntal/themes или\n" \
+	  "в системном каталоге тем; строка 'theme = ИМЯ' в файле конфигурации\n" \
+	  "делает выбор постоянным.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  theme\n" \
+	  "  theme tokyo-night") \
+	X(M_HP_FLOW, \
+	  "flow - run a named scenario step by step\n" \
+	  "\n" \
+	  "Usage: flow [list | show NAME | run NAME]\n" \
+	  "\n" \
+	  "A flow is a list of command lines. Define it in the config file as\n" \
+	  "'flow NAME { step ... }' or as a NAME.flow file in\n" \
+	  "~/.config/kryntal/flows, one step per line. 'flow' or 'flow list' lists\n" \
+	  "the flows, 'flow show NAME' prints the steps and 'flow run NAME' runs\n" \
+	  "them in order, stopping at the first failure and reporting its step.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  flow list\n" \
+	  "  flow run build", \
+	  "flow - запустить именованный сценарий по шагам\n" \
+	  "\n" \
+	  "Использование: flow [list | show ИМЯ | run ИМЯ]\n" \
+	  "\n" \
+	  "Сценарий - это список командных строк. Задайте его в файле конфигурации\n" \
+	  "как 'flow ИМЯ { шаг ... }' или файлом ИМЯ.flow в ~/.config/kryntal/flows,\n" \
+	  "по одному шагу в строке. 'flow' или 'flow list' выводит сценарии,\n" \
+	  "'flow show ИМЯ' показывает шаги, 'flow run ИМЯ' выполняет их по порядку и\n" \
+	  "останавливается на первой ошибке, сообщая её шаг.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  flow list\n" \
+	  "  flow run build") \
+	X(M_HP_CONTEXT, \
+	  "context - show or control the project context\n" \
+	  "\n" \
+	  "Usage: context [list | use NAME | auto | off]\n" \
+	  "\n" \
+	  "Without arguments shows the project, Git state, the active profile and\n" \
+	  "the recent commands with their status. A profile (a NAME.profile file in\n" \
+	  "~/.config/kryntal/profiles with 'match = DIR' lines) sets variables when\n" \
+	  "you enter a matching directory. 'list' shows the profiles, 'use NAME'\n" \
+	  "pins one, 'auto' returns to choosing by directory and 'off' switches the\n" \
+	  "profile off until 'context auto' or 'context use'.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  context\n" \
+	  "  context list\n" \
+	  "  context use demo", \
+	  "context - показать контекст проекта или управлять им\n" \
+	  "\n" \
+	  "Использование: context [list | use ИМЯ | auto | off]\n" \
+	  "\n" \
+	  "Без аргументов показывает проект, состояние Git, активный профиль и\n" \
+	  "последние команды с их кодами. Профиль (файл ИМЯ.profile в\n" \
+	  "~/.config/kryntal/profiles со строками 'match = КАТАЛОГ') задаёт\n" \
+	  "переменные при входе в подходящий каталог. 'list' показывает профили,\n" \
+	  "'use ИМЯ' закрепляет один, 'auto' возвращает выбор по каталогу, 'off'\n" \
+	  "выключает профиль до 'context auto' или 'context use'.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  context\n" \
+	  "  context list\n" \
+	  "  context use demo") \
+	X(M_HP_VERSION, \
+	  "version - print the version\n" \
+	  "\n" \
+	  "Usage: version\n" \
+	  "\n" \
+	  "Prints the Kryntal version. 'kryntal --version' does the same from outside.", \
+	  "version - показать версию\n" \
+	  "\n" \
+	  "Использование: version\n" \
+	  "\n" \
+	  "Выводит версию Kryntal. То же делает 'kryntal --version' снаружи.") \
+	X(M_HP_RETRY, \
+	  "retry - repeat the last failed command\n" \
+	  "\n" \
+	  "Usage: retry [-s | --show]\n" \
+	  "\n" \
+	  "Runs the last command line that ended with a non-zero status again,\n" \
+	  "exactly as it was typed, in the directory where it first ran. If you have\n" \
+	  "moved elsewhere in the meantime, retry enters that directory for the run\n" \
+	  "and brings you back afterwards (unless the command itself changed the\n" \
+	  "directory). A successful retry forgets the command; a failed one keeps\n" \
+	  "it for another try. Commands that you fixed in between (a chmod, a\n" \
+	  "mkdir, an installed package) are the typical use.\n" \
+	  "\n" \
+	  "-s, --show   print the stored command, its status and its directory\n" \
+	  "             without running it\n" \
+	  "\n" \
+	  "Only interactive input and piped input are remembered, not scripts.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  make\n" \
+	  "  retry\n" \
+	  "  retry -s", \
+	  "retry - повторить последнюю неудачную команду\n" \
+	  "\n" \
+	  "Использование: retry [-s | --show]\n" \
+	  "\n" \
+	  "Заново выполняет последнюю командную строку, завершившуюся с ненулевым\n" \
+	  "кодом, ровно в том виде, как она была введена, и в каталоге, где она\n" \
+	  "запускалась впервые. Если вы тем временем перешли в другой каталог,\n" \
+	  "retry входит в тот каталог на время запуска и возвращает вас обратно\n" \
+	  "(если сама команда не сменила каталог). Успешный повтор забывает команду,\n" \
+	  "неудачный сохраняет её для новой попытки. Типичный случай - команда,\n" \
+	  "которую вы исправили между попытками (chmod, mkdir, установленный пакет).\n" \
+	  "\n" \
+	  "-s, --show   показать сохранённую команду, её код и каталог, не запуская\n" \
+	  "\n" \
+	  "Запоминается только интерактивный и конвейерный ввод, но не скрипты.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  make\n" \
+	  "  retry\n" \
+	  "  retry -s") \
+	X(M_HP_SYNTAX, \
+	  "syntax - quoting, variables, pipes and redirects\n" \
+	  "\n" \
+	  "Quoting     'text' keeps everything literally; \"text\" allows $VAR; a\n" \
+	  "            backslash escapes the next character; # starts a comment.\n" \
+	  "Variables   $VAR ${VAR} $? (last status) $$ (process id) ~ (home);\n" \
+	  "            NAME=value sets a shell variable, NAME=value cmd sets it for\n" \
+	  "            one command.\n" \
+	  "Pipes       a | b   a && b (only on success)   a || b (only on failure)\n" \
+	  "            a ; b (always)\n" \
+	  "Redirects   > file   >> file   < file   2> file   2>&1   N>&M\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  grep -r TODO . | head -5\n" \
+	  "  make 2>&1 | tee build.log\n" \
+	  "  test -f x && echo yes || echo no", \
+	  "syntax - кавычки, переменные, конвейеры и перенаправления\n" \
+	  "\n" \
+	  "Кавычки         'текст' сохраняет всё как есть; \"текст\" допускает $VAR;\n" \
+	  "                обратная косая черта экранирует следующий символ;\n" \
+	  "                # начинает комментарий.\n" \
+	  "Переменные      $VAR ${VAR} $? (последний код) $$ (номер процесса)\n" \
+	  "                ~ (домашний каталог); ИМЯ=значение задаёт переменную\n" \
+	  "                оболочки, ИМЯ=значение cmd - для одной команды.\n" \
+	  "Конвейеры       a | b   a && b (только при успехе)\n" \
+	  "                a || b (только при неудаче)   a ; b (всегда)\n" \
+	  "Перенаправления > файл   >> файл   < файл   2> файл   2>&1   N>&M\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  grep -r TODO . | head -5\n" \
+	  "  make 2>&1 | tee build.log\n" \
+	  "  test -f x && echo yes || echo no") \
+	X(M_HP_EDITING, \
+	  "editing - the line editor\n" \
+	  "\n" \
+	  "Move       Left Right, Ctrl+B Ctrl+F, Ctrl+A (start), Ctrl+E (end)\n" \
+	  "Delete     Backspace, Ctrl+D, Ctrl+K (to the end), Ctrl+U (to the start),\n" \
+	  "           Ctrl+W (word), Ctrl+Y (paste what was cut)\n" \
+	  "Complete   Tab completes commands, flags, paths and variables; a second\n" \
+	  "           Tab lists the variants\n" \
+	  "Suggest    Right or Ctrl+F accepts the grey history suggestion\n" \
+	  "History    Up Down browse, Ctrl+R searches backwards, Ctrl+S forwards\n" \
+	  "Other      Ctrl+L clears the screen, Ctrl+C drops the line, Ctrl+D on an\n" \
+	  "           empty line leaves the shell", \
+	  "editing - редактор строки\n" \
+	  "\n" \
+	  "Движение     Влево Вправо, Ctrl+B Ctrl+F, Ctrl+A (начало), Ctrl+E (конец)\n" \
+	  "Удаление     Backspace, Ctrl+D, Ctrl+K (до конца), Ctrl+U (до начала),\n" \
+	  "             Ctrl+W (слово), Ctrl+Y (вставить вырезанное)\n" \
+	  "Дополнение   Tab дополняет команды, флаги, пути и переменные; второй Tab\n" \
+	  "             показывает варианты\n" \
+	  "Подсказка    Вправо или Ctrl+F принимает серую подсказку из истории\n" \
+	  "История      Вверх Вниз - обзор, Ctrl+R - поиск назад, Ctrl+S - вперёд\n" \
+	  "Прочее       Ctrl+L очищает экран, Ctrl+C сбрасывает строку, Ctrl+D на\n" \
+	  "             пустой строке выходит из оболочки") \
+	X(M_HP_FUNCTIONS, \
+	  "functions - shell functions\n" \
+	  "\n" \
+	  "Define     name() { cmd; ... }   fn name() { ... }   fn name { ... }\n" \
+	  "           function name { ... }\n" \
+	  "Arguments  $1..$9 ${N} $# $* $@ \"$@\" inside the body, $0 is the name\n" \
+	  "Control    return [CODE] leaves the function, local NAME[=V] declares a\n" \
+	  "           function variable; calls may nest up to 200 levels\n" \
+	  "Remove     unset -f NAME\n" \
+	  "Keep       put the definition in the config file; it is loaded at start\n" \
+	  "\n" \
+	  "Example:\n" \
+	  "  mkcd() { mkdir -p \"$1\" && cd \"$1\"; }", \
+	  "functions - функции оболочки\n" \
+	  "\n" \
+	  "Определение  name() { cmd; ... }   fn name() { ... }   fn name { ... }\n" \
+	  "             function name { ... }\n" \
+	  "Аргументы    $1..$9 ${N} $# $* $@ \"$@\" в теле, $0 - имя функции\n" \
+	  "Управление   return [КОД] выходит из функции, local ИМЯ[=З] объявляет\n" \
+	  "             переменную функции; вложенность вызовов до 200\n" \
+	  "Удаление     unset -f ИМЯ\n" \
+	  "Сохранение   поместите определение в файл конфигурации; оно загружается\n" \
+	  "             при запуске\n" \
+	  "\n" \
+	  "Пример:\n" \
+	  "  mkcd() { mkdir -p \"$1\" && cd \"$1\"; }") \
+	X(M_HP_RECOVERY, \
+	  "recovery - explanations of errors and fast repeats\n" \
+	  "\n" \
+	  "When a command goes wrong in an interactive session Kryntal adds a short\n" \
+	  "'hint:' line after the error. It never changes the command, its output\n" \
+	  "or its exit status.\n" \
+	  "\n" \
+	  "  Typos        'gti' suggests git, 'cd..' suggests 'cd ..', 'Documents'\n" \
+	  "               misspelled in a path suggests the closest existing name\n" \
+	  "  Permissions  not executable files (chmod u+x), directories used as\n" \
+	  "               commands, unreadable files, redirects into places you\n" \
+	  "               cannot write\n" \
+	  "  Paths        a missing directory (with mkdir -p), a file where a\n" \
+	  "               directory is expected, links that loop\n" \
+	  "  Builds       make, cmake, ninja, cc, cargo, npm, go and similar tools\n" \
+	  "               get advice about a missing project file or the first error\n" \
+	  "  Crashes      segmentation faults, aborts and the out-of-memory killer\n" \
+	  "\n" \
+	  "After fixing the cause run 'retry' to repeat the failed command in its\n" \
+	  "directory (see: help retry).\n" \
+	  "\n" \
+	  "Settings: 'recovery = on | off' in the config file (default on) and\n" \
+	  "'lang = en | ru' for the language of the hints. Hints appear only in\n" \
+	  "interactive sessions, never in scripts, -c or piped input.", \
+	  "recovery - объяснение ошибок и быстрый повтор\n" \
+	  "\n" \
+	  "Когда команда в интерактивном сеансе завершается ошибкой, Kryntal\n" \
+	  "добавляет после неё короткую строку 'подсказка:'. Она никогда не меняет\n" \
+	  "команду, её вывод или код возврата.\n" \
+	  "\n" \
+	  "  Опечатки      'gti' предложит git, 'cd..' предложит 'cd ..', ошибка\n" \
+	  "                в имени 'Documents' внутри пути предложит ближайшее\n" \
+	  "                существующее имя\n" \
+	  "  Права         неисполняемые файлы (chmod u+x), каталоги вместо команд,\n" \
+	  "                нечитаемые файлы, перенаправление туда, куда вы не\n" \
+	  "                можете писать\n" \
+	  "  Пути          отсутствующий каталог (с mkdir -p), файл там, где нужен\n" \
+	  "                каталог, зацикленные ссылки\n" \
+	  "  Сборка        make, cmake, ninja, cc, cargo, npm, go и похожие\n" \
+	  "                инструменты: совет про отсутствующий файл проекта или\n" \
+	  "                про первую ошибку\n" \
+	  "  Падения       ошибки сегментации, аварийные завершения и убийца\n" \
+	  "                по нехватке памяти\n" \
+	  "\n" \
+	  "Исправив причину, выполните 'retry', чтобы повторить неудачную команду\n" \
+	  "в её каталоге (см.: help retry).\n" \
+	  "\n" \
+	  "Настройки: 'recovery = on | off' в файле конфигурации (по умолчанию on)\n" \
+	  "и 'lang = en | ru' для языка подсказок. Подсказки появляются только\n" \
+	  "в интерактивных сеансах, но не в скриптах, -c и конвейерном вводе.") \
+	X(M_REC_PATH_ISFILE, \
+	  "  hint: '{}' is a file, not a directory; to look at it use: cat {}", \
+	  "  подсказка: '{}' - файл, а не каталог; чтобы посмотреть его, выполните: cat {}") \
 	X(M_USAGE, \
 	  "Usage: kryntal [OPTIONS] [SCRIPT [ARGS...]]\n" \
 	  "       kryntal -c COMMAND [NAME [ARGS...]]\n\n" \

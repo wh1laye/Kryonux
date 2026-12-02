@@ -197,7 +197,7 @@ static void restore_fds(struct saved *sv, int n)
 	}
 }
 
-static int apply_redirs(const struct rcmd *rc, struct saved *sv, int *nsv)
+static int apply_redirs(struct state *st, const struct rcmd *rc, struct saved *sv, int *nsv)
 {
 	int i;
 
@@ -229,7 +229,10 @@ static int apply_redirs(const struct rcmd *rc, struct saved *sv, int *nsv)
 			O_WRONLY | O_CREAT | (r->kind == R_APPEND ? O_APPEND : O_TRUNC);
 		fd = open(r->path, flags, 0666);
 		if (fd < 0) {
-			err_with(M_ERR_REDIR, r->path, errno);
+			int e = errno;
+
+			err_with(M_ERR_REDIR, r->path, e);
+			recovery_path_fail(st, r->path, e, r->kind == R_IN ? PU_READ : PU_WRITE);
 			return -1;
 		}
 		if (fd == r->fd)
@@ -275,9 +278,10 @@ static void child_exec(struct state *st, struct rcmd *rc)
 	builtin_fn fn;
 	const struct func *ff;
 	int code;
+	int e;
 
 	reset_signals();
-	if (apply_redirs(rc, NULL, NULL) < 0)
+	if (apply_redirs(st, rc, NULL, NULL) < 0)
 		_exit(1);
 	if (rc->argv.n == 0)
 		_exit(0);
@@ -295,11 +299,13 @@ static void child_exec(struct state *st, struct rcmd *rc)
 		_exit(code & 0xff);
 	}
 	execvp(rc->argv.v[0], rc->argv.v);
-	if (errno == ENOENT || errno == ENOTDIR)
+	e = errno;
+	if (e == ENOENT || e == ENOTDIR)
 		say(stderr, M_ERR_NOT_FOUND, rc->argv.v[0]);
 	else
-		err_with(M_ERR_EXEC, rc->argv.v[0], errno);
-	_exit(errno == ENOENT || errno == ENOTDIR ? 127 : 126);
+		err_with(M_ERR_EXEC, rc->argv.v[0], e);
+	recovery_exec_fail(st, rc->argv.v[0], e);
+	_exit(e == ENOENT || e == ENOTDIR ? 127 : 126);
 }
 
 static int wait_pid(pid_t pid, int *interrupted)
@@ -337,7 +343,7 @@ static int run_single(struct state *st, struct rcmd *rc, int *interrupted)
 		int i;
 
 		sv = xmalloc((size_t)(rc->nrd + 1) * sizeof(*sv));
-		if (apply_redirs(rc, sv, &nsv) < 0) {
+		if (apply_redirs(st, rc, sv, &nsv) < 0) {
 			restore_fds(sv, nsv);
 			free(sv);
 			return 1;
@@ -452,6 +458,7 @@ static int run_pipeline(struct state *st, const struct pipeline *pl, int *interr
 	int status;
 	int i;
 
+	st->runs++;
 	for (i = 0; i < pl->ncmds; i++) {
 		if (rcmd_expand(st, &pl->cmds[i], &rcs[i]) < 0) {
 			status = 1;
@@ -463,6 +470,13 @@ static int run_pipeline(struct state *st, const struct pipeline *pl, int *interr
 		status = run_single(st, &rcs[0], interrupted);
 	else
 		status = run_multi(st, rcs, pl->ncmds, interrupted);
+	if (status != 0) {
+		const struct rcmd *last = &rcs[pl->ncmds - 1];
+
+		if (last->argv.n > 0)
+			recovery_record(st, last->argv.n, last->argv.v, status,
+					!last->bypass && func_find(st, last->argv.v[0]) != NULL);
+	}
 	if (*interrupted) {
 		fputc('\n', stdout);
 		fflush(stdout);
