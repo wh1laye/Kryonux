@@ -413,6 +413,7 @@ int git_info(const struct promptcfg *p, struct gitinfo *g);
 int flow_name_valid(const char *name);
 int flow_dir(char *buf, size_t n);
 int flow_builtin(struct state *st, int argc, char **argv);
+void flow_names(struct state *st, struct strv *out);
 int flow_def_name(const char *text, char *name, size_t n);
 char *flow_inline_def(const char *line);
 

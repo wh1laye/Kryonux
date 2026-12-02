@@ -635,6 +635,14 @@ static void collect_names(struct state *st, const char *dir, int have_dir, struc
 		qsort(out->v, (size_t)out->n, sizeof(*out->v), cmp_name);
 }
 
+void flow_names(struct state *st, struct strv *out)
+{
+	char dir[PATH_MAX];
+	int have_dir = flow_dir(dir, sizeof(dir)) == 0;
+
+	collect_names(st, dir, have_dir, out);
+}
+
 static size_t cols(const char *s)
 {
 	size_t n = 0;

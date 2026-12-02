@@ -1,5 +1,6 @@
 #include <ctype.h>
 #include <dirent.h>
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -25,6 +26,7 @@ struct flagtab {
 
 static const struct flagtab flag_tab[] = {
 	{ "kryntal", "-c -h -V -- --lang --help --version" },
+	{ "flow", "--dry-run --" },
 	{ "echo", "-n" },
 	{ "cd", "-" },
 	{ "export", "-p" },
@@ -502,9 +504,77 @@ static int has_flag(const struct syn *s, const char *text, int cmd, const char *
 	return 0;
 }
 
+static void add_flow_names(struct state *st, struct comp *c, const char *prefix)
+{
+	struct strv names = { NULL, 0, 0 };
+	size_t pl = strlen(prefix);
+	int i;
+
+	flow_names(st, &names);
+	for (i = 0; i < names.n; i++) {
+		if (has_prefix(names.v[i], prefix, pl))
+			item_add(c, names.v[i], 0);
+	}
+	strv_free(&names);
+}
+
+static int add_flow(struct state *st, struct comp *c, const char *prefix,
+		    const struct syn *s, const char *text, int cmd, size_t from)
+{
+	char *sub = NULL;
+	int nargs = 0;
+	int names = 0;
+	int opts_done = 0;
+	size_t tl = strlen(text);
+	int j;
+	int ret;
+
+	for (j = 0; j < s->n; j++) {
+		const struct syn_tok *k = &s->v[j];
+		char *w;
+
+		if (k->kind != SYN_WORD || k->cmd != cmd || k->cmdpos || k->target ||
+		    k->e > from || k->e > tl)
+			continue;
+		w = syn_unquote(text + k->s, k->e - k->s, NULL, NULL);
+		if (nargs == 0) {
+			sub = w;
+		} else {
+			if (!opts_done && strcmp(w, "--") == 0)
+				opts_done = 1;
+			else if (opts_done || strcmp(w, "--dry-run") != 0)
+				names++;
+			free(w);
+		}
+		nargs++;
+	}
+	if (!sub) {
+		add_words(c, "list run show check", prefix);
+		add_flow_names(st, c, prefix);
+		return 1;
+	}
+	if (strcmp(sub, "run") == 0) {
+		ret = 0;
+		if (names == 0) {
+			add_flow_names(st, c, prefix);
+			ret = 1;
+		}
+	} else if (strcmp(sub, "show") == 0 || strcmp(sub, "check") == 0) {
+		if (nargs == 1)
+			add_flow_names(st, c, prefix);
+		ret = 1;
+	} else if (strcmp(sub, "list") == 0) {
+		ret = 1;
+	} else {
+		ret = 0;
+	}
+	free(sub);
+	return ret;
+}
+
 static int add_special(struct state *st, struct comp *c, const char *rname,
 		       const char *prefix, const struct syn *s, const char *text,
-		       int cmd, int *pathmode)
+		       int cmd, size_t from, int *pathmode)
 {
 	size_t pl = strlen(prefix);
 	int i;
@@ -515,6 +585,8 @@ static int add_special(struct state *st, struct comp *c, const char *rname,
 		*pathmode = 1;
 		return 0;
 	}
+	if (strcmp(rname, "flow") == 0)
+		return add_flow(st, c, prefix, s, text, cmd, from);
 	if (strcmp(rname, "lang") == 0) {
 		add_words(c, "en ru", prefix);
 		return 1;
@@ -574,7 +646,7 @@ static int var_start(const char *raw, size_t n, int quote, int *brace)
 	size_t d;
 
 	*brace = 0;
-	if (quote == '\'')
+	if (quote == '\'' || n > (size_t)INT_MAX)
 		return -1;
 	while (k > 0 && id_char(raw[k - 1]))
 		k--;
@@ -610,8 +682,11 @@ int comp_run(struct state *st, const char *text, size_t cur, struct comp *c)
 	const char *raw;
 	size_t rawn;
 	int have_word = 0;
+	size_t tlen = strlen(text);
 
 	memset(c, 0, sizeof(*c));
+	if (cur > tlen)
+		cur = tlen;
 	syn_scan(text, cur, &s);
 	if (s.n > 0)
 		last = &s.v[s.n - 1];
@@ -641,7 +716,7 @@ int comp_run(struct state *st, const char *text, size_t cur, struct comp *c)
 
 		c->kind = COMP_VAR;
 		c->from = ws + (size_t)vs;
-		c->brace = brace;
+		c->brace = brace && text[cur] != '}';
 		free(c->prefix);
 		c->prefix = nm;
 		add_vars(st, c, nm);
@@ -672,7 +747,7 @@ int comp_run(struct state *st, const char *text, size_t cur, struct comp *c)
 			add_flags(st, c, typed, rname, dq);
 		} else if (rname) {
 			c->kind = COMP_ARG;
-			handled = add_special(st, c, rname, dq, &s, text, cmd, &pathmode);
+			handled = add_special(st, c, rname, dq, &s, text, cmd, ws, &pathmode);
 		}
 		if (!handled && c->n == 0) {
 			c->kind = COMP_PATH;
