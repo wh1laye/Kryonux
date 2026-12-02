@@ -223,6 +223,16 @@ struct comp {
 	int cap;
 };
 
+enum fail_kind { FK_NONE, FK_EXEC, FK_PATH };
+
+struct childrep {
+	int kind;
+	int err;
+	int code;
+	int use;
+	char path[PATH_MAX];
+};
+
 struct ctxsaved {
 	char *name;
 	char *old;
@@ -233,6 +243,7 @@ struct ctxsaved {
 struct ctxstate {
 	char *active;
 	char *desc;
+	char *rule;
 	int pinned;
 	int nvars;
 	struct ctxsaved *saved;
@@ -275,6 +286,16 @@ struct state {
 	int retry_status;
 	int retry_skip;
 	char cmd_cwd[PATH_MAX];
+	int report_on;
+	int report_fd;
+	enum fail_kind fail_kind;
+	int fail_err;
+	char *retry_profile;
+	char *retry_env;
+	enum fail_kind retry_kind;
+	int retry_err;
+	char *tail;
+	size_t tail_len;
 };
 
 enum path_use { PU_CD, PU_WRITE, PU_READ };
@@ -498,6 +519,11 @@ void recovery_record(struct state *st, int argc, char **argv, int status, int is
 void recovery_exec_fail(struct state *st, const char *cmd, int err);
 void recovery_path_fail(struct state *st, const char *path, int err, enum path_use use);
 void recovery_status(struct state *st);
+int recovery_report_open(const struct state *st, int fds[2]);
+void recovery_report_collect(struct state *st, int fd);
+void recovery_tail_reset(struct state *st);
+void recovery_tail_add(struct state *st, const char *buf, size_t n);
+int recovery_wants_tail(const struct state *st, char *const *argv, int argc);
 void recovery_line_done(struct state *st, const char *text, int ran);
 int retry_builtin(struct state *st, int argc, char **argv);
 int help_builtin(struct state *st, int argc, char **argv);

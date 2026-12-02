@@ -1,4 +1,8 @@
 #include <dirent.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
+#include <sys/wait.h>
 #include <errno.h>
 #include <limits.h>
 #include <stdio.h>
@@ -423,8 +427,10 @@ static void ctx_clear(struct state *st)
 	ctx_free_saved(c);
 	free(c->active);
 	free(c->desc);
+	free(c->rule);
 	c->active = NULL;
 	c->desc = NULL;
+	c->rule = NULL;
 	c->nvars = 0;
 }
 
@@ -436,8 +442,27 @@ static void warn_line(const char *path, int line)
 	say(stderr, M_WARN_PROFILE_LINE, where);
 }
 
+static char *best_rule(const struct prof *p, const char *cwd)
+{
+	char *best = NULL;
+	size_t bl = 0;
+	int j;
+
+	for (j = 0; j < p->nmatch; j++) {
+		size_t sc = match_score(cwd, p->match[j]);
+
+		if (sc > bl) {
+			bl = sc;
+			free(best);
+			best = xstrdup(p->match[j]);
+		}
+	}
+	return best;
+}
+
 static void ctx_apply(struct state *st, const struct prof *p, const char *path)
 {
+	char cwd[PATH_MAX];
 	int i;
 
 	for (i = 0; i < p->nbad; i++)
@@ -468,6 +493,7 @@ static void ctx_apply(struct state *st, const struct prof *p, const char *path)
 	}
 	st->ctx.active = xstrdup(p->name);
 	st->ctx.desc = p->desc ? xstrdup(p->desc) : NULL;
+	st->ctx.rule = getcwd(cwd, sizeof(cwd)) ? best_rule(p, cwd) : NULL;
 	st->ctx.nvars = st->ctx.nsaved;
 }
 
@@ -496,26 +522,36 @@ static void ctx_read_warn(const char *name)
 		say(stderr, M_WARN_PROFILE_READ, path);
 }
 
+static void say_activated(const struct state *st);
+
 void context_auto(struct state *st)
 {
 	char *name;
+	char *old;
 
 	if (!st->cfg.context || st->ctx.pinned != PIN_AUTO)
 		return;
 	name = ctx_select();
-	if (!name) {
-		if (st->ctx.active)
-			ctx_clear(st);
-		return;
-	}
-	if (st->ctx.active && strcmp(st->ctx.active, name) == 0) {
+	if (name && st->ctx.active && strcmp(st->ctx.active, name) == 0) {
 		free(name);
 		return;
 	}
-	if (ctx_activate(st, name) != 0) {
+	if (!name && !st->ctx.active)
+		return;
+	old = st->ctx.active ? xstrdup(st->ctx.active) : NULL;
+	if (name && ctx_activate(st, name) != 0) {
 		ctx_clear(st);
 		ctx_read_warn(name);
+	} else if (!name) {
+		ctx_clear(st);
 	}
+	if (st->interactive) {
+		if (old && (!st->ctx.active || strcmp(old, st->ctx.active) != 0))
+			say(stdout, M_CTX_DEACTIVATED, old);
+		if (st->ctx.active)
+			say_activated(st);
+	}
+	free(old);
 	free(name);
 }
 
@@ -526,6 +562,7 @@ void context_free(struct state *st)
 	ctx_free_saved(c);
 	free(c->active);
 	free(c->desc);
+	free(c->rule);
 	memset(c, 0, sizeof(*c));
 }
 
@@ -653,46 +690,626 @@ static int ctx_list(struct state *st)
 	return 0;
 }
 
+static char *join_strs(char *const *v, int n)
+{
+	size_t cap = 1;
+	char *s;
+	int i;
+
+	for (i = 0; i < n; i++)
+		cap += strlen(v[i]) + 2;
+	s = xmalloc(cap);
+	s[0] = '\0';
+	for (i = 0; i < n; i++) {
+		if (i)
+			strcat(s, ", ");
+		strcat(s, v[i]);
+	}
+	return s;
+}
+
+static void strv_add_unique(struct strv *s, const char *w)
+{
+	int i;
+
+	for (i = 0; i < s->n; i++) {
+		if (strcmp(s->v[i], w) == 0)
+			return;
+	}
+	strv_push(s, xstrdup(w));
+}
+
+static int trust_path(char *buf, size_t n)
+{
+	const char *p = getenv("KRYNTAL_TRUSTED");
+	const char *x;
+	const char *h;
+	int len;
+
+	if (p && *p)
+		len = snprintf(buf, n, "%s", p);
+	else if ((x = getenv("XDG_CONFIG_HOME")) && *x == '/')
+		len = snprintf(buf, n, "%s/kryntal/trusted", x);
+	else if ((h = home_dir()))
+		len = snprintf(buf, n, "%s/.config/kryntal/trusted", h);
+	else
+		return -1;
+	return len < 0 || (size_t)len >= n ? -1 : 0;
+}
+
+static void trust_read(struct strv *out)
+{
+	char path[PATH_MAX];
+	char *line = NULL;
+	size_t cap = 0;
+	FILE *f;
+
+	if (trust_path(path, sizeof(path)) != 0)
+		return;
+	f = fopen(path, "r");
+	if (!f)
+		return;
+	while (getline(&line, &cap, f) >= 0) {
+		char *s = trim(line);
+
+		if (*s == '/')
+			strv_add_unique(out, s);
+	}
+	free(line);
+	fclose(f);
+}
+
+static int mkdir_parents(char *path)
+{
+	char *p;
+
+	for (p = path + 1; *p; p++) {
+		if (*p != '/')
+			continue;
+		*p = '\0';
+		if (mkdir(path, 0700) != 0 && errno != EEXIST) {
+			*p = '/';
+			return -1;
+		}
+		*p = '/';
+	}
+	return 0;
+}
+
+static int trust_write(const struct strv *l)
+{
+	char path[PATH_MAX];
+	char tmp[PATH_MAX + 8];
+	FILE *f;
+	int fd;
+	int i;
+	int bad = 0;
+
+	if (trust_path(path, sizeof(path)) != 0) {
+		errno = ENOENT;
+		return -1;
+	}
+	snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+	if (mkdir_parents(tmp) != 0)
+		return -1;
+	fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+	if (fd < 0)
+		return -1;
+	f = fdopen(fd, "w");
+	if (!f) {
+		close(fd);
+		return -1;
+	}
+	for (i = 0; i < l->n; i++) {
+		if (fprintf(f, "%s\n", l->v[i]) < 0)
+			bad = 1;
+	}
+	if (fclose(f) != 0)
+		bad = 1;
+	if (bad || rename(tmp, path) != 0) {
+		int e = errno ? errno : EIO;
+
+		unlink(tmp);
+		errno = e;
+		return -1;
+	}
+	return 0;
+}
+
+static int ctx_trusted(const char *root)
+{
+	struct strv l = { NULL, 0, 0 };
+	char rp[PATH_MAX];
+	const char *r = realpath(root, rp) ? rp : root;
+	int i;
+	int yes = 0;
+
+	trust_read(&l);
+	for (i = 0; i < l.n && !yes; i++)
+		yes = path_within(r, l.v[i]);
+	strv_free(&l);
+	return yes;
+}
+
+static int ctx_trust(const char *arg, int add)
+{
+	char cwd[PATH_MAX];
+	char rp[PATH_MAX];
+	char file[PATH_MAX];
+	struct strv l = { NULL, 0, 0 };
+	struct stat sb;
+	const char *d = arg;
+	int i;
+	int at = -1;
+	int rc = 0;
+
+	if (!d) {
+		if (!getcwd(cwd, sizeof(cwd)))
+			return 1;
+		d = cwd;
+	}
+	if (!realpath(d, rp) || stat(rp, &sb) != 0 || !S_ISDIR(sb.st_mode)) {
+		say(stderr, M_ERR_CTX_NODIR, d);
+		return 1;
+	}
+	trust_read(&l);
+	for (i = 0; i < l.n; i++) {
+		if (strcmp(l.v[i], rp) == 0)
+			at = i;
+	}
+	if (add && at >= 0) {
+		say(stdout, M_CTX_TRUST_ALREADY, rp);
+	} else if (!add && at < 0) {
+		say(stderr, M_CTX_UNTRUST_NONE, rp);
+		rc = 1;
+	} else {
+		if (add) {
+			strv_push(&l, xstrdup(rp));
+		} else {
+			free(l.v[at]);
+			memmove(&l.v[at], &l.v[at + 1], (size_t)(l.n - at - 1) * sizeof(*l.v));
+			l.n--;
+		}
+		if (trust_write(&l) != 0) {
+			int e = errno;
+
+			if (trust_path(file, sizeof(file)) != 0)
+				snprintf(file, sizeof(file), "trusted");
+			say2(stderr, M_ERR_CTX_TRUSTFILE, file, strerror(e));
+			rc = 1;
+		} else {
+			say(stdout, add ? M_CTX_TRUSTED : M_CTX_UNTRUSTED, rp);
+		}
+	}
+	strv_free(&l);
+	return rc;
+}
+
+struct marker {
+	const char *file;
+	const char *tools;
+};
+
+static const struct marker markers[] = {
+	{ "Makefile", "make" },
+	{ "makefile", "make" },
+	{ "GNUmakefile", "make" },
+	{ "CMakeLists.txt", "cmake ninja" },
+	{ "meson.build", "meson ninja" },
+	{ "Cargo.toml", "cargo rustc" },
+	{ "package.json", "node npm" },
+	{ "go.mod", "go" },
+	{ "pyproject.toml", "python3" },
+	{ "requirements.txt", "python3" },
+	{ "setup.py", "python3" },
+	{ ".git", "git" },
+};
+
+static void tools_collect(const char *root, struct strv *out)
+{
+	size_t i;
+
+	for (i = 0; i < sizeof(markers) / sizeof(markers[0]); i++) {
+		char p[PATH_MAX];
+		char words[64];
+		char *save = NULL;
+		char *w;
+
+		if (snprintf(p, sizeof(p), "%s/%s", root, markers[i].file) >= (int)sizeof(p) ||
+		    access(p, F_OK) != 0)
+			continue;
+		snprintf(words, sizeof(words), "%s", markers[i].tools);
+		for (w = strtok_r(words, " ", &save); w; w = strtok_r(NULL, " ", &save))
+			strv_add_unique(out, w);
+	}
+}
+
+static char *version_token(const char *line)
+{
+	const char *p = line;
+
+	while (*p) {
+		const char *s = p;
+		const char *d;
+		int dot = 0;
+		int digit = 0;
+
+		while (*p && *p != ' ' && *p != '\t' && *p != '\n' && *p != '\r')
+			p++;
+		for (d = s; d < p; d++) {
+			if (*d == '.')
+				dot = 1;
+			if (*d >= '0' && *d <= '9')
+				digit = 1;
+		}
+		if (dot && digit) {
+			while (s < p && !(*s >= '0' && *s <= '9'))
+				s++;
+			d = s;
+			while (d < p && ((*d >= '0' && *d <= '9') || *d == '.'))
+				d++;
+			if (d > s)
+				return xstrndup(s, (size_t)(d - s));
+		}
+		while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r')
+			p++;
+	}
+	return NULL;
+}
+
+static char *tool_version(const char *path, const char *flag)
+{
+	int fd[2];
+	pid_t pid;
+	char buf[256];
+	size_t len = 0;
+	char *ver;
+	int rounds;
+
+	if (pipe(fd) != 0)
+		return NULL;
+	pid = fork();
+	if (pid < 0) {
+		close(fd[0]);
+		close(fd[1]);
+		return NULL;
+	}
+	if (pid == 0) {
+		int nul = open("/dev/null", O_RDONLY);
+
+		if (nul >= 0)
+			dup2(nul, STDIN_FILENO);
+		dup2(fd[1], STDOUT_FILENO);
+		dup2(fd[1], STDERR_FILENO);
+		close(fd[0]);
+		close(fd[1]);
+		execl(path, path, flag, (char *)NULL);
+		_exit(127);
+	}
+	close(fd[1]);
+	for (rounds = 0; rounds < 8 && len < sizeof(buf) - 1; rounds++) {
+		struct pollfd pf = { fd[0], POLLIN, 0 };
+		ssize_t n;
+
+		if (poll(&pf, 1, 1000) <= 0)
+			break;
+		n = read(fd[0], buf + len, sizeof(buf) - 1 - len);
+		if (n <= 0)
+			break;
+		len += (size_t)n;
+		if (memchr(buf, '\n', len))
+			break;
+	}
+	buf[len] = '\0';
+	close(fd[0]);
+	kill(pid, SIGKILL);
+	waitpid(pid, NULL, 0);
+	ver = version_token(buf);
+	return ver;
+}
+
+static void flows_collect(struct state *st, struct strv *out)
+{
+	char dir[PATH_MAX];
+	DIR *d;
+	struct dirent *de;
+	int i;
+
+	for (i = 0; i < st->cfg.ndefs; i++) {
+		char nm[FLOW_NAME_MAX + 1];
+
+		if (st->cfg.defs[i].kind == DEF_FLOW &&
+		    flow_def_name(st->cfg.defs[i].text, nm, sizeof(nm)) == 0)
+			strv_add_unique(out, nm);
+	}
+	if (flow_dir(dir, sizeof(dir)) != 0 || !(d = opendir(dir)))
+		return;
+	while ((de = readdir(d)) != NULL) {
+		size_t len = strlen(de->d_name);
+		char *base;
+
+		if (len <= 5 || strcmp(de->d_name + len - 5, ".flow") != 0)
+			continue;
+		base = xstrndup(de->d_name, len - 5);
+		if (flow_name_valid(base))
+			strv_add_unique(out, base);
+		free(base);
+	}
+	closedir(d);
+	if (out->n > 1)
+		qsort(out->v, (size_t)out->n, sizeof(*out->v), cmp_names);
+}
+
+static char *git_text(const struct gitinfo *g)
+{
+	char parts[256];
+	char *head;
+	char *out;
+	size_t cap;
+
+	if (g->detached)
+		head = msg_fmt(M_CTX_DETACHED, g->branch, NULL);
+	else
+		head = xstrdup(g->branch);
+	parts[0] = '\0';
+	if (!g->status_ok) {
+		snprintf(parts, sizeof(parts), "%s", tr(M_CTX_GIT_UNKNOWN));
+	} else {
+		const char *v[3];
+		int n = 0;
+		int i;
+
+		if (g->staged)
+			v[n++] = tr(M_CTX_STAGED);
+		if (g->dirty)
+			v[n++] = tr(M_CTX_DIRTY);
+		if (g->untracked)
+			v[n++] = tr(M_CTX_UNTRACKED);
+		if (n == 0)
+			v[n++] = tr(M_CTX_CLEAN);
+		for (i = 0; i < n; i++) {
+			if (i)
+				strncat(parts, ", ", sizeof(parts) - strlen(parts) - 1);
+			strncat(parts, v[i], sizeof(parts) - strlen(parts) - 1);
+		}
+	}
+	cap = strlen(head) + strlen(parts) + 3;
+	out = xmalloc(cap);
+	snprintf(out, cap, "%s, %s", head, parts);
+	free(head);
+	return out;
+}
+
 static int ctx_show(struct state *st)
 {
 	const struct ctxstate *c = &st->ctx;
 	char cwd[PATH_MAX];
+	char root[PATH_MAX];
+	struct promptcfg pc = st->cfg.pc;
+	struct gitinfo g;
+	struct strv tools = { NULL, 0, 0 };
+	struct strv items = { NULL, 0, 0 };
+	struct strv flows = { NULL, 0, 0 };
+	const char *base;
 	char *text;
 	size_t cap;
+	int trusted;
 	int i;
 
-	if (getcwd(cwd, sizeof(cwd)))
-		say(stdout, M_CTX_DIR, cwd);
+	if (!getcwd(cwd, sizeof(cwd)))
+		snprintf(cwd, sizeof(cwd), "?");
+	pc.git = 1;
+	git_info(&pc, &g);
+	if (g.found && g.root[0])
+		snprintf(root, sizeof(root), "%s", g.root);
+	else if (c->rule)
+		snprintf(root, sizeof(root), "%s", c->rule);
+	else
+		snprintf(root, sizeof(root), "%s", cwd);
+	base = strrchr(root, '/');
+	base = base && base[1] ? base + 1 : root;
+	cap = strlen(base) + strlen(root) + 8;
+	text = xmalloc(cap);
+	snprintf(text, cap, "%s (%s)", base, root);
+	say(stdout, M_CTX_PROJECT, text);
+	free(text);
+	say(stdout, M_CTX_DIR, cwd);
+	if (g.found) {
+		text = git_text(&g);
+		say(stdout, M_CTX_GIT, text);
+		free(text);
+	} else {
+		say(stdout, M_CTX_GIT, tr(M_CTX_NOREPO));
+	}
 	if (c->pinned == PIN_OFF) {
 		say(stdout, M_CTX_PROFILE, tr(M_CTX_DISABLED));
-		return 0;
-	}
-	if (!c->active) {
+	} else if (!c->active) {
 		say(stdout, M_CTX_PROFILE, tr(M_CTX_NONE));
-		return 0;
+	} else {
+		cap = strlen(c->active) + (c->desc ? strlen(c->desc) : 0) + 64;
+		text = xmalloc(cap);
+		snprintf(text, cap, "%s (%s)%s%s", c->active,
+			 tr(c->pinned == PIN_MANUAL ? M_CTX_MANUAL : M_CTX_AUTO),
+			 c->desc ? " - " : "", c->desc ? c->desc : "");
+		say(stdout, M_CTX_PROFILE, text);
+		free(text);
+		if (c->rule)
+			say(stdout, M_CTX_RULE, c->rule);
+		if (c->nsaved > 0) {
+			cap = 1;
+			for (i = 0; i < c->nsaved; i++)
+				cap += strlen(c->saved[i].name) + 2;
+			text = xmalloc(cap);
+			text[0] = '\0';
+			for (i = 0; i < c->nsaved; i++) {
+				if (i)
+					strcat(text, ", ");
+				strcat(text, c->saved[i].name);
+			}
+			say(stdout, M_CTX_VARS, text);
+			free(text);
+		}
 	}
-	cap = strlen(c->active) + (c->desc ? strlen(c->desc) : 0) + 64;
-	text = xmalloc(cap);
-	snprintf(text, cap, "%s (%s)%s%s", c->active,
-		 tr(c->pinned == PIN_MANUAL ? M_CTX_MANUAL : M_CTX_AUTO),
-		 c->desc ? " - " : "", c->desc ? c->desc : "");
-	say(stdout, M_CTX_PROFILE, text);
-	free(text);
-	if (c->nsaved == 0)
-		return 0;
-	cap = 1;
-	for (i = 0; i < c->nsaved; i++)
-		cap += strlen(c->saved[i].name) + 2;
-	text = xmalloc(cap);
-	text[0] = '\0';
-	for (i = 0; i < c->nsaved; i++) {
-		if (i)
-			strcat(text, ", ");
-		strcat(text, c->saved[i].name);
+	trusted = ctx_trusted(root);
+	say(stdout, M_CTX_TRUST, tr(trusted ? M_CTX_TRUST_YES : M_CTX_TRUST_NO));
+	tools_collect(root, &tools);
+	for (i = 0; i < tools.n; i++) {
+		char path[PATH_MAX];
+		char *ver = NULL;
+
+		if (!path_find_exec(tools.v[i], path, sizeof(path)))
+			continue;
+		if (trusted)
+			ver = tool_version(path, strcmp(tools.v[i], "go") == 0 ? "version" : "--version");
+		if (ver) {
+			cap = strlen(tools.v[i]) + strlen(ver) + 2;
+			text = xmalloc(cap);
+			snprintf(text, cap, "%s %s", tools.v[i], ver);
+			strv_push(&items, text);
+			free(ver);
+		} else {
+			strv_push(&items, xstrdup(tools.v[i]));
+		}
 	}
-	say(stdout, M_CTX_VARS, text);
-	free(text);
+	if (items.n > 0) {
+		text = join_strs(items.v, items.n);
+		say(stdout, M_CTX_TOOLS, text);
+		free(text);
+	}
+	strv_free(&tools);
+	strv_free(&items);
+	flows_collect(st, &flows);
+	if (flows.n > 0) {
+		text = join_strs(flows.v, flows.n);
+		say(stdout, M_CTX_FLOWS, text);
+		free(text);
+	}
+	strv_free(&flows);
+	puts(tr(M_CTX_RECENT));
+	hist_print_recent(&st->hist, CTX_RECENT, "  ", isatty(STDOUT_FILENO) && prompt_color_ok());
 	return 0;
+}
+
+static int risky_var(const char *name)
+{
+	static const char *const bad[] = { "LD_PRELOAD", "LD_LIBRARY_PATH", "LD_AUDIT", "BASH_ENV", "ENV", "IFS" };
+	size_t i;
+
+	for (i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+		if (strcmp(name, bad[i]) == 0)
+			return 1;
+	}
+	return 0;
+}
+
+static int dir_exists(const char *path)
+{
+	struct stat sb;
+
+	return stat(path, &sb) == 0 && S_ISDIR(sb.st_mode);
+}
+
+static int ctx_doctor(struct state *st)
+{
+	char dir[PATH_MAX];
+	struct plist l;
+	struct strv sd = { NULL, 0, 0 };
+	int errs = 0;
+	int warns = 0;
+	char num[32];
+	char num2[32];
+	int i;
+	int j;
+	int k;
+
+	if (profile_dir(dir, sizeof(dir)) != 0)
+		snprintf(dir, sizeof(dir), "?");
+	if (plist_load(&l, dir) != 0 || l.n == 0) {
+		plist_free(&l);
+		say(stdout, M_CTX_LIST_NONE, dir);
+		return 0;
+	}
+	say(stdout, M_CTX_DOC_HEAD, dir);
+	for (i = 0; i < l.n; i++) {
+		char path[PATH_MAX];
+		char label[FLOW_NAME_MAX + 16];
+		struct prof p;
+		int before = errs + warns;
+
+		snprintf(label, sizeof(label), "%s%s", l.names[i], PROFILE_SUFFIX);
+		if (profile_path(path, sizeof(path), l.names[i]) != 0 ||
+		    prof_parse(&p, l.names[i], path) != 0) {
+			say(stdout, M_CTX_DOC_UNREAD, label);
+			errs++;
+			continue;
+		}
+		for (j = 0; j < p.nbad; j++) {
+			snprintf(num, sizeof(num), "%d", p.bad[j]);
+			say2(stdout, M_CTX_DOC_LINE, label, num);
+			errs++;
+		}
+		if (p.nmatch == 0) {
+			say(stdout, M_CTX_DOC_NOMATCH, label);
+			warns++;
+		}
+		for (j = 0; j < p.nmatch; j++) {
+			int seen = 0;
+
+			if (!dir_exists(p.match[j])) {
+				say2(stdout, M_CTX_DOC_NODIR, label, p.match[j]);
+				warns++;
+			}
+			for (k = 0; k < sd.n; k++) {
+				if (strcmp(sd.v[k], p.match[j]) == 0)
+					seen = 1;
+			}
+			if (seen) {
+				say2(stdout, M_CTX_DOC_SAME, label, p.match[j]);
+				warns++;
+			} else {
+				strv_push(&sd, xstrdup(p.match[j]));
+			}
+		}
+		for (j = 0; j < p.nvars; j++) {
+			const struct pvar *v = &p.vars[j];
+			char *val;
+
+			if (risky_var(v->name)) {
+				say2(stdout, M_CTX_DOC_RISKY, label, v->name);
+				warns++;
+			}
+			for (k = 0; k < j; k++) {
+				if (!v->append && !p.vars[k].append && strcmp(p.vars[k].name, v->name) == 0) {
+					say2(stdout, M_CTX_DOC_DUP, label, v->name);
+					warns++;
+					break;
+				}
+			}
+			val = expand_assign(st, v->raw);
+			if (!val) {
+				snprintf(num, sizeof(num), "%d", v->line);
+				say2(stdout, M_CTX_DOC_LINE, label, num);
+				errs++;
+				continue;
+			}
+			if (v->append && strcmp(v->name, "PATH") == 0 && val[0] == '/' && !dir_exists(val)) {
+				say2(stdout, M_CTX_DOC_PATHDIR, label, val);
+				warns++;
+			}
+			free(val);
+		}
+		if (errs + warns == before)
+			say(stdout, M_CTX_DOC_OK, label);
+		prof_free(&p);
+	}
+	snprintf(num, sizeof(num), "%d", l.n);
+	snprintf(num2, sizeof(num2), "%d", errs);
+	say2(stdout, M_CTX_DOC_SUMMARY, num, num2);
+	snprintf(num, sizeof(num), "%d", warns);
+	say(stdout, M_CTX_DOC_WARNS, num);
+	strv_free(&sd);
+	plist_free(&l);
+	return errs ? 1 : 0;
 }
 
 int context_builtin(struct state *st, int argc, char **argv)
@@ -709,6 +1326,12 @@ int context_builtin(struct state *st, int argc, char **argv)
 		return ctx_off(st);
 	if (argc == 2 && strcmp(argv[1], "refresh") == 0)
 		return ctx_refresh(st);
+	if (argc == 2 && strcmp(argv[1], "doctor") == 0)
+		return ctx_doctor(st);
+	if (argc <= 3 && strcmp(argv[1], "trust") == 0)
+		return ctx_trust(argc == 3 ? argv[2] : NULL, 1);
+	if (argc <= 3 && strcmp(argv[1], "untrust") == 0)
+		return ctx_trust(argc == 3 ? argv[2] : NULL, 0);
 	say(stderr, M_ERR_CTX_USAGE, "");
 	return 2;
 }

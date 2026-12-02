@@ -253,8 +253,8 @@
 	  "Пробный запуск выполнен: {}") \
 	X(M_FLOW_INTERRUPTED, "interrupted", \
 	  "прервано") \
-	X(M_ERR_CTX_USAGE, "kryntal: context: usage: context [list | use NAME | auto | off | refresh]", \
-	  "kryntal: context: использование: context [list | use ИМЯ | auto | off | refresh]") \
+	X(M_ERR_CTX_USAGE, "kryntal: context: usage: context [list | use NAME | auto | off | refresh | doctor | trust [DIR] | untrust [DIR]]", \
+	  "kryntal: context: использование: context [list | use ИМЯ | auto | off | refresh | doctor | trust [КАТАЛОГ] | untrust [КАТАЛОГ]]") \
 	X(M_ERR_CTX_NF, "kryntal: context: '{}': no such profile", \
 	  "kryntal: context: '{}': такого профиля нет") \
 	X(M_ERR_CTX_NAME, "kryntal: context: '{}': invalid profile name", \
@@ -309,6 +309,78 @@
 	  "Профилей в {} не найдено") \
 	X(M_CTX_MATCH, "match", \
 	  "каталоги") \
+	X(M_CTX_RULE, \
+	  "Rule:       match = {}", \
+	  "Правило:    match = {}") \
+	X(M_CTX_TRUST, \
+	  "Trust:      {}", \
+	  "Доверие:    {}") \
+	X(M_CTX_TRUST_YES, \
+	  "trusted", \
+	  "доверенный") \
+	X(M_CTX_TRUST_NO, \
+	  "not trusted (run 'context trust' to show tool versions)", \
+	  "не доверенный ('context trust' включит показ версий инструментов)") \
+	X(M_CTX_TOOLS, \
+	  "Tools:      {}", \
+	  "Инструменты: {}") \
+	X(M_CTX_FLOWS, \
+	  "Flows:      {}", \
+	  "Сценарии:   {}") \
+	X(M_CTX_DOC_HEAD, \
+	  "Checking profiles in {}", \
+	  "Проверка профилей в {}") \
+	X(M_CTX_DOC_OK, \
+	  "  {}: ok", \
+	  "  {}: без замечаний") \
+	X(M_CTX_DOC_UNREAD, \
+	  "  {}: error: cannot read the profile file", \
+	  "  {}: ошибка: не удаётся прочитать файл профиля") \
+	X(M_CTX_DOC_LINE, \
+	  "  {}:{}: error: invalid profile line", \
+	  "  {}:{}: ошибка: некорректная строка профиля") \
+	X(M_CTX_DOC_NOMATCH, \
+	  "  {}: warning: no 'match' line, the profile is never selected automatically", \
+	  "  {}: предупреждение: нет строки 'match', профиль не выбирается автоматически") \
+	X(M_CTX_DOC_NODIR, \
+	  "  {}: warning: the match directory does not exist: {}", \
+	  "  {}: предупреждение: каталога match не существует: {}") \
+	X(M_CTX_DOC_SAME, \
+	  "  {}: warning: the match directory {} is also used by an earlier profile, which wins", \
+	  "  {}: предупреждение: каталог match {} уже используется более ранним профилем, он имеет приоритет") \
+	X(M_CTX_DOC_DUP, \
+	  "  {}: warning: '{}' is set more than once", \
+	  "  {}: предупреждение: '{}' задаётся несколько раз") \
+	X(M_CTX_DOC_RISKY, \
+	  "  {}: warning: '{}' changes how programs start or load code", \
+	  "  {}: предупреждение: '{}' влияет на запуск программ или загрузку кода") \
+	X(M_CTX_DOC_PATHDIR, \
+	  "  {}: warning: the PATH entry does not exist: {}", \
+	  "  {}: предупреждение: каталога из PATH не существует: {}") \
+	X(M_CTX_DOC_SUMMARY, \
+	  "Profiles checked: {}, errors: {}", \
+	  "Проверено профилей: {}, ошибок: {}") \
+	X(M_CTX_DOC_WARNS, \
+	  "Warnings: {}", \
+	  "Предупреждений: {}") \
+	X(M_CTX_TRUSTED, \
+	  "Trusted: {}", \
+	  "Доверенный каталог: {}") \
+	X(M_CTX_UNTRUSTED, \
+	  "No longer trusted: {}", \
+	  "Доверие снято: {}") \
+	X(M_CTX_TRUST_ALREADY, \
+	  "Already trusted: {}", \
+	  "Уже доверенный каталог: {}") \
+	X(M_CTX_UNTRUST_NONE, \
+	  "kryntal: context: not in the trusted list: {}", \
+	  "kryntal: context: нет в списке доверенных: {}") \
+	X(M_ERR_CTX_NODIR, \
+	  "kryntal: context: '{}': not a directory", \
+	  "kryntal: context: '{}': не каталог") \
+	X(M_ERR_CTX_TRUSTFILE, \
+	  "kryntal: context: cannot write {}: {}", \
+	  "kryntal: context: не удаётся записать {}: {}") \
 	X(M_WARN_PROFILE_LINE, "kryntal: {}: invalid profile line, ignored", \
 	  "kryntal: {}: некорректная строка профиля, пропущена") \
 	X(M_WARN_PROFILE_READ, "kryntal: {}: cannot read the profile file", \
@@ -402,6 +474,87 @@
 	X(M_REC_TXTBSY, \
 	  "  hint: '{}' is open for writing by another process; wait until it finishes, then 'retry'", \
 	  "  подсказка: '{}' открыт на запись другим процессом; дождитесь его завершения и выполните 'retry'") \
+	X(M_REC_BE_NOSRC, \
+	  "  hint: the source file '{}' does not exist; check its name and path, and the file list in the build rules", \
+	  "  подсказка: исходного файла '{}' нет; проверьте имя и путь, а также список файлов в правилах сборки") \
+	X(M_REC_BE_NOTFOUND, \
+	  "  hint: '{}' was not found; install it or add its directory to PATH", \
+	  "  подсказка: '{}' не найден; установите его или добавьте его каталог в PATH") \
+	X(M_REC_BE_UNDECL, \
+	  "  hint: '{}' is not declared; check the spelling and include the header that declares it", \
+	  "  подсказка: '{}' не объявлен; проверьте написание и подключите заголовочный файл с его объявлением") \
+	X(M_REC_BE_HEADER, \
+	  "  hint: the header '{}' is missing; install the development package that provides it", \
+	  "  подсказка: не найден заголовочный файл '{}'; установите пакет разработки, который его содержит") \
+	X(M_REC_BE_ICE, \
+	  "  hint: the compiler crashed (internal compiler error); try a lower optimisation level or another compiler version", \
+	  "  подсказка: компилятор аварийно завершился (internal compiler error); попробуйте меньший уровень оптимизации или другую версию компилятора") \
+	X(M_REC_BE_UNDEF, \
+	  "  hint: the code of '{}' is not linked in; add the library or object file that defines it", \
+	  "  подсказка: код '{}' не подключён при компоновке; добавьте библиотеку или объектный файл, где он определён") \
+	X(M_REC_BE_NOLIB, \
+	  "  hint: cannot find the library '{}'; install its development package (for example lib{}-dev)", \
+	  "  подсказка: не найдена библиотека '{}'; установите её пакет разработки (например lib{}-dev)") \
+	X(M_REC_BE_NORULE, \
+	  "  hint: make needs '{}' but has no rule to build it and no such file; check the name and the Makefile", \
+	  "  подсказка: make нужен '{}', но правила его сборки и самого файла нет; проверьте имя и Makefile") \
+	X(M_REC_BE_SEP, \
+	  "  hint: a Makefile line has spaces instead of a tab at the start of a command; use a tab", \
+	  "  подсказка: в строке Makefile вместо табуляции в начале команды стоят пробелы; используйте табуляцию") \
+	X(M_REC_BE_WERROR, \
+	  "  hint: the warning '{}' is treated as an error (-Werror); fix the warning or build without -Werror", \
+	  "  подсказка: предупреждение '{}' считается ошибкой (-Werror); исправьте его или соберите без -Werror") \
+	X(M_REC_BE_IMPLICIT, \
+	  "  hint: the function '{}' is used without a declaration; include its header", \
+	  "  подсказка: функция '{}' используется без объявления; подключите её заголовочный файл") \
+	X(M_REC_BE_DISK, \
+	  "  hint: there is no space left on the device; free some disk space and run 'retry'", \
+	  "  подсказка: на устройстве нет свободного места; освободите место и выполните 'retry'") \
+	X(M_REC_BE_MEM, \
+	  "  hint: the build ran out of memory; use fewer parallel jobs, for example -j1", \
+	  "  подсказка: сборке не хватило памяти; уменьшите число параллельных задач, например -j1") \
+	X(M_REC_BE_PKG, \
+	  "  hint: pkg-config cannot find the package '{}'; install its development package", \
+	  "  подсказка: pkg-config не находит пакет '{}'; установите его пакет разработки") \
+	X(M_REC_BE_CMAKEDEP, \
+	  "  hint: CMake cannot find the dependency '{}'; install it or point CMake to it with -D{}_DIR", \
+	  "  подсказка: CMake не находит зависимость '{}'; установите её или укажите путь через -D{}_DIR") \
+	X(M_REC_BE_NOCC, \
+	  "  hint: no C compiler was found; install gcc or clang, or set CC", \
+	  "  подсказка: компилятор C не найден; установите gcc или clang либо задайте CC") \
+	X(M_REC_BE_NPMDEPS, \
+	  "  hint: npm cannot resolve conflicting dependencies; try 'npm install --legacy-peer-deps' or fix the versions", \
+	  "  подсказка: npm не может разрешить конфликт зависимостей; попробуйте 'npm install --legacy-peer-deps' или исправьте версии") \
+	X(M_REC_BE_PERM, \
+	  "  hint: permission denied; check the owner and mode of the files and do not build as root", \
+	  "  подсказка: доступ запрещён; проверьте владельца и права файлов и не собирайте от имени root") \
+	X(M_REC_BE_NET, \
+	  "  hint: the network is unreachable; check the connection or proxy and run 'retry'", \
+	  "  подсказка: сеть недоступна; проверьте соединение или прокси и выполните 'retry'") \
+	X(M_RETRY_ASK, \
+	  "Run it again? [y/N] ", \
+	  "Запустить снова? [y/N] ") \
+	X(M_RETRY_CANCEL, \
+	  "retry: cancelled", \
+	  "retry: отменено") \
+	X(M_RETRY_NOPROFILE, \
+	  "(none)", \
+	  "(нет)") \
+	X(M_RETRY_PROFILE, \
+	  "Profile: {}", \
+	  "Профиль: {}") \
+	X(M_RETRY_REASON, \
+	  "Reason: {}", \
+	  "Причина: {}") \
+	X(M_RETRY_ENV, \
+	  "Variables of the profile: {}", \
+	  "Переменные профиля: {}") \
+	X(M_RETRY_DRIFT_PROFILE, \
+	  "Note: the profile changed from {} to {}", \
+	  "Внимание: профиль изменился с {} на {}") \
+	X(M_RETRY_DRIFT_ENV, \
+	  "Note: variables changed since the failure: {}", \
+	  "Внимание: переменные изменились после сбоя: {}") \
 	X(M_REC_E2BIG, \
 	  "  hint: the argument list is too long; pass fewer files at once, or use find -exec ... + or xargs", \
 	  "  подсказка: список аргументов слишком длинный; передавайте меньше файлов за раз или используйте find -exec ... + либо xargs") \
@@ -949,7 +1102,7 @@
 	X(M_HP_CONTEXT, \
 	  "context - show or control the project context\n" \
 	  "\n" \
-	  "Usage: context [list | use NAME | auto | off | refresh]\n" \
+	  "Usage: context [list | use NAME | auto | off | refresh | doctor | trust [DIR] | untrust [DIR]]\n" \
 	  "\n" \
 	  "Without arguments shows the project, Git state, the active profile and\n" \
 	  "the recent commands with their status. A profile (a NAME.profile file in\n" \
@@ -957,6 +1110,9 @@
 	  "you enter a matching directory. 'list' shows the profiles, 'use NAME'\n" \
 	  "pins one, 'auto' returns to choosing by directory and 'off' switches the\n" \
 	  "profile off until 'context auto' or 'context use'.\n" \
+	  "'refresh' applies the profile again, 'doctor' checks every profile file,\n" \
+	  "'trust' and 'untrust' manage the projects listed in\n" \
+	  "~/.config/kryntal/trusted, for which tool versions are shown.\n" \
 	  "\n" \
 	  "Examples:\n" \
 	  "  context\n" \
@@ -964,7 +1120,7 @@
 	  "  context use demo", \
 	  "context - показать контекст проекта или управлять им\n" \
 	  "\n" \
-	  "Использование: context [list | use ИМЯ | auto | off | refresh]\n" \
+	  "Использование: context [list | use ИМЯ | auto | off | refresh | doctor | trust [КАТАЛОГ] | untrust [КАТАЛОГ]]\n" \
 	  "\n" \
 	  "Без аргументов показывает проект, состояние Git, активный профиль и\n" \
 	  "последние команды с их кодами. Профиль (файл ИМЯ.profile в\n" \
@@ -972,6 +1128,9 @@
 	  "переменные при входе в подходящий каталог. 'list' показывает профили,\n" \
 	  "'use ИМЯ' закрепляет один, 'auto' возвращает выбор по каталогу, 'off'\n" \
 	  "выключает профиль до 'context auto' или 'context use'.\n" \
+	  "'refresh' применяет профиль заново, 'doctor' проверяет все файлы\n" \
+	  "профилей, 'trust' и 'untrust' ведут список проектов в\n" \
+	  "~/.config/kryntal/trusted, для которых показываются версии инструментов.\n" \
 	  "\n" \
 	  "Примеры:\n" \
 	  "  context\n" \
