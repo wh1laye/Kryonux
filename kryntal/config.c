@@ -288,7 +288,12 @@ void config_load(struct config *c)
 				int bad;
 
 				if (!flow_header(s, fname, sizeof(fname), &bad)) {
-					add_issue(c, M_WARN_CFG_SYNTAX, line);
+					char *one = flow_inline_def(s);
+
+					if (one)
+						add_def(c, DEF_FLOW, line, one);
+					else
+						add_issue(c, M_WARN_CFG_SYNTAX, line);
 				} else {
 					inflow = 1;
 					flowline = line;
