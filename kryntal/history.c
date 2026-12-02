@@ -242,7 +242,7 @@ void hist_init(struct history *h)
 	memset(h, 0, sizeof(*h));
 	if (env && *env)
 		k = snprintf(h->path, sizeof(h->path), "%s", env);
-	else if (xdg && *xdg)
+	else if (xdg && *xdg == '/')
 		k = snprintf(h->path, sizeof(h->path), "%s/kryntal/history", xdg);
 	else if (home && *home)
 		k = snprintf(h->path, sizeof(h->path), "%s/.config/kryntal/history", home);

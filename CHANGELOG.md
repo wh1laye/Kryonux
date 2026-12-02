@@ -8,6 +8,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 🐚 Kryntal
 #### Fixed
+- The history file honours `XDG_CONFIG_HOME` only when it is an absolute path; an empty or relative value falls back to `~/.config/kryntal/history`, as the config, themes, profiles and flows already did
+- The screen width of text is now calculated in one place (`util.c`: UTF-8 decoding, wide CJK and emoji characters, zero-width and combining marks, ANSI escape sequences ignored) and used by both the prompt and the line editor; `dir_max`, `dir_ellipsis` and the prompt clipping count wide characters as two columns instead of one per code point
+- `make check` covers a relative and an empty `XDG_CONFIG_HOME` for the history file and `dir_max` with wide characters
 - Prefix assignments are expanded one after another, so `A=1 B=$A cmd` gives `B` the new value of `A` (also for `${A}`, for chains and for assignment-only lines); the earlier value is not touched, the values stay temporary and the command words are still expanded in the shell's own environment
 - `make check` covers `$10`, `${10}`, `${11}`, `${12}` in functions (`$10` is `${1}0`, as in POSIX shells), missing multi-digit arguments and sequential prefix assignments
 - `context` finds flows in `NAME.kryntal` files as well as `NAME.flow` files, so the flow list of the project matches `flow list` and `flow run`; names that are not valid flow names are skipped

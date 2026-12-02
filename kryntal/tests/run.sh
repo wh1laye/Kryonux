@@ -323,6 +323,29 @@ eq "semicolon sequence and trailing semicolon" "$out" 'a
 b
 c'
 
+out=$(run 'f() { echo "${10}-${11}-${12}-$10"; }; f 1 2 3 4 5 6 7 8 9 A B C')
+eq "positional arguments above nine in functions" "$out" 'A-B-C-10'
+
+out=$(run 'f() { echo "${1}0|$10|$#"; }; f a b c d e f g h i j k l')
+eq "dollar ten is the first argument followed by zero" "$out" 'a0|a0|12'
+
+out=$(run 'f() { echo "[${10}][${11}][${123456789}]"; }; f a b')
+eq "missing multi-digit positional arguments are empty" "$out" '[][][]'
+
+out=$(run 'X=5; X=1 Y=$X Z=${Y}2 sh -c '\''echo "$X $Y $Z"'\''; echo "$X"')
+eq "prefix assignments see earlier ones" "$out" '1 1 12
+5'
+
+out=$(run 'X=5; X=1 Y=$X; echo "$X $Y"')
+eq "assignment only line sees earlier ones" "$out" '1 1'
+
+out=$(run 'X=5; X=1 echo "$X"')
+eq "command words ignore prefix assignments" "$out" '5'
+
+out=$(run 'unset A; A=1 B=$A C=$B sh -c '\''echo "$A$B$C"'\''; echo "[$A]"')
+eq "prefix assignment chain is temporary" "$out" '111
+[]'
+
 out=$(run 'echo a | cat && echo b | cat')
 eq "pipelines in a chain" "$out" 'a
 b'
@@ -830,6 +853,10 @@ out=$(KRYNTAL_HISTORY="$TMP/hist-alt" "$BIN" -c 'history')
 has "KRYNTAL_HISTORY selects the file" "$out" "viaenv"
 out=$(XDG_CONFIG_HOME="$TMP/xdg" "$BIN" -c 'config')
 has "XDG_CONFIG_HOME moves the history file" "$out" "History file: $TMP/xdg/kryntal/history"
+out=$(XDG_CONFIG_HOME="relative/dir" "$BIN" -c 'config')
+has "a relative XDG_CONFIG_HOME falls back to ~/.config for the history file" "$out" "History file: $HOME/.config/kryntal/history"
+out=$(XDG_CONFIG_HOME="" "$BIN" -c 'config')
+has "an empty XDG_CONFIG_HOME falls back to ~/.config for the history file" "$out" "History file: $HOME/.config/kryntal/history"
 
 out=$("$BIN" -c 'help')
 has "help lists history" "$out" "history [N|clear]"
@@ -866,6 +893,10 @@ pcfg 'prompt = "%d"' 'dir_max = 20' 'dir_ellipsis = "~~"'
 eq "dir_ellipsis changes the ellipsis" "$(pr "$DEEP" prompt)" "~/~~/gamma/delta"
 pcfg 'prompt = "%d"' 'dir_max = 20' 'dir_style = fish'
 eq "dir_style = fish abbreviates the leading components" "$(pr "$DEEP" prompt)" "~/p/a/b/gamma/delta"
+mkdir -p "$HOME/wide/日本語日本語日本語"
+pcfg 'prompt = "%d"' 'dir_max = 10'
+eq "wide characters count as two columns in dir_max" "$(pr "$HOME/wide/日本語日本語日本語" prompt)" "...日本語"
+
 pcfg 'prompt = "%d"' 'dir_max = 0'
 eq "dir_max = 0 disables shortening" "$(pr "$DEEP" prompt)" "~/projects/alpha/beta/gamma/delta"
 pcfg 'prompt = "%D"' 'dir_max = 10'

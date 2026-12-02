@@ -128,79 +128,6 @@ static int term_cols(void)
 	return 80;
 }
 
-static unsigned decode(const char *s, size_t n, size_t *adv)
-{
-	unsigned char c = (unsigned char)s[0];
-	unsigned cp;
-	size_t len;
-	size_t i;
-
-	if (c < 0x80) {
-		*adv = 1;
-		return (unsigned)c;
-	}
-	if (c >= 0xc2 && c <= 0xdf) {
-		len = 2;
-		cp = (unsigned)c & 0x1fu;
-	} else if (c >= 0xe0 && c <= 0xef) {
-		len = 3;
-		cp = (unsigned)c & 0x0fu;
-	} else if (c >= 0xf0 && c <= 0xf4) {
-		len = 4;
-		cp = (unsigned)c & 0x07u;
-	} else {
-		*adv = 1;
-		return 0xfffdu;
-	}
-	if (len > n) {
-		*adv = 1;
-		return 0xfffdu;
-	}
-	for (i = 1; i < len; i++) {
-		unsigned char d = (unsigned char)s[i];
-
-		if ((d & 0xc0) != 0x80) {
-			*adv = 1;
-			return 0xfffdu;
-		}
-		cp = (cp << 6) | ((unsigned)d & 0x3fu);
-	}
-	*adv = len;
-	return cp;
-}
-
-static int cwidth(unsigned cp)
-{
-	if (cp < 0x20 || (cp >= 0x7f && cp < 0xa0))
-		return 0;
-	if ((cp >= 0x300 && cp <= 0x36f) || (cp >= 0x200b && cp <= 0x200f) ||
-	    (cp >= 0xfe00 && cp <= 0xfe0f) || cp == 0xfeff)
-		return 0;
-	if ((cp >= 0x1100 && cp <= 0x115f) || (cp >= 0x2e80 && cp <= 0xa4cf) ||
-	    (cp >= 0xac00 && cp <= 0xd7a3) || (cp >= 0xf900 && cp <= 0xfaff) ||
-	    (cp >= 0xfe30 && cp <= 0xfe6f) || (cp >= 0xff00 && cp <= 0xff60) ||
-	    (cp >= 0xffe0 && cp <= 0xffe6) || (cp >= 0x1f300 && cp <= 0x1f64f) ||
-	    (cp >= 0x1f900 && cp <= 0x1f9ff) || (cp >= 0x20000 && cp <= 0x3fffd))
-		return 2;
-	return 1;
-}
-
-static size_t str_width(const char *s)
-{
-	size_t n = strlen(s);
-	size_t i = 0;
-	size_t w = 0;
-
-	while (i < n) {
-		size_t a;
-		unsigned cp = decode(s + i, n - i, &a);
-
-		i += a;
-		w += (size_t)cwidth(cp);
-	}
-	return w;
-}
-
 static void adv_pos(struct pos *p, int w, int cols)
 {
 	if (w <= 0)
@@ -222,22 +149,7 @@ static void sim_str(const char *s, size_t n, struct pos *p, int cols)
 		unsigned cp;
 
 		if (c == 0x1b) {
-			i++;
-			if (i < n && s[i] == '[') {
-				i++;
-				while (i < n && !((unsigned char)s[i] >= 0x40 && (unsigned char)s[i] <= 0x7e))
-					i++;
-				if (i < n)
-					i++;
-			} else if (i < n && s[i] == ']') {
-				i++;
-				while (i < n && s[i] != '\a' && !(s[i] == 0x1b && i + 1 < n && s[i + 1] == '\\'))
-					i++;
-				if (i < n)
-					i += (s[i] == '\a') ? 1 : 2;
-			} else if (i < n) {
-				i++;
-			}
+			i += esc_len(s + i, n - i);
 			continue;
 		}
 		if (c == 1 || c == 2) {
@@ -255,9 +167,9 @@ static void sim_str(const char *s, size_t n, struct pos *p, int cols)
 			i++;
 			continue;
 		}
-		cp = decode(s + i, n - i, &a);
+		cp = utf8_decode(s + i, n - i, &a);
 		i += a;
-		adv_pos(p, cwidth(cp), cols);
+		adv_pos(p, utf8_cwidth(cp), cols);
 	}
 }
 

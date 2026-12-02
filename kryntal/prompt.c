@@ -85,24 +85,23 @@ static void sb_chr(struct sb *b, char c)
 
 static size_t cols(const char *s)
 {
-	size_t n = 0;
-
-	for (; *s; s++) {
-		if (((unsigned char)*s & 0xC0) != 0x80)
-			n++;
-	}
-	return n;
+	return str_width(s);
 }
 
 static size_t cut_bytes(const char *s, size_t c)
 {
 	size_t i = 0;
+	size_t w = 0;
+	size_t n = strlen(s);
 
-	while (s[i] && c > 0) {
-		i++;
-		while (((unsigned char)s[i] & 0xC0) == 0x80)
-			i++;
-		c--;
+	while (i < n) {
+		size_t a;
+		int cw = utf8_cwidth(utf8_decode(s + i, n - i, &a));
+
+		if (w + (size_t)cw > c)
+			break;
+		w += (size_t)cw;
+		i += a;
 	}
 	return i;
 }
@@ -110,15 +109,14 @@ static size_t cut_bytes(const char *s, size_t c)
 static const char *tail_cols(const char *s, size_t c)
 {
 	size_t total = cols(s);
+	size_t n = strlen(s);
 
-	if (total <= c)
-		return s;
-	total -= c;
-	while (total > 0) {
-		s++;
-		while (((unsigned char)*s & 0xC0) == 0x80)
-			s++;
-		total--;
+	while (total > c && *s) {
+		size_t a;
+
+		total -= (size_t)utf8_cwidth(utf8_decode(s, n, &a));
+		s += a;
+		n -= a;
 	}
 	return s;
 }

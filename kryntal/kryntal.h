@@ -251,6 +251,11 @@ struct ctxstate {
 	int scap;
 };
 
+struct kv {
+	char *name;
+	char *value;
+};
+
 struct state {
 	struct config cfg;
 	struct ctxstate ctx;
@@ -429,6 +434,7 @@ void list_free(struct list *l);
 
 int expand_fields(struct state *st, const char *raw, struct strv *out);
 char *expand_assign(struct state *st, const char *raw);
+void expand_overlay(const struct kv *kv, int n);
 
 size_t name_len(const char *s);
 int name_valid(const char *s);
@@ -507,6 +513,11 @@ const char *sug_find(const struct history *h, const char *buf);
 size_t sug_word(const char *s);
 
 char *trim(char *s);
+unsigned utf8_decode(const char *s, size_t n, size_t *adv);
+int utf8_cwidth(unsigned cp);
+size_t esc_len(const char *s, size_t n);
+size_t str_width_n(const char *s, size_t n);
+size_t str_width(const char *s);
 void die_nomem(void);
 void *xmalloc(size_t n);
 void *xrealloc(void *p, size_t n);
