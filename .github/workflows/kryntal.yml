@@ -1,0 +1,45 @@
+name: kryntal
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'kryntal/**'
+      - '.github/workflows/kryntal.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'kryntal/**'
+      - '.github/workflows/kryntal.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: build and tests (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check the tools
+        run: |
+          command -v python3
+          command -v git
+      - name: Build Kryntal with warnings as errors
+        run: make -C kryntal
+      - name: Run make check with the PTY tests
+        run: make -C kryntal check
+      - name: Check shell scripts
+        run: |
+          bash -n kryntal/install.sh kryntal/uninstall.sh
+          shellcheck -x kryntal/install.sh kryntal/uninstall.sh
+      - name: Check the PTY driver syntax
+        run: python3 -m py_compile kryntal/tests/ptydrive.py
