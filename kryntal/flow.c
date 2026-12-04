@@ -134,6 +134,9 @@ char *flow_inline_def(const char *line)
 			quote = *p;
 		} else if (*p == '\\' && p + 1 < end) {
 			p++;
+		} else if (*p == '#' && (p == body || p[-1] == ' ' || p[-1] == '\t' || p[-1] == ';')) {
+			while (p + 1 < end && p[1] != '\n')
+				p++;
 		} else if (*p == '{') {
 			depth++;
 		} else if (*p == '}') {
@@ -791,6 +794,9 @@ static void check_report(const char *flow, int step, const char *text, int *bad)
 struct lname {
 	char *name;
 	char *body;
+	int checked;
+	int step;
+	char flow[FLOW_NAME_MAX];
 };
 
 struct chk {
@@ -801,7 +807,21 @@ struct chk {
 	int nvisit;
 };
 
-static void chk_add(struct chk *c, const char *name, const char *body)
+static void check_warn(const char *flow, int step, const char *text)
+{
+	char detail[256];
+
+	snprintf(detail, sizeof(detail), "%s %d: %s", tr(M_FLOW_STEP_WORD), step, text);
+	say2(stderr, M_ERR_FLOW_CHECK, flow, detail);
+}
+
+static int word_dynamic(const char *w)
+{
+	return strchr(w, '$') != NULL || strchr(w, '`') != NULL;
+}
+
+static void chk_add(struct chk *c, const char *name, const char *body, const char *flow,
+		    int step)
 {
 	if (c->n == c->cap) {
 		c->cap = c->cap ? c->cap * 2 : 8;
@@ -809,6 +829,9 @@ static void chk_add(struct chk *c, const char *name, const char *body)
 	}
 	c->v[c->n].name = xstrdup(name);
 	c->v[c->n].body = body ? xstrdup(body) : NULL;
+	c->v[c->n].checked = 0;
+	c->v[c->n].step = step;
+	snprintf(c->v[c->n].flow, sizeof(c->v[c->n].flow), "%s", flow);
 	c->n++;
 }
 
@@ -826,7 +849,7 @@ static void chk_free(struct chk *c)
 	c->cap = 0;
 }
 
-static const struct lname *chk_local(const struct chk *c, const char *name)
+static struct lname *chk_local(const struct chk *c, const char *name)
 {
 	int i;
 
@@ -869,7 +892,7 @@ static void chk_cmd(struct state *st, struct chk *c, const struct simple *cmd, c
 	int bypass = 0;
 	int builtin_only = 0;
 	const char *w;
-	const struct lname *ln;
+	struct lname *ln;
 	const struct func *ff;
 	const char *fbody = NULL;
 	int found = 0;
@@ -886,7 +909,7 @@ static void chk_cmd(struct state *st, struct chk *c, const struct simple *cmd, c
 			if (eq && eq > cmd->words[k]) {
 				char *nm = xstrndup(cmd->words[k], (size_t)(eq - cmd->words[k]));
 
-				chk_add(c, nm, NULL);
+				chk_add(c, nm, NULL, flow, step);
 				free(nm);
 			}
 		}
@@ -902,15 +925,35 @@ static void chk_cmd(struct state *st, struct chk *c, const struct simple *cmd, c
 			return;
 	}
 	w = cmd->words[i];
-	if (!word_plain(w))
+	if (!word_plain(w)) {
+		if (word_dynamic(w)) {
+			char *m = msg_fmt(M_FLOW_DYN_CMD, w, NULL);
+			char text[FLOW_NAME_MAX + 160];
+
+			snprintf(text, sizeof(text), "%s", m);
+			free(m);
+			check_warn(flow, step, text);
+		}
 		return;
-	if (builtin_only)
+	}
+	if (builtin_only) {
+		if (!builtin_find(w, 1)) {
+			char text[FLOW_NAME_MAX + 160];
+			char *m = fname ? msg_fmt(M_FLOW_BAD_FN_BUILTIN, w, fname) :
+					  msg_fmt(M_FLOW_BAD_BUILTIN, w, NULL);
+
+			snprintf(text, sizeof(text), "%s", m);
+			free(m);
+			check_report(flow, step, text, bad);
+		}
 		return;
+	}
 	ln = bypass ? NULL : chk_local(c, w);
 	ff = bypass ? NULL : func_find(st, w);
 	if (ln) {
 		found = 1;
 		fbody = ln->body;
+		ln->checked = 1;
 	} else if (ff) {
 		found = 1;
 		fbody = ff->body;
@@ -951,8 +994,15 @@ static void chk_body(struct state *st, struct chk *c, const char *body, const ch
 	int j;
 	int k;
 
-	if (list_parse(body, &l, tok, sizeof(tok)) != PARSE_OK)
+	if (list_parse(body, &l, tok, sizeof(tok)) != PARSE_OK) {
+		char text[FLOW_NAME_MAX + 160];
+		char *m = msg_fmt(M_FLOW_BAD_FN_SYNTAX, fname ? fname : "", NULL);
+
+		snprintf(text, sizeof(text), "%s", m);
+		free(m);
+		check_report(flow, step, text, bad);
 		return;
+	}
 	for (j = 0; j < l.n; j++) {
 		const struct pipeline *pl = &l.items[j].pl;
 
@@ -980,7 +1030,7 @@ static void check_flow(struct state *st, struct chk *c, const struct flowdef *d,
 		fr = fn_scan(step, &fi);
 		if (fr == FN_DONE) {
 			if (fi.name)
-				chk_add(c, fi.name, fi.body ? fi.body : "");
+				chk_add(c, fi.name, fi.body ? fi.body : "", d->name, i + 1);
 			fn_info_free(&fi);
 			continue;
 		}
@@ -1034,6 +1084,29 @@ static void check_flow(struct state *st, struct chk *c, const struct flowdef *d,
 	}
 }
 
+static void chk_unused(struct state *st, struct chk *c, int *bad)
+{
+	int i;
+
+	for (i = 0; i < c->n; i++) {
+		char flow[FLOW_NAME_MAX];
+		char *name;
+		int step;
+
+		if (!c->v[i].body || c->v[i].checked)
+			continue;
+		c->v[i].checked = 1;
+		snprintf(flow, sizeof(flow), "%s", c->v[i].flow);
+		step = c->v[i].step;
+		name = xstrdup(c->v[i].name);
+		c->visit[0] = name;
+		c->nvisit = 1;
+		chk_body(st, c, c->v[i].body, flow, step, name, bad);
+		c->nvisit = 0;
+		free(name);
+	}
+}
+
 static int flow_check(struct state *st, const char *name)
 {
 	struct flowdef d;
@@ -1061,6 +1134,7 @@ static int flow_check(struct state *st, const char *name)
 	}
 	memset(&c, 0, sizeof(c));
 	check_flow(st, &c, &d, chain, 1, &bad);
+	chk_unused(st, &c, &bad);
 	chk_free(&c);
 	snprintf(count, sizeof(count), "%d", d.steps.n);
 	if (!bad)

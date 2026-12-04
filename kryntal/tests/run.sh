@@ -1653,7 +1653,8 @@ printf '%s\n' 'echo hi | kzq_nosuch_p | cat' > "$FD/chkpipe.flow"
 printf '%s\n' 'echo a' 'kzq_nosuch_a arg' 'X=1 kzq_nosuch_b' 'command kzq_nosuch_c' > "$FD/chkcmd.flow"
 printf '%s\n' 'g() { echo a; kzq_nosuch_f; }' 'g' > "$FD/chkfn.flow"
 printf '%s\n' 'g() { echo a | kzq_nosuch_f; }' 'echo x' > "$FD/chkfnunused.flow"
-printf '%s\n' 'h() { k() { :; }; k; }' 'h' '$UNSET_CMD' '"quoted"' './local-script' > "$FD/chkskip.flow"
+printf '%s\n' 'h() { :; }' 'h' '$UNSET_CMD' '"quoted"' './local-script' > "$FD/chkskip.flow"
+printf '%s\n' 'h() { k() { :; }; k; }' 'h' > "$FD/chknestfn.flow"
 printf '%s\n' 'flow run chkcmd' > "$FD/chknest.flow"
 out=$(fb -c 'flow check chkok' 2>&1)
 has "flow check accepts builtins, aliases, functions and programs" "$out" "Flow chkok is valid, steps: 9"
@@ -1672,7 +1673,9 @@ out=$(fb -c 'flow check chkfn' 2>&1)
 has "flow check finds a missing command inside a function" "$out" "'kzq_nosuch_f' in function 'g'"
 has "flow check reports the calling step of a function" "$out" "step 2"
 out=$(fb -c 'flow check chkfnunused' 2>&1)
-has "flow check does not check functions that are never called" "$out" "is valid"
+has "flow check checks functions that are never called" "$out" "step 1: command not found: 'kzq_nosuch_f' in function 'g'"
+fb -c 'flow check chkfnunused' >/dev/null 2>&1
+eq "an uncalled function with a missing command returns 1" "$?" "1"
 out=$(fb -c 'flow check chkskip' 2>&1)
 has "flow check skips words it cannot resolve statically" "$out" "is valid"
 out=$(fb -c 'flow check chknest' 2>&1)
@@ -1680,6 +1683,45 @@ has "flow check reports missing commands of nested flows" "$out" "'chkcmd': step
 out=$(KRYNTAL_LANG=ru fb -c 'flow check chkcmd' 2>&1)
 has "flow check messages are translated" "$out" "команда не найдена: 'kzq_nosuch_a'"
 printf '%s\n' 'zf' > "$FD/chksess.flow"
+printf '%s\n' 'echo a' 'builtin kzq_nosuch_bi' 'builtin cd /' > "$FD/chkbi.flow"
+printf '%s\n' 'g() { builtin kzq_nosuch_bf; }' 'g' > "$FD/chkbifn.flow"
+printf '%s\n' 'echo x' 'g() { echo "open; }' > "$FD/chkbadbody.flow"
+printf '%s\n' 'echo x' '$KZQ_CMD arg' 'g() { $KZQ_INNER; }' 'g' > "$FD/chkdyn.flow"
+printf '%s\n' 'u() { echo a; }' 'v() { echo b; }' 'u' > "$FD/chkunusedok.flow"
+out=$(fb -c 'flow check chkbi' 2>&1)
+has "flow check reports a builtin that does not exist" "$out" "step 2: not a shell builtin: 'kzq_nosuch_bi'"
+lacks "flow check accepts an existing builtin after builtin" "$out" "'cd'"
+fb -c 'flow check chkbi' >/dev/null 2>&1
+eq "a missing builtin returns 1" "$?" "1"
+out=$(fb -c 'flow check chkbifn' 2>&1)
+has "flow check reports a missing builtin inside a function" "$out" "not a shell builtin: 'kzq_nosuch_bf' in function 'g'"
+out=$(KRYNTAL_LANG=ru fb -c 'flow check chkbi' 2>&1)
+has "the missing builtin message is translated" "$out" "не встроенная команда оболочки: 'kzq_nosuch_bi'"
+out=$(fb -c 'flow check chknestfn' 2>&1)
+has "flow check reports a function body it cannot parse" "$out" "invalid syntax in the body of function 'h'"
+fb -c 'flow check chknestfn' >/dev/null 2>&1
+eq "an invalid function body returns 1" "$?" "1"
+out=$(fb -c 'flow check chkbadbody' 2>&1)
+has "flow check reports invalid syntax of a function body" "$out" "syntax error"
+out=$(fb -c 'flow check chkdyn' 2>&1)
+has "flow check reports a dynamic command name" "$out" "command name '\$KZQ_CMD' is dynamic and cannot be checked statically"
+has "flow check reports a dynamic command name in a function" "$out" "command name '\$KZQ_INNER' is dynamic"
+has "a dynamic command name is not an error" "$out" "is valid"
+out=$(KRYNTAL_LANG=ru fb -c 'flow check chkdyn' 2>&1)
+has "the dynamic command message is translated" "$out" "динамическое"
+out=$(fb -c 'flow check chkunusedok' 2>&1)
+has "uncalled valid functions pass flow check" "$out" "is valid"
+lacks "uncalled valid functions are not reported" "$out" "not found"
+printf '%s\n' 'flow kzqinl { echo a # c; kzq_nosuch_i; echo b }' 'flow kzqinm { echo a; echo "x # y; z"; echo b # c; d }' > "$TMP/flowinl"
+fq() { env KRYNTAL_CONFIG="$TMP/flowinl" KRYNTAL_FLOWS="$FD" KRYNTAL_PROFILES="$PD" KRYNTAL_HISTORY="$FH" "$ABSBIN" "$@"; }
+out=$(fq -c 'flow show kzqinl' 2>&1)
+has "a semicolon in an inline comment does not split steps" "$out" "1  echo a # c; kzq_nosuch_i; echo b"
+lacks "a semicolon in an inline comment adds no second step" "$out" "2  "
+out=$(fq -c 'flow check kzqinl' 2>&1)
+has "flow check ignores commands inside an inline comment" "$out" "is valid, steps: 1"
+out=$(fq -c 'flow show kzqinm' 2>&1)
+has "a quoted hash does not start a comment" "$out" "2  echo \"x # y; z\""
+has "steps after an inline comment keep their own lines" "$out" "3  echo b # c; d"
 out=$(fb -c 'zf() { kzq_nosuch_u; }; flow check chksess' 2>&1)
 has "flow check checks functions defined in the session" "$out" "'kzq_nosuch_u' in function 'zf'"
 out=$(fb -c 'export PATH=/kzq_nodir; flow check chkpipe' 2>&1)

@@ -249,6 +249,14 @@
 	  "команда не найдена: '{}'") \
 	X(M_FLOW_BAD_FN_CMD, "command not found: '{}' in function '{}'", \
 	  "команда не найдена: '{}' в функции '{}'") \
+	X(M_FLOW_BAD_BUILTIN, "not a shell builtin: '{}'", \
+	  "не встроенная команда оболочки: '{}'") \
+	X(M_FLOW_BAD_FN_BUILTIN, "not a shell builtin: '{}' in function '{}'", \
+	  "не встроенная команда оболочки: '{}' в функции '{}'") \
+	X(M_FLOW_BAD_FN_SYNTAX, "invalid syntax in the body of function '{}'", \
+	  "некорректный синтаксис в теле функции '{}'") \
+	X(M_FLOW_DYN_CMD, "command name '{}' is dynamic and cannot be checked statically", \
+	  "имя команды '{}' динамическое, его нельзя проверить статически") \
 	X(M_FLOW_BAD_CYCLE, "the flow calls itself", \
 	  "сценарий вызывает сам себя") \
 	X(M_FLOW_BAD_DEPTH, "nesting is too deep", \

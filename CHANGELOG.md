@@ -34,6 +34,12 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - `flow check NAME` now also verifies that every command exists: built-ins, aliases (including aliases defined by earlier steps), functions (including functions defined by earlier steps or in the session) and programs in `PATH`; every command of a pipeline is checked, commands after prefix assignments and after `command` are checked, and the body of every function a step calls is checked too, with the report naming the function (`command not found: 'x' in function 'f'`); words that need expansion or a path (`$VAR`, quotes, `./tool`) are skipped
 - `flow NAME` for a flow that does not exist reports `flow not found, see 'flow list'` (English and Russian) and exits with `1` instead of printing the usage; an invalid flow name still prints the usage
 - `make check` covers the new `flow check` rules and the `flow not found` message
+- `flow check` verifies the command after `builtin`: `builtin nonexistent_command` is reported as `not a shell builtin: 'x'` (also inside functions, English and Russian) instead of being skipped
+- `flow check` no longer exits silently when the body of a function cannot be parsed; it reports `invalid syntax in the body of function 'f'` with the step and fails
+- `flow check` checks the body of every function declared in the flow, also when the flow never calls it; functions that were already checked through a call are not reported twice
+- `flow check` states that a command name that needs expansion (`$MY_COMMAND`, command substitution) is dynamic and cannot be checked statically; this is a warning and does not fail the check
+- A `;` inside a `# ...` comment of an inline flow (`flow NAME { ... }` in the config file) no longer splits the steps; the comment runs to the end of the line, while a quoted `#`, `$#` and `a#b` are not comments
+- `make check` covers the `builtin` check, uncalled functions, unparsable function bodies, dynamic command names and `;` in inline comments
 
 #### Added
 - Tab completion for Context: `context` offers the subcommands `list`, `use`, `auto`, `off`, `refresh`, `doctor`, `trust` and `untrust`; `context use` offers the names of the available profiles (from `NAME.profile` files) and nothing after the name has been typed; `trust` and `untrust` complete directories
