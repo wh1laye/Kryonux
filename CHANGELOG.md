@@ -8,6 +8,14 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 🐚 Kryntal
 #### Fixed
+- Prefix assignments are applied one after another while the line is expanded and restored before the command words, redirects and the command itself are expanded, so `X=5; X=1 Y=$X` gives `Y=1`, `X=1 echo "$X"` still prints `5`, and a failed expansion leaves the shell variables unchanged (`exec.c`, `env.c`: `var_restore`)
+- A script file no longer loads the aliases and functions of the config file; `-c` and interactive sessions still do
+- The built-in palettes follow the documented roles: `git` is blue, `git_dirty` red, `git_staged` green and `git_untracked` yellow in `default`; `nord`, `dracula` and the `gruvbox` theme colour the directory without bold; `solarized` uses 256-colour indexes
+- A whitespace-only prompt separator is no longer coloured, so the status segment keeps a plain space before `rc=N`
+- An empty `symbol` is reported as an invalid value; `config` prints `theme =` when no theme is active and prints `git_dirty`, `git_staged` and `git_untracked` without quotes
+- `retry` usage, `help retry` and the overview mention `-y, --yes` and the `Run it again? [y/N]` question; `help pwd`, `help :`, `help config` and `help version` have examples in English and Russian
+- A failed build whose output matches no known pattern says that the cause was not recognised (`причина не определена`) instead of implying a diagnosis; `help recovery` describes it
+- `tests/ptydrive.py` validates `PTY_COLS` and `PTY_ROWS`, writes input completely, tolerates a vanished child and a closed output pipe, and always kills and reaps the child and closes the terminal
 - Completion of an unfinished `${` no longer closes the brace twice when `}` already follows the cursor, and a cursor position past the end of the line is clamped to the line length instead of being read out of bounds
 - The history file honours `XDG_CONFIG_HOME` only when it is an absolute path; an empty or relative value falls back to `~/.config/kryntal/history`, as the config, themes, profiles and flows already did
 - The screen width of text is now calculated in one place (`util.c`: UTF-8 decoding, wide CJK and emoji characters, zero-width and combining marks, ANSI escape sequences ignored) and used by both the prompt and the line editor; `dir_max`, `dir_ellipsis` and the prompt clipping count wide characters as two columns instead of one per code point

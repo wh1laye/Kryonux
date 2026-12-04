@@ -64,25 +64,44 @@ static void rcmd_free(struct rcmd *rc)
 	memset(rc, 0, sizeof(*rc));
 }
 
+static void restore_olds(struct state *st, const struct rcmd *rc, char **olds)
+{
+	int i;
+
+	for (i = rc->nas - 1; i >= 0; i--) {
+		var_restore(st, rc->as[i].name, olds[i]);
+		free(olds[i]);
+	}
+	free(olds);
+}
+
 static int rcmd_expand(struct state *st, const struct simple *s, struct rcmd *rc)
 {
 	int i = 0;
 	int declare;
+	char **olds = NULL;
 
 	memset(rc, 0, sizeof(*rc));
 	rc->as = xmalloc((size_t)(s->nwords + 1) * sizeof(*rc->as));
 	rc->rd = xmalloc((size_t)(s->nredirs + 1) * sizeof(*rc->rd));
+	olds = xmalloc((size_t)(s->nwords + 1) * sizeof(*olds));
 	while (i < s->nwords && is_assign_word(s->words[i])) {
 		size_t n = name_len(s->words[i]);
 		char *val = expand_assign(st, s->words[i] + n + 1);
+		const char *cur;
 
 		if (!val)
 			goto fail;
 		rc->as[rc->nas].name = xstrndup(s->words[i], n);
 		rc->as[rc->nas].value = val;
+		cur = var_get(st, rc->as[rc->nas].name);
+		olds[rc->nas] = cur ? xstrdup(cur) : NULL;
+		var_assign(st, rc->as[rc->nas].name, val);
 		rc->nas++;
 		i++;
 	}
+	restore_olds(st, rc, olds);
+	olds = NULL;
 	declare = i < s->nwords && (strcmp(s->words[i], "export") == 0 ||
 				    strcmp(s->words[i], "local") == 0 ||
 				    strcmp(s->words[i], "alias") == 0);
@@ -144,6 +163,8 @@ static int rcmd_expand(struct state *st, const struct simple *s, struct rcmd *rc
 	return 0;
 
 fail:
+	if (olds)
+		restore_olds(st, rc, olds);
 	rcmd_free(rc);
 	return -1;
 }

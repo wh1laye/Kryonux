@@ -397,8 +397,8 @@
 	  "Type 'help COMMAND' for details; topics: syntax, editing, functions, recovery.", \
 	  "Введите 'help КОМАНДА' для подробностей; темы: syntax, editing, functions, recovery.") \
 	X(M_HELP_RETRY, \
-	  "  retry [-s]          repeat the last failed command in its directory", \
-	  "  retry [-s]          повторить последнюю неудачную команду в её каталоге") \
+	  "  retry [-s] [-y]     repeat the last failed command in its directory", \
+	  "  retry [-s] [-y]     повторить последнюю неудачную команду в её каталоге") \
 	X(M_CFG_RECOVERY, \
 	  "recovery = {}", \
 	  "recovery = {}") \
@@ -406,8 +406,8 @@
 	  "kryntal: retry: no failed command to repeat", \
 	  "kryntal: retry: нет неудачной команды для повтора") \
 	X(M_ERR_RETRY_USAGE, \
-	  "kryntal: retry: usage: retry [-s | --show]", \
-	  "kryntal: retry: использование: retry [-s | --show]") \
+	  "kryntal: retry: usage: retry [-s | --show] [-y | --yes]", \
+	  "kryntal: retry: использование: retry [-s | --show] [-y | --yes]") \
 	X(M_ERR_RETRY_CD, \
 	  "kryntal: retry: {}", \
 	  "kryntal: retry: {}") \
@@ -607,8 +607,8 @@
 	  "  hint: '{}' was killed (SIGKILL), often by the out-of-memory killer; check memory with: free -h  and use fewer parallel jobs, for example make -j2", \
 	  "  подсказка: '{}' убита (SIGKILL), часто из-за нехватки памяти; проверьте память: free -h  и уменьшите число параллельных задач, например make -j2") \
 	X(M_REC_BUILD_FAILED, \
-	  "  hint: build failed (exit status {}): fix the first error reported above, later ones are often follow-ups; then run 'retry'", \
-	  "  подсказка: сборка завершилась ошибкой (код {}): исправьте первую ошибку выше, следующие часто вторичны; затем выполните 'retry'") \
+	  "  hint: build failed (exit status {}), the cause was not recognised: fix the first error reported above, later ones are often follow-ups; then run 'retry'", \
+	  "  подсказка: сборка завершилась ошибкой (код {}), причина не определена: исправьте первую ошибку выше, следующие часто вторичны; затем выполните 'retry'") \
 	X(M_REC_BUILD_NOMAKE, \
 	  "  hint: no Makefile in this directory; go to the project root with cd, or look for CMakeLists.txt, configure or meson.build", \
 	  "  подсказка: в этом каталоге нет Makefile; перейдите в корень проекта через cd или поищите CMakeLists.txt, configure или meson.build") \
@@ -741,12 +741,20 @@
 	  "\n" \
 	  "Usage: pwd\n" \
 	  "\n" \
-	  "Prints the absolute path of the current directory.", \
+	  "Prints the absolute path of the current directory.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  pwd\n" \
+	  "  cd /tmp; pwd", \
 	  "pwd - показать рабочий каталог\n" \
 	  "\n" \
 	  "Использование: pwd\n" \
 	  "\n" \
-	  "Выводит абсолютный путь текущего каталога.") \
+	  "Выводит абсолютный путь текущего каталога.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  pwd\n" \
+	  "  cd /tmp; pwd") \
 	X(M_HP_EXPORT, \
 	  "export - export variables to the environment\n" \
 	  "\n" \
@@ -920,13 +928,21 @@
 	  "Usage: : [ARG...]\n" \
 	  "\n" \
 	  "Does nothing and succeeds with status 0. Handy as a placeholder in a\n" \
-	  "function body or in a condition that must always be true.", \
+	  "function body or in a condition that must always be true.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  :\n" \
+	  "  : && echo yes", \
 	  ": - ничего не делать\n" \
 	  "\n" \
 	  "Использование: : [АРГУМЕНТ...]\n" \
 	  "\n" \
 	  "Ничего не делает и завершается с кодом 0. Удобна как заглушка в теле\n" \
-	  "функции или в условии, которое всегда должно быть истинным.") \
+	  "функции или в условии, которое всегда должно быть истинным.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  :\n" \
+	  "  : && echo yes") \
 	X(M_HP_ECHO, \
 	  "echo - print the arguments\n" \
 	  "\n" \
@@ -988,7 +1004,11 @@
 	  "came from, prompt and colours, Git, highlight, suggest, context, recovery,\n" \
 	  "the history file and the number of aliases and functions. Values are\n" \
 	  "changed in the config file (a commented copy is installed as\n" \
-	  "config.example); restart Kryntal to apply them.", \
+	  "config.example); restart Kryntal to apply them.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  config\n" \
+	  "  config | grep palette", \
 	  "config - показать действующую конфигурацию\n" \
 	  "\n" \
 	  "Использование: config\n" \
@@ -997,7 +1017,11 @@
 	  "источник, приглашение и цвета, Git, highlight, suggest, context, recovery,\n" \
 	  "файл истории и число алиасов и функций. Значения меняются в файле\n" \
 	  "конфигурации (закомментированный образец ставится как config.example);\n" \
-	  "чтобы применить их, перезапустите Kryntal.") \
+	  "чтобы применить их, перезапустите Kryntal.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  config\n" \
+	  "  config | grep palette") \
 	X(M_HP_HISTORY, \
 	  "history - show or clear the command history\n" \
 	  "\n" \
@@ -1147,16 +1171,24 @@
 	  "\n" \
 	  "Usage: version\n" \
 	  "\n" \
-	  "Prints the Kryntal version. 'kryntal --version' does the same from outside.", \
+	  "Prints the Kryntal version. 'kryntal --version' does the same from outside.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  version\n" \
+	  "  kryntal --version", \
 	  "version - показать версию\n" \
 	  "\n" \
 	  "Использование: version\n" \
 	  "\n" \
-	  "Выводит версию Kryntal. То же делает 'kryntal --version' снаружи.") \
+	  "Выводит версию Kryntal. То же делает 'kryntal --version' снаружи.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  version\n" \
+	  "  kryntal --version") \
 	X(M_HP_RETRY, \
 	  "retry - repeat the last failed command\n" \
 	  "\n" \
-	  "Usage: retry [-s | --show]\n" \
+	  "Usage: retry [-s | --show] [-y | --yes]\n" \
 	  "\n" \
 	  "Runs the last command line that ended with a non-zero status again,\n" \
 	  "exactly as it was typed, in the directory where it first ran. If you have\n" \
@@ -1166,18 +1198,23 @@
 	  "it for another try. Commands that you fixed in between (a chmod, a\n" \
 	  "mkdir, an installed package) are the typical use.\n" \
 	  "\n" \
+	  "Before running, retry shows the command and asks 'Run it again? [y/N]'.\n" \
+	  "Only y or yes starts it; anything else cancels.\n" \
+	  "\n" \
 	  "-s, --show   print the stored command, its status and its directory\n" \
 	  "             without running it\n" \
+	  "-y, --yes    run at once without asking (cannot be combined with -s)\n" \
 	  "\n" \
 	  "Only interactive input and piped input are remembered, not scripts.\n" \
 	  "\n" \
 	  "Examples:\n" \
 	  "  make\n" \
 	  "  retry\n" \
-	  "  retry -s", \
+	  "  retry -s\n" \
+	  "  retry -y", \
 	  "retry - повторить последнюю неудачную команду\n" \
 	  "\n" \
-	  "Использование: retry [-s | --show]\n" \
+	  "Использование: retry [-s | --show] [-y | --yes]\n" \
 	  "\n" \
 	  "Заново выполняет последнюю командную строку, завершившуюся с ненулевым\n" \
 	  "кодом, ровно в том виде, как она была введена, и в каталоге, где она\n" \
@@ -1187,14 +1224,19 @@
 	  "неудачный сохраняет её для новой попытки. Типичный случай - команда,\n" \
 	  "которую вы исправили между попытками (chmod, mkdir, установленный пакет).\n" \
 	  "\n" \
+	  "Перед запуском retry показывает команду и спрашивает 'Запустить снова? [y/N]'.\n" \
+	  "Запускает только ответ y или д; любой другой отменяет.\n" \
+	  "\n" \
 	  "-s, --show   показать сохранённую команду, её код и каталог, не запуская\n" \
+	  "-y, --yes    запустить сразу, не спрашивая (нельзя сочетать с -s)\n" \
 	  "\n" \
 	  "Запоминается только интерактивный и конвейерный ввод, но не скрипты.\n" \
 	  "\n" \
 	  "Примеры:\n" \
 	  "  make\n" \
 	  "  retry\n" \
-	  "  retry -s") \
+	  "  retry -s\n" \
+	  "  retry -y") \
 	X(M_HP_SYNTAX, \
 	  "syntax - quoting, variables, pipes and redirects\n" \
 	  "\n" \
@@ -1297,6 +1339,10 @@
 	  "After fixing the cause run 'retry' to repeat the failed command in its\n" \
 	  "directory (see: help retry).\n" \
 	  "\n" \
+	  "When a failed build matches none of the known patterns, the hint says\n" \
+	  "that the cause was not recognised; such failures are reported as undetermined\n" \
+	  "and no cause is guessed.\n" \
+	  "\n" \
 	  "Settings: 'recovery = on | off' in the config file (default on) and\n" \
 	  "'lang = en | ru' for the language of the hints. Hints appear only in\n" \
 	  "interactive sessions, never in scripts, -c or piped input.", \
@@ -1322,6 +1368,9 @@
 	  "\n" \
 	  "Исправив причину, выполните 'retry', чтобы повторить неудачную команду\n" \
 	  "в её каталоге (см.: help retry).\n" \
+	  "\n" \
+	  "Если неудачная сборка не подходит ни под один известный образец,\n" \
+	  "подсказка сообщает, что причина не определена; причина не выдумывается.\n" \
 	  "\n" \
 	  "Настройки: 'recovery = on | off' в файле конфигурации (по умолчанию on)\n" \
 	  "и 'lang = en | ru' для языка подсказок. Подсказки появляются только\n" \

@@ -443,6 +443,7 @@ int name_valid(const char *s);
 const char *var_get(struct state *st, const char *name);
 void var_assign(struct state *st, const char *name, const char *value);
 void var_export(struct state *st, const char *name, const char *value);
+void var_restore(struct state *st, const char *name, const char *old);
 void var_unset(struct state *st, const char *name);
 void vars_free(struct state *st);
 void env_print(void);

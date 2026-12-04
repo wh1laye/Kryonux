@@ -43,12 +43,12 @@ static const char *const base_colors[8] = {
 
 static const struct palette palettes[] = {
 	{ "default", { "bold+cyan", "green", "bold+red", "gray", "green", "yellow", "gray", "yellow",
-		       "magenta", "yellow", "green", "bright_blue" } },
-	{ "solarized", { "bold+#268bd2", "#859900", "bold+#dc322f", "#586e75", "#859900", "#b58900",
-			 "#586e75", "#b58900", "#6c71c4", "#cb4b16", "#859900", "#2aa198" } },
-	{ "nord", { "bold+#88c0d0", "#a3be8c", "bold+#bf616a", "#616e88", "#a3be8c", "#ebcb8b",
+		       "blue", "red", "green", "yellow" } },
+	{ "solarized", { "37", "64", "bold+160", "66", "64", "136", "66", "136",
+			 "61", "166", "64", "37" } },
+	{ "nord", { "#88c0d0", "#a3be8c", "bold+#bf616a", "#616e88", "#a3be8c", "#ebcb8b",
 		    "#616e88", "#ebcb8b", "#b48ead", "#d08770", "#a3be8c", "#81a1c1" } },
-	{ "dracula", { "bold+#8be9fd", "#50fa7b", "bold+#ff5555", "#6272a4", "#50fa7b", "#f1fa8c",
+	{ "dracula", { "#8be9fd", "#50fa7b", "bold+#ff5555", "#6272a4", "#50fa7b", "#f1fa8c",
 		       "#6272a4", "#f1fa8c", "#bd93f9", "#ffb86c", "#50fa7b", "#ff79c6" } },
 	{ "mono", { "bold", "none", "bold+underline", "dim", "none", "none", "dim", "dim",
 		    "bold", "bold", "none", "dim" } },
@@ -343,6 +343,19 @@ static void emit(struct rx *x, int role, const char *text)
 	}
 }
 
+static void emit_sep(struct rx *x, const char *text)
+{
+	const char *c;
+
+	for (c = text; *c; c++) {
+		if (*c != ' ' && *c != '\t') {
+			emit(x, PC_SEP, text);
+			return;
+		}
+	}
+	sb_str(&x->b, text);
+}
+
 static void color_open(struct rx *x, const char *s, size_t n)
 {
 	char sgr[128];
@@ -523,8 +536,11 @@ int prompt_cfg_key(struct config *c, const char *key, const char *val)
 		p->palette_set = 1;
 		return 0;
 	}
-	if (strcasecmp(key, "symbol") == 0)
+	if (strcasecmp(key, "symbol") == 0) {
+		if (!val[0])
+			return 1;
 		return set_text(p->symbol, sizeof(p->symbol), val);
+	}
 	if (strcasecmp(key, "symbol_error") == 0)
 		return set_text(p->symbol_error, sizeof(p->symbol_error), val);
 	if (strcasecmp(key, "symbol_root") == 0)
@@ -889,12 +905,12 @@ static void tok_status(struct rx *x)
 	int r;
 
 	if (x->st->status != 0) {
-		emit(x, PC_SEP, p->separator);
+		emit_sep(x, p->separator);
 		r = snprintf(text, sizeof(text), "%s%d", p->status_error, x->st->status);
 		(void)r;
 		emit(x, PC_ERR, text);
 	} else if (p->status_ok[0]) {
-		emit(x, PC_SEP, p->separator);
+		emit_sep(x, p->separator);
 		emit(x, PC_OK, p->status_ok);
 	}
 }
@@ -904,7 +920,7 @@ static void tok_duration(struct rx *x)
 	if (x->st->last_ms > 0 && x->st->last_ms >= x->p->duration_min) {
 		char *d = prompt_duration(x->st->last_ms);
 
-		emit(x, PC_SEP, x->p->separator);
+		emit_sep(x, x->p->separator);
 		emit(x, PC_DUR, d);
 		free(d);
 	}
@@ -924,7 +940,7 @@ static void tok_git(struct rx *x)
 	n = strlen(p->git_prefix) + strlen(br) + 1;
 	text = xmalloc(n);
 	snprintf(text, n, "%s%s", p->git_prefix, br);
-	emit(x, PC_SEP, p->separator);
+	emit_sep(x, p->separator);
 	emit(x, PC_GIT, text);
 	free(text);
 	free(br);
@@ -1123,8 +1139,7 @@ void prompt_config_print(const struct config *c)
 	int i;
 
 	pline("palette", p->palette_set ? p->palette : (p->td.has_palette ? p->td.palette : "default"), 0);
-	if (p->theme[0])
-		pline("theme", p->theme, 0);
+	pline("theme", p->theme, 0);
 	for (i = 0; i < PC_COUNT; i++) {
 		int r = snprintf(key, sizeof(key), "color_%s", role_names[i]);
 
@@ -1147,8 +1162,8 @@ void prompt_config_print(const struct config *c)
 	pnum("git_timeout", p->git_timeout);
 	pnum("git_max", p->git_max);
 	pline("git_prefix", p->git_prefix, 1);
-	pline("git_staged", p->git_staged, 1);
-	pline("git_dirty", p->git_dirty, 1);
-	pline("git_untracked", p->git_untracked, 1);
+	pline("git_staged", p->git_staged, 0);
+	pline("git_dirty", p->git_dirty, 0);
+	pline("git_untracked", p->git_untracked, 0);
 	pline("git_clean", p->git_clean, 1);
 }

@@ -121,7 +121,8 @@ int main(int argc, char **argv)
 	hist_init(&st.hist);
 	st.arg0 = xstrdup("kryntal");
 	st.interactive = !cmd && !script && isatty(STDIN_FILENO) && isatty(STDOUT_FILENO);
-	config_apply(&st);
+	if (!script || cmd)
+		config_apply(&st);
 	context_auto(&st);
 
 	if (cmd) {

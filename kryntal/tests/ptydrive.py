@@ -34,7 +34,7 @@ def decode(text):
                 j += 1
             out.append(v & 255)
             i = j
-        elif d == ord("x") and i + 3 < n + 0 and all(chr(b) in "0123456789abcdefABCDEF" for b in data[i + 2:i + 4]):
+        elif d == ord("x") and i + 3 < n and all(chr(b) in "0123456789abcdefABCDEF" for b in data[i + 2:i + 4]):
             out.append(int(data[i + 2:i + 4].decode(), 16))
             i += 4
         elif d in simple:
@@ -64,6 +64,8 @@ def pump(fd, pid, sink, limit):
             ready, _, _ = select.select([fd], [], [], 0.04)
         except InterruptedError:
             continue
+        except (OSError, ValueError):
+            return False
         if ready:
             try:
                 chunk = os.read(fd, 65536)
@@ -80,41 +82,48 @@ def pump(fd, pid, sink, limit):
             return True
 
 
-def main():
-    if len(sys.argv) < 2:
-        sys.stderr.write("usage: ptydrive.py PROGRAM [INPUT...]\n")
-        return 2
-    prog = sys.argv[1]
-    inputs = [decode(a) for a in sys.argv[2:]]
-    cols = int(os.environ.get("PTY_COLS", "80"))
-    rows = int(os.environ.get("PTY_ROWS", "24"))
+def env_int(name, default):
+    raw = os.environ.get(name, str(default))
+    try:
+        value = int(raw)
+    except ValueError:
+        sys.stderr.write("ptydrive: %s must be a positive integer, got %r\n" % (name, raw))
+        return None
+    if value <= 0 or value > 65535:
+        sys.stderr.write("ptydrive: %s must be a positive integer, got %r\n" % (name, raw))
+        return None
+    return value
 
-    pid, fd = os.forkpty()
-    if pid == 0:
-        try:
-            os.execv(prog, [prog])
-        except OSError as e:
-            sys.stderr.write("ptydrive: cannot run %s: %s\n" % (prog, e.strerror))
-            os._exit(127)
 
-    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
-    sink = sys.stdout.buffer
-    alive = pump(fd, pid, sink, STEP_LIMIT)
-    for data in inputs:
-        if not alive:
-            break
+def send(fd, data):
+    view = memoryview(data)
+    while view:
         try:
-            os.write(fd, data)
+            written = os.write(fd, view)
+        except InterruptedError:
+            continue
         except OSError:
-            break
-        alive = pump(fd, pid, sink, STEP_LIMIT)
+            return False
+        view = view[written:]
+    return True
 
+
+def reap(pid, flags):
+    try:
+        return os.waitpid(pid, flags)
+    except InterruptedError:
+        return 0, 0
+    except ChildProcessError:
+        return pid, 0
+
+
+def finish(fd, pid, alive, sink):
     deadline = time.monotonic() + EXIT_LIMIT
     status = None
     while time.monotonic() < deadline:
         if alive:
-            alive = pump(fd, pid, sink, 0.2) or False
-        done, st = os.waitpid(pid, os.WNOHANG)
+            alive = pump(fd, pid, sink, 0.2)
+        done, st = reap(pid, os.WNOHANG)
         if done:
             status = st
             break
@@ -125,13 +134,16 @@ def main():
             os.kill(pid, signal.SIGKILL)
         except OSError:
             pass
-        _, status = os.waitpid(pid, 0)
-        code = 124
-    elif os.WIFEXITED(status):
-        code = os.WEXITSTATUS(status)
-    else:
-        code = 128 + os.WTERMSIG(status)
+        reap(pid, 0)
+        return 124
+    if os.WIFEXITED(status):
+        return os.WEXITSTATUS(status)
+    if os.WIFSIGNALED(status):
+        return 128 + os.WTERMSIG(status)
+    return 1
 
+
+def drain(fd, sink):
     while True:
         try:
             ready, _, _ = select.select([fd], [], [], 0.05)
@@ -144,7 +156,64 @@ def main():
         except OSError:
             break
     sink.flush()
-    os.close(fd)
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.stderr.write("usage: ptydrive.py PROGRAM [INPUT...]\n")
+        return 2
+    prog = sys.argv[1]
+    inputs = [decode(a) for a in sys.argv[2:]]
+    cols = env_int("PTY_COLS", 80)
+    rows = env_int("PTY_ROWS", 24)
+    if cols is None or rows is None:
+        return 2
+
+    try:
+        pid, fd = os.forkpty()
+    except OSError as e:
+        sys.stderr.write("ptydrive: cannot allocate a terminal: %s\n" % e.strerror)
+        return 2
+    if pid == 0:
+        code = 127
+        try:
+            os.execv(prog, [prog])
+        except OSError as e:
+            sys.stderr.write("ptydrive: cannot run %s: %s\n" % (prog, e.strerror))
+        except Exception as e:
+            sys.stderr.write("ptydrive: cannot run %s: %s\n" % (prog, e))
+        os._exit(code)
+
+    sink = sys.stdout.buffer
+    code = 1
+    try:
+        try:
+            fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+        except OSError as e:
+            sys.stderr.write("ptydrive: cannot set the window size: %s\n" % e.strerror)
+        alive = pump(fd, pid, sink, STEP_LIMIT)
+        for data in inputs:
+            if not alive:
+                break
+            if not send(fd, data):
+                break
+            alive = pump(fd, pid, sink, STEP_LIMIT)
+        code = finish(fd, pid, alive, sink)
+        drain(fd, sink)
+    except BrokenPipeError:
+        code = 141
+    except KeyboardInterrupt:
+        code = 130
+    finally:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+        reap(pid, os.WNOHANG)
+        try:
+            os.close(fd)
+        except OSError:
+            pass
     return code
 
 

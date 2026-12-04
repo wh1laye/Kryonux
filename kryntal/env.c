@@ -98,6 +98,20 @@ void var_assign(struct state *st, const char *name, const char *value)
 	vadd(st, name, value, 0);
 }
 
+void var_restore(struct state *st, const char *name, const char *old)
+{
+	int i = vfind(st, name);
+
+	if (old) {
+		var_assign(st, name, old);
+		return;
+	}
+	if (i >= 0 && st->vars[i].exported)
+		unsetenv(name);
+	else
+		var_unset(st, name);
+}
+
 void var_export(struct state *st, const char *name, const char *value)
 {
 	int i = vfind(st, name);
