@@ -14,6 +14,15 @@ if [ -n "${LC_ALL:-}" ] && ! locale -a 2>/dev/null | grep -qix "$(printf '%s' "$
 fi
 export HOME="$TMP/home"
 mkdir -p "$HOME"
+case ${TERM:-} in
+	"" | dumb) TERM=xterm-256color ;;
+esac
+export TERM
+unset NO_COLOR
+GIT_AUTHOR_NAME=Kryntal GIT_AUTHOR_EMAIL=kryntal@example.invalid
+GIT_COMMITTER_NAME=Kryntal GIT_COMMITTER_EMAIL=kryntal@example.invalid
+export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+export GIT_CONFIG_GLOBAL=/dev/null
 
 ok() {
 	N=$((N + 1))
