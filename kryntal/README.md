@@ -374,12 +374,12 @@ GREETING = '$literal'
 ```
 
 - `match = DIR` may be repeated; the profile applies inside `DIR` and its subdirectories, and the longest matching directory wins
-- `NAME = VALUE` sets an exported variable; `~`, `$VAR` and `${VAR}` are expanded unless the value is in single quotes; `NAME += VALUE` puts `VALUE:` in front of the current value (for `PATH`)
+- `NAME = VALUE` sets an exported variable; `~`, `$VAR` and `${VAR}` are expanded unless the value is in single quotes; `NAME += VALUE` adds `VALUE` to the **beginning** (prepend) of the current value, joined with `:`, so `PATH += ~/bin` puts `~/bin` before the existing `PATH` entries; it does not append
 - `description` is shown by `context`; other lines are reported with their line number and ignored
 
 The profile is chosen at start and after every `cd`. Leaving the project restores the earlier values of the variables, and an interactive session prints a line when the profile changes. `context = off` in the config switches the automatic choice off. Scripts do not read profiles.
 
-`context` shows the project (the Git root or the current directory), the directory, the Git branch and state (modified, staged and untracked files; it works without a Git segment in the prompt), the active profile with its variable names and the last five commands from the history with their status and time.
+`context` shows the project (the Git root; outside Git the profile directory, else the nearest parent directory holding a project marker such as `.kryntal`, `Makefile`, `Cargo.toml`, `go.mod`, `pyproject.toml`, `package.json`, `CMakeLists.txt`, `meson.build`, `setup.py`, `requirements.txt`, `pom.xml` or `build.gradle`, else the current directory; the search stops at the home directory and never reaches `/`), the directory, the Git branch and state (modified, staged and untracked files; it works without a Git segment in the prompt), the active profile with its variable names and the last five commands from the history with their status and time.
 
 | Command | Effect |
 | :--- | :--- |

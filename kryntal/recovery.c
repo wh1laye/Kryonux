@@ -1085,6 +1085,8 @@ static const char *skip_quote(const char *p)
 	if ((unsigned char)p[0] == 0xe2 && (unsigned char)p[1] == 0x80 &&
 	    ((unsigned char)p[2] == 0x98 || (unsigned char)p[2] == 0x99))
 		return p + 3;
+	if ((unsigned char)p[0] == 0xc2 && ((unsigned char)p[1] == 0xab || (unsigned char)p[1] == 0xbb))
+		return p + 2;
 	if (*p == '`' || *p == '\'' || *p == '"')
 		return p + 1;
 	return p;
@@ -1102,7 +1104,7 @@ static int grab(const char *p, const char *stop, char *out, size_t n)
 
 static int grab_quoted(const char *p, char *out, size_t n)
 {
-	return grab(skip_quote(p), "'\"`\xe2 ,;()", out, n);
+	return grab(skip_quote(p), "'\"`\xe2\xc2 ,;()", out, n);
 }
 
 static int ends_with(const char *s, size_t len, const char *suffix)
@@ -1122,6 +1124,25 @@ static int compiler_prefix(const char *s, size_t len)
 			return 1;
 	}
 	return 0;
+}
+
+static const char *norule_text(const char *t)
+{
+	static const char *const lits[] = {
+		"No rule to make target ",
+		"\xd0\x9d\xd0\xb5\xd1\x82 \xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xb8\xd0\xbb\xd0\xb0 \xd0\xb4\xd0\xbb\xd1\x8f \xd1\x81\xd0\xb1\xd0\xbe\xd1\x80\xd0\xba\xd0\xb8 \xd1\x86\xd0\xb5\xd0\xbb\xd0\xb8 ",
+		"don't know how to make ",
+		"Don't know how to make ",
+	};
+	size_t i;
+
+	for (i = 0; i < sizeof(lits) / sizeof(lits[0]); i++) {
+		const char *p = strstr(t, lits[i]);
+
+		if (p)
+			return p + strlen(lits[i]);
+	}
+	return NULL;
 }
 
 static int diag_nosrc(const char *t)
@@ -1232,7 +1253,11 @@ static int tail_match(const struct state *st)
 		emit(M_REC_BE_NOLIB, name, name);
 		return 1;
 	}
-	if ((p = strstr(t, "No rule to make target ")) != NULL && grab_quoted(p + 23, name, sizeof(name))) {
+	if ((p = norule_text(t)) != NULL && grab_quoted(p, name, sizeof(name))) {
+		size_t nl = strlen(name);
+
+		while (nl > 1 && (name[nl - 1] == '.' || name[nl - 1] == ':'))
+			name[--nl] = '\0';
 		emit(M_REC_BE_NORULE, name, NULL);
 		return 1;
 	}

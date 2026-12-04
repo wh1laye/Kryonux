@@ -8,6 +8,10 @@ N=0
 trap 'rm -rf "$TMP"' EXIT INT TERM
 
 unset KRYNTAL_LANG KRYNTAL_CONFIG XDG_CONFIG_HOME
+if [ -n "${LC_ALL:-}" ] && ! locale -a 2>/dev/null | grep -qix "$(printf '%s' "$LC_ALL" | sed 's/\.utf-\?8$//I')\(\.utf-\?8\)\?"; then
+	LC_ALL=C
+	export LC_ALL
+fi
 export HOME="$TMP/home"
 mkdir -p "$HOME"
 
@@ -1844,6 +1848,45 @@ has "retry restores a variable changed after the failure" "$out" "got=alpha"
 has "retry puts the changed variable back" "$out" "[changed]"
 rm -f "$PD"/rdemo.profile "$PD"/rgam.profile
 : > "$FC"
+mkdir -p "$TMP/ctx/home/proj/src/deep" "$TMP/ctx/home/bare/x" "$TMP/ctx/home/kdir/.kryntal" "$TMP/ctx/home/kdir/sub"
+: > "$TMP/ctx/home/proj/Cargo.toml"
+out=$(cd "$TMP/ctx/home/proj/src/deep" && HOME="$TMP/ctx/home" fb -c 'context' 2>&1)
+has "context finds a project root by marker without Git" "$out" "Project:    proj ($TMP/ctx/home/proj)"
+out=$(cd "$TMP/ctx/home/kdir/sub" && HOME="$TMP/ctx/home" fb -c 'context' 2>&1)
+has "context accepts .kryntal as a root marker" "$out" "Project:    kdir ($TMP/ctx/home/kdir)"
+out=$(cd "$TMP/ctx/home/bare/x" && HOME="$TMP/ctx/home" fb -c 'context' 2>&1)
+has "context falls back to the current directory without a marker" "$out" "Project:    x ($TMP/ctx/home/bare/x)"
+: > "$TMP/ctx/Makefile"
+out=$(cd "$TMP/ctx/home/bare/x" && HOME="$TMP/ctx/home" fb -c 'context' 2>&1)
+has "the marker search stops at the home directory" "$out" "Project:    x ($TMP/ctx/home/bare/x)"
+rm -f "$TMP/ctx/Makefile"
+printf '%s\n' "match = $TMP/ctx/p1" 'PFOO = one' 'PATH += /opt/p1bin' > "$PD/pone.profile"
+printf '%s\n' "match = $TMP/ctx/p2" 'PFOO = two' > "$PD/ptwo.profile"
+mkdir -p "$TMP/ctx/p1" "$TMP/ctx/p2" "$TMP/ctx/p3"
+out=$(fb -c "cd $TMP/ctx/p1; echo \$PFOO; context use ptwo; echo \$PFOO; cd $TMP/ctx/p3; echo \$PFOO; context use pone; echo \$PFOO" 2>&1)
+has "context use switches between profiles" "$out" "one
+Profile active: ptwo, variables: 1
+two
+two"
+has "a pinned profile survives cd and can be replaced" "$out" "Profile active: pone, variables: 2
+one"
+out=$(PFOO=orig fb -c "cd $TMP/ctx/p1; echo \$PFOO; context use ptwo; echo \$PFOO; context auto; echo \$PFOO; cd /; echo \$PFOO" 2>&1)
+has "switching profiles and leaving restores the original value" "$out" "orig"
+out=$(PFOO=orig fb -c "context use pone; echo \$PFOO; context off; echo \$PFOO" 2>&1)
+has "context off restores the earlier environment" "$out" "Profiles are off for this session.
+orig"
+out=$(fb -c "context use pone; echo \$PATH" 2>&1)
+has "PATH += prepends at the start of PATH" "$out" "/opt/p1bin:"
+out=$(fb -c "context use pone; context off; echo \$PATH" 2>&1)
+lacks "PATH is restored after context off" "$out" "/opt/p1bin"
+out=$(fb -c "cd $TMP/ctx/p1; context use ptwo; context" 2>&1)
+has "context shows a manual pin" "$out" "Profile:    ptwo (manual)"
+out=$(fb -c "context use ptwo; cd $TMP/ctx/p1; echo \$PFOO; context auto; echo \$PFOO" 2>&1)
+has "manual pin is kept inside another project's directory" "$out" "two
+Automatic profile selection is on.
+one"
+rm -f "$PD"/pone.profile "$PD"/ptwo.profile
+: > "$FC"
 rm -f "$PD"/*.profile
 out=$(fb -c 'context list' 2>&1)
 has "context list explains an empty directory" "$out" "No profiles found in $PD"
@@ -2171,13 +2214,13 @@ if command -v python3 >/dev/null 2>&1; then
 			printf 'all:\n\t@echo "%s" >&2; false\n' "$2" > "$RD/$1/Makefile"
 		}
 		mrun() {
-			(cd "$RD/$1" && env KRYNTAL_LANG="${MLANG:-en}" KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'make\r' '\004' 2>&1)
+			(cd "$RD/$1" && env LC_ALL=C KRYNTAL_LANG="${MLANG:-en}" KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'make\r' '\004' 2>&1)
 		}
 		mkdir -p "$TMP/wrapbin"
 		printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do\n\tcase "$1" in\n\t\t-u|-g|-h|-p|-C|-D|-R|-T|-U|-r|-t|-c) shift 2 ;;\n\t\t--user|--group|--chdir) shift 2 ;;\n\t\t-*) shift ;;\n\t\t*=*) export "$1"; shift ;;\n\t\t*) break ;;\n\tesac\ndone\nexec "$@"\n' > "$TMP/wrapbin/sudo"
 		chmod +x "$TMP/wrapbin/sudo"
 		wrun() {
-			(cd "$RD/$1" && env PATH="$TMP/wrapbin:$PATH" KRYNTAL_LANG=en KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" "$2"'\r' '\004' 2>&1)
+			(cd "$RD/$1" && env LC_ALL=C PATH="$TMP/wrapbin:$PATH" KRYNTAL_LANG=en KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" "$2"'\r' '\004' 2>&1)
 		}
 		for wcmd in 'sudo make' 'sudo -u root make' 'sudo -E -u root -g root make' 'sudo --user root make' 'sudo -u root FOO=1 make' 'nice make' 'nice -n 10 make' 'nice -10 make' 'nice --adjustment=5 make' 'env make' 'env -u VARIABLE make' 'env VAR=val make' 'env -i VAR=val make' 'env -u A -u B C=1 make' 'sudo nice -n 10 make' 'sudo -u root env -u VARIABLE VAR=val nice -n 5 make' 'nohup make' 'command make'; do
 			out=$(wrun nomake "$wcmd")
@@ -2203,6 +2246,22 @@ if command -v python3 >/dev/null 2>&1; then
 		printf 'all: missing.o\n' > "$RD/be3/Makefile"
 		out=$(mrun be3)
 		has "a missing make target is explained" "$out" "make needs 'missing.o'"
+		mkdir -p "$TMP/fakemake" "$RD/fm"
+		fakemake() {
+			printf '#!/bin/sh\nprintf "%%s\\n" "$FAKEMSG" >&2\nexit 2\n' > "$TMP/fakemake/make"
+			chmod +x "$TMP/fakemake/make"
+			(cd "$RD/fm" && env FAKEMSG="$1" PATH="$TMP/fakemake:$PATH" KRYNTAL_LANG=en KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'make\r' '\004' 2>&1)
+		}
+		out=$(fakemake "make: *** No rule to make target 'missing.o', needed by 'all'.  Stop.")
+		has "GNU make quoting with apostrophes is parsed" "$out" "make needs 'missing.o'"
+		out=$(fakemake "make: *** No rule to make target \`missing.o', needed by \`all'.  Stop.")
+		has "older GNU make quoting is parsed" "$out" "make needs 'missing.o'"
+		out=$(fakemake "make: *** No rule to make target ‘missing.o’, needed by ‘all’.  Stop.")
+		has "GNU make curly quotes are parsed" "$out" "make needs 'missing.o'"
+		out=$(fakemake "make: *** Нет правила для сборки цели «missing.o», требуемой для «all».  Останов.")
+		has "Russian GNU make output is parsed" "$out" "make needs 'missing.o'"
+		out=$(fakemake "make: don't know how to make missing.o. Stop")
+		has "BSD make output is parsed" "$out" "make needs 'missing.o'"
 		mkb be4 "a.c:3:5: error: unused variable 'x' [-Werror=unused-variable]"
 		out=$(mrun be4)
 		has "a -Werror warning is explained" "$out" "the warning 'unused-variable' is treated as an error"
@@ -2228,6 +2287,153 @@ if command -v python3 >/dev/null 2>&1; then
 fi
 
 rm -rf "$FD" "$PD" "$FC" "$FH" "$TMP/ctx"
+
+ST="$TMP/stress"
+rm -rf "$ST"
+mkdir -p "$ST/flows" "$ST/home"
+sb() { env KRYNTAL_CONFIG="$ST/cfg" KRYNTAL_FLOWS="$ST/flows" KRYNTAL_PROFILES="$ST/prof" KRYNTAL_HISTORY="$ST/hist" "$ABSBIN" "$@"; }
+
+i=0
+: > "$ST/deep.sh"
+while [ $i -lt 150 ]; do
+	printf 'f%s() { f%s; echo x; }\n' "$i" $((i + 1)) >> "$ST/deep.sh"
+	i=$((i + 1))
+done
+printf 'f150() { echo bottom; }\nf0\necho rc=$?\n' >> "$ST/deep.sh"
+out=$(sb < "$ST/deep.sh" 2>&1)
+has "nested functions work at a large depth" "$out" "bottom"
+has "nested functions return their status" "$out" "rc=0"
+
+i=0
+: > "$ST/over.sh"
+while [ $i -lt 300 ]; do
+	printf 'g%s() { g%s; echo x; }\n' "$i" $((i + 1)) >> "$ST/over.sh"
+	i=$((i + 1))
+done
+printf 'g300() { echo bottom; }\ng0\necho after\n' >> "$ST/over.sh"
+out=$(sb < "$ST/over.sh" 2>&1)
+rc=$?
+has "functions past the depth limit are refused" "$out" "maximum function nesting depth exceeded"
+has "the shell continues after a depth overflow" "$out" "after"
+eq "a depth overflow does not crash the shell" "$rc" "0"
+
+out=$(sb -c 'r() { r; }; r; echo alive' 2>&1)
+has "unbounded recursion is stopped and the shell survives" "$out" "alive"
+
+i=0
+while [ $i -lt 8 ]; do
+	printf 'echo level%s\nflow run sl%s\n' "$i" $((i + 1)) > "$ST/flows/sl$i.flow"
+	i=$((i + 1))
+done
+printf 'echo level8\n' > "$ST/flows/sl8.flow"
+out=$(sb -c 'flow run sl0' 2>&1)
+rc=$?
+has "flows nest to the depth limit without a crash" "$out" "level7"
+lacks "flows deeper than the limit do not run" "$out" "level8"
+[ "$rc" -lt 128 ] && ok "flow depth overflow ends with a normal status" || bad "flow depth overflow ends with a normal status"
+printf 'flow run selfrec\n' > "$ST/flows/selfrec.flow"
+out=$(sb -c 'flow run selfrec; echo alive' 2>&1)
+has "a flow that runs itself is stopped" "$out" "alive"
+
+LONG=$(printf 'a%.0s' $(seq 1 5000))
+out=$(sb -c "echo $LONG" 2>&1)
+eq "a very long argument is passed through" "$out" "$LONG"
+out=$(sb -c "echo $LONG | wc -c" 2>&1)
+eq "a very long argument goes through a pipe" "$out" "5001"
+out=$(sb -c "x=$LONG; echo \$x | wc -c" 2>&1)
+eq "a very long variable value is accepted" "$out" "5001"
+i=0
+ARGS=
+while [ $i -lt 1000 ]; do ARGS="$ARGS x"; i=$((i + 1)); done
+out=$(sb -c "echo $ARGS" 2>&1)
+has "too many words are reported without a crash" "$out" "too many words"
+ARGS=
+i=0
+while [ $i -lt 200 ]; do ARGS="$ARGS x"; i=$((i + 1)); done
+out=$(sb -c "echo $ARGS | wc -w" 2>&1)
+eq "a command with many words runs" "$out" "200"
+
+DEEPP=$ST
+i=0
+while [ $i -lt 40 ]; do DEEPP="$DEEPP/dir$i"; i=$((i + 1)); done
+mkdir -p "$DEEPP"
+out=$(sb -c "cd $DEEPP; pwd" 2>&1)
+eq "a deep path works with cd" "$out" "$DEEPP"
+LP=$(printf 'd/%.0s' $(seq 1 3000))
+out=$(sb -c "cd /$LP; echo rc=\$?" 2>&1)
+has "an over-long path fails cleanly" "$out" "rc=1"
+out=$(sb -c "ls /$LP; echo alive" 2>&1)
+has "an over-long path argument does not crash the shell" "$out" "alive"
+out=$(sb -c "cat > /$LP/x; echo alive" 2>&1)
+has "an over-long redirect target fails cleanly" "$out" "alive"
+
+: > "$ST/many.sh"
+i=0
+while [ $i -lt 5000 ]; do printf 'echo ok\n' >> "$ST/many.sh"; i=$((i + 1)); done
+out=$(sb < "$ST/many.sh" 2>&1 | wc -l)
+eq "a script with many commands runs completely" "$out" "5000"
+
+for bad_line in 'echo "unterminated' 'echo (' 'echo a | | b' 'echo > ' 'f() { echo' 'echo $(' 'echo ${' 'echo a &&' '| x' 'echo >&99'; do
+	out=$(printf '%s\n' "$bad_line" | sb 2>&1)
+	rc=$?
+	[ "$rc" -lt 128 ] && ok "syntax error '$bad_line' ends normally" || bad "syntax error '$bad_line' ends normally"
+done
+out=$(printf 'echo a > %s/fdx |\ncat < /nonexistent\nls -l /proc/self/fd | wc -l\n' "$ST" | sb 2>&1 | tail -1)
+before=$(sb -c 'ls -l /proc/self/fd | wc -l' 2>&1)
+eq "syntax errors do not leak descriptors" "$out" "$before"
+
+out=$(env -u HOME "$ABSBIN" -c 'echo ok; cd; echo rc=$?' 2>&1)
+has "the shell starts without HOME" "$out" "ok"
+out=$(env -u HOME -u TERM -u XDG_CONFIG_HOME -u KRYNTAL_CONFIG "$ABSBIN" -c 'context; prompt; theme; history; config; echo done' 2>&1)
+has "built-ins work without HOME, TERM and XDG_CONFIG_HOME" "$out" "done"
+out=$(env -i "$ABSBIN" -c 'echo ok; ls / >/dev/null; echo rc=$?' 2>&1)
+has "the shell works with an empty environment" "$out" "rc=0"
+out=$(env -i "$ABSBIN" -c 'echo $PATH' 2>&1)
+eq "an empty environment gives an empty or default PATH without a crash" "$(printf '%s' "$out" | wc -l)" "0"
+out=$(env -i TERM= HOME= "$ABSBIN" -c 'cd ~; echo rc=$?' 2>&1)
+has "an empty HOME and TERM are tolerated" "$out" "rc="
+out=$(printf 'echo piped\n' | env -i "$ABSBIN" 2>&1)
+has "piped input works with an empty environment" "$out" "piped"
+out=$(env -u PATH "$ABSBIN" -c 'echo ok; nonexistentcmd; echo rc=$?' 2>&1)
+has "a missing PATH gives a normal not found status" "$out" "rc=127"
+out=$(env HOME=/nonexistent XDG_CONFIG_HOME=/nonexistent "$ABSBIN" -c 'config; context list; echo done' 2>&1)
+has "a missing configuration directory is tolerated" "$out" "done"
+
+out=$(sb -c 'yes | head -n 1; yes | true; echo status=$?' 2>&1)
+has "SIGPIPE in a pipeline ends it normally" "$out" "status=0"
+sigrun() {
+	python3 - "$1" "$2" "$ABSBIN" "$ST" <<'PYEOF'
+import os, signal, subprocess, sys, time
+sig = signal.SIGINT if sys.argv[1] == "INT" else signal.SIGTERM
+env = dict(os.environ, KRYNTAL_CONFIG=sys.argv[4] + "/cfg", KRYNTAL_FLOWS=sys.argv[4] + "/flows", KRYNTAL_HISTORY=sys.argv[4] + "/hist")
+out = open(sys.argv[4] + "/sig.out", "w")
+p = subprocess.Popen([sys.argv[3], "-c", sys.argv[2]], env=env, stdout=out, stderr=out,
+	preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+time.sleep(1)
+p.send_signal(sig)
+try:
+	rc = p.wait(timeout=10)
+except subprocess.TimeoutExpired:
+	p.kill()
+	rc = -99
+print(128 - rc if rc < 0 else rc)
+PYEOF
+}
+if command -v python3 >/dev/null 2>&1; then
+	printf 'sleep 5\necho never\n' > "$ST/flows/sigflow.flow"
+	eq "SIGTERM ends a running pipeline with status 143" "$(sigrun TERM 'sleep 5 | cat')" "143"
+	eq "SIGINT ends a running pipeline with status 130" "$(sigrun INT 'sleep 5 | cat')" "130"
+	eq "SIGINT ends a running flow with status 130" "$(sigrun INT 'flow run sigflow')" "130"
+	lacks "SIGINT stops the flow before the next step" "$(cat "$ST/sig.out")" "never"
+	eq "SIGTERM ends a running flow with status 143" "$(sigrun TERM 'flow run sigflow')" "143"
+else
+	printf 'skip signal stress tests (python3 not found)\n'
+fi
+printf 'yes | head -n 1\nyes | true\necho after\n' > "$ST/flows/pipeflow.flow"
+out=$(sb -c 'flow run pipeflow' 2>&1)
+has "a flow with SIGPIPE pipelines completes" "$out" "Flow completed: pipeflow, steps: 3/3"
+
+rm -rf "$ST"
 
 printf '%s: %s tests, %s failed\n' "$0" "$N" "$FAILS"
 [ "$FAILS" -eq 0 ]

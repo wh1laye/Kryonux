@@ -7,6 +7,12 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐚 Kryntal
+#### Changed
+- `make check` has stress tests for nested functions and flows at the depth limit, very long arguments, variables and paths, many commands, syntax errors without descriptor leaks, runs without `HOME`, `TERM`, `XDG_CONFIG_HOME` and `PATH`, and `SIGINT`, `SIGTERM` and `SIGPIPE` during pipelines and flows
+- The whole test suite was run under AddressSanitizer, LeakSanitizer and UndefinedBehaviorSanitizer with no findings
+- Context finds the project root without Git by walking up to the nearest directory with `.kryntal`, `Makefile`, `Cargo.toml`, `go.mod`, `pyproject.toml` or another project marker; the search stops at the home directory and never reaches `/` (`context.c`: `marker_root`)
+- `README.md` and `help context` state that `PATH += VALUE` prepends `VALUE` to the beginning of `PATH`
+- `make check` covers root detection by marker, switching Context profiles, restoring the environment and manual pinning
 #### Fixed
 - Recovery skips wrapper commands together with their own flags and arguments when it looks for the build tool: `sudo -u root make`, `sudo -E -g wheel make`, `nice -n 10 make`, `nice -10 make`, `env -u VARIABLE make`, `env VAR=val make` and chains such as `sudo -u root env -u A VAR=1 nice -n 5 make` are recognised as `make` (`recovery.c`: `head_of`, `skip_wrapper`)
 - `make check` covers wrapped builds with `sudo`, `nice`, `env`, `nohup` and `command`, a wrapped `make -j4` and a wrapped non-build command

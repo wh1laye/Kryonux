@@ -1155,7 +1155,13 @@
 	  "Examples:\n" \
 	  "  context\n" \
 	  "  context list\n" \
-	  "  context use demo", \
+	  "  context use demo\n" \
+	  "\n" \
+	  "Outside a Git repository the project root is the nearest parent directory\n" \
+	  "with .kryntal, Makefile, Cargo.toml, go.mod, pyproject.toml or another\n" \
+	  "project marker; the search stops at the home directory and never reaches /.\n" \
+	  "In a profile, NAME += VALUE adds VALUE to the beginning (prepend) of the\n" \
+	  "variable, as in PATH += ~/bin.", \
 	  "context - показать контекст проекта или управлять им\n" \
 	  "\n" \
 	  "Использование: context [list | use ИМЯ | auto | off | refresh | doctor | trust [КАТАЛОГ] | untrust [КАТАЛОГ]]\n" \
@@ -1173,7 +1179,13 @@
 	  "Примеры:\n" \
 	  "  context\n" \
 	  "  context list\n" \
-	  "  context use demo") \
+	  "  context use demo\n" \
+	  "\n" \
+	  "Вне репозитория Git корень проекта - ближайший родительский каталог с\n" \
+	  ".kryntal, Makefile, Cargo.toml, go.mod, pyproject.toml или другим\n" \
+	  "маркером проекта; поиск останавливается на домашнем каталоге и не доходит до /.\n" \
+	  "В профиле NAME += VALUE добавляет VALUE в начало (prepend) переменной,\n" \
+	  "например PATH += ~/bin.") \
 	X(M_HP_VERSION, \
 	  "version - print the version\n" \
 	  "\n" \

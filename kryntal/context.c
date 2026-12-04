@@ -1136,6 +1136,49 @@ static char *git_text(const struct gitinfo *g)
 	return out;
 }
 
+static const char *const root_markers[] = {
+	".kryntal", "Makefile", "makefile", "GNUmakefile", "CMakeLists.txt",
+	"meson.build", "Cargo.toml", "package.json", "go.mod", "pyproject.toml",
+	"setup.py", "requirements.txt", "pom.xml", "build.gradle",
+};
+
+static int dir_has_marker(const char *dir)
+{
+	size_t i;
+
+	for (i = 0; i < sizeof(root_markers) / sizeof(root_markers[0]); i++) {
+		char p[PATH_MAX];
+
+		if (snprintf(p, sizeof(p), "%s/%s", dir, root_markers[i]) < (int)sizeof(p) &&
+		    access(p, F_OK) == 0)
+			return 1;
+	}
+	return 0;
+}
+
+static int marker_root(const char *cwd, char *out, size_t n)
+{
+	char dir[PATH_MAX];
+	char hp[PATH_MAX];
+	const char *h = home_dir();
+	const char *hr = h && realpath(h, hp) ? hp : NULL;
+	char *slash;
+
+	if (snprintf(dir, sizeof(dir), "%s", cwd) >= (int)sizeof(dir))
+		return 0;
+	while (dir[0] == '/' && dir[1]) {
+		if (dir_has_marker(dir))
+			return snprintf(out, n, "%s", dir) < (int)n;
+		if (hr && strcmp(dir, hr) == 0)
+			return 0;
+		slash = strrchr(dir, '/');
+		if (!slash || slash == dir)
+			return 0;
+		*slash = '\0';
+	}
+	return 0;
+}
+
 static int ctx_show(struct state *st)
 {
 	const struct ctxstate *c = &st->ctx;
@@ -1160,7 +1203,7 @@ static int ctx_show(struct state *st)
 		snprintf(root, sizeof(root), "%s", g.root);
 	else if (c->rule)
 		snprintf(root, sizeof(root), "%s", c->rule);
-	else
+	else if (!marker_root(cwd, root, sizeof(root)))
 		snprintf(root, sizeof(root), "%s", cwd);
 	base = strrchr(root, '/');
 	base = base && base[1] ? base + 1 : root;
