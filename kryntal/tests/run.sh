@@ -2173,6 +2173,23 @@ if command -v python3 >/dev/null 2>&1; then
 		mrun() {
 			(cd "$RD/$1" && env KRYNTAL_LANG="${MLANG:-en}" KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" 'make\r' '\004' 2>&1)
 		}
+		mkdir -p "$TMP/wrapbin"
+		printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do\n\tcase "$1" in\n\t\t-u|-g|-h|-p|-C|-D|-R|-T|-U|-r|-t|-c) shift 2 ;;\n\t\t--user|--group|--chdir) shift 2 ;;\n\t\t-*) shift ;;\n\t\t*=*) export "$1"; shift ;;\n\t\t*) break ;;\n\tesac\ndone\nexec "$@"\n' > "$TMP/wrapbin/sudo"
+		chmod +x "$TMP/wrapbin/sudo"
+		wrun() {
+			(cd "$RD/$1" && env PATH="$TMP/wrapbin:$PATH" KRYNTAL_LANG=en KRYNTAL_CONFIG="$TMP/rec.cfg" KRYNTAL_HISTORY="$TMP/rec.hist" python3 "$TESTDIR/ptydrive.py" "$PBIN" "$2"'\r' '\004' 2>&1)
+		}
+		for wcmd in 'sudo make' 'sudo -u root make' 'sudo -E -u root -g root make' 'sudo --user root make' 'sudo -u root FOO=1 make' 'nice make' 'nice -n 10 make' 'nice -10 make' 'nice --adjustment=5 make' 'env make' 'env -u VARIABLE make' 'env VAR=val make' 'env -i VAR=val make' 'env -u A -u B C=1 make' 'sudo nice -n 10 make' 'sudo -u root env -u VARIABLE VAR=val nice -n 5 make' 'nohup make' 'command make'; do
+			out=$(wrun nomake "$wcmd")
+			has "wrapper '$wcmd' finds make" "$out" "no Makefile in this directory"
+			out=$(wrun failmake "$wcmd")
+			has "wrapper '$wcmd' explains the build failure" "$out" "build failed (exit status 2)"
+		done
+		out=$(wrun failmake 'sudo -u root make -j4')
+		has "a wrapped parallel build suggests -j1" "$out" "repeat with: make -j1"
+		out=$(wrun failmake 'nice -n 10 sh -c "exit 3"')
+		lacks "a wrapped non-build command gets no build hint" "$out" "build failed"
+
 		mkb be1 "x.c:1:10: fatal error: nosuch.h: No such file or directory"
 		out=$(mrun be1)
 		has "a missing header is explained" "$out" "the header 'nosuch.h' is missing"

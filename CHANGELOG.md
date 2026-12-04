@@ -8,6 +8,8 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 🐚 Kryntal
 #### Fixed
+- Recovery skips wrapper commands together with their own flags and arguments when it looks for the build tool: `sudo -u root make`, `sudo -E -g wheel make`, `nice -n 10 make`, `nice -10 make`, `env -u VARIABLE make`, `env VAR=val make` and chains such as `sudo -u root env -u A VAR=1 nice -n 5 make` are recognised as `make` (`recovery.c`: `head_of`, `skip_wrapper`)
+- `make check` covers wrapped builds with `sudo`, `nice`, `env`, `nohup` and `command`, a wrapped `make -j4` and a wrapped non-build command
 - Prefix assignments are applied one after another while the line is expanded and restored before the command words, redirects and the command itself are expanded, so `X=5; X=1 Y=$X` gives `Y=1`, `X=1 echo "$X"` still prints `5`, and a failed expansion leaves the shell variables unchanged (`exec.c`, `env.c`: `var_restore`)
 - A script file no longer loads the aliases and functions of the config file; `-c` and interactive sessions still do
 - The built-in palettes follow the documented roles: `git` is blue, `git_dirty` red, `git_staged` green and `git_untracked` yellow in `default`; `nord`, `dracula` and the `gruvbox` theme colour the directory without bold; `solarized` uses 256-colour indexes

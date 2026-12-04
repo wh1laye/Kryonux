@@ -909,14 +909,97 @@ static int is_wrapper(const char *b)
 	return 0;
 }
 
+static const char *wrapper_short_args(const char *w)
+{
+	if (strcmp(w, "sudo") == 0)
+		return "ughpCDRTUrtc";
+	if (strcmp(w, "doas") == 0)
+		return "uC";
+	if (strcmp(w, "env") == 0)
+		return "uCS";
+	if (strcmp(w, "nice") == 0)
+		return "n";
+	if (strcmp(w, "time") == 0)
+		return "fo";
+	if (strcmp(w, "exec") == 0)
+		return "a";
+	return "";
+}
+
+static const char *wrapper_long_args(const char *w)
+{
+	if (strcmp(w, "sudo") == 0)
+		return " user group host prompt close-from chdir chroot command-timeout other-user role type login-class ";
+	if (strcmp(w, "env") == 0)
+		return " unset chdir split-string ";
+	if (strcmp(w, "nice") == 0)
+		return " adjustment ";
+	if (strcmp(w, "time") == 0)
+		return " format output ";
+	return "";
+}
+
+static int long_takes_arg(const char *w, const char *opt)
+{
+	char key[40];
+	size_t n = strcspn(opt, "=");
+
+	if (n == 0 || n + 3 > sizeof(key) || opt[n] == '=')
+		return 0;
+	key[0] = ' ';
+	memcpy(key + 1, opt, n);
+	key[n + 1] = ' ';
+	key[n + 2] = '\0';
+	return strstr(wrapper_long_args(w), key) != NULL;
+}
+
+static int skip_wrapper(const char *w, char *const *argv, int argc, int idx)
+{
+	const char *shorts = wrapper_short_args(w);
+
+	while (idx < argc) {
+		const char *a = argv[idx];
+
+		if (strcmp(a, "--") == 0) {
+			idx++;
+			break;
+		}
+		if (a[0] == '-' && a[1] == '-') {
+			idx++;
+			if (long_takes_arg(w, a + 2) && idx < argc)
+				idx++;
+			continue;
+		}
+		if (a[0] == '-' && a[1] != '\0') {
+			size_t i;
+
+			idx++;
+			for (i = 1; a[i] != '\0'; i++) {
+				if (strchr(shorts, a[i]) != NULL) {
+					if (a[i + 1] == '\0' && idx < argc)
+						idx++;
+					break;
+				}
+			}
+			continue;
+		}
+		if (a[0] != '=' && strchr(a, '=') != NULL) {
+			idx++;
+			continue;
+		}
+		break;
+	}
+	return idx;
+}
+
 static int head_of(char *const *argv, int argc)
 {
 	int idx = 0;
 
 	while (idx < argc && is_wrapper(base_of(argv[idx]))) {
-		idx++;
-		while (idx < argc && (argv[idx][0] == '-' || strchr(argv[idx], '=')))
-			idx++;
+		const char *w = base_of(argv[idx]);
+
+		idx = skip_wrapper(w, argv, argc, idx + 1);
 	}
 	return idx < argc ? idx : 0;
 }
