@@ -46,3 +46,9 @@ The keys `allow_root_build=yes`, `strict_sandbox=no` and `network_sandbox=no` in
 - Database: every file is written to a temporary file, flushed, `fsync`ed, renamed and the directory is `fsync`ed. A package whose files cannot be removed keeps its database record until `--force` is given, and the paths that failed are listed. `db_verify_integrity()` runs after install, upgrade and removal.
 - Before the confirmation, install and upgrade print a table with the installed and new version of each package and mark kernel and bootloader packages.
 
+
+## Per-package options and binary packages
+
+`/etc/kpkg/package.kpkg` (root-owned, not writable by others) sets options for one package: `category/name KEY=value ...` or `name KEY=value`, keys `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `BUILD_FLAGS`, `JOBS`, `BINPKG=no`; values may be quoted. They replace the global value for that package only; unknown keys and bad values are reported and ignored.
+
+`kpkg.conf` keys `binpkgdir` (default `/var/cache/kpkg/binpkgs`) and `binpkgs` (`yes` or `no`, default `no`). `kpkg install --binpkg` turns the cache on for one run, `--no-binpkg` off. A cached package is used only when the recipe directory, flags and version are unchanged and its SHA256 matches; recipes with `pkg_preinst` or `pkg_postinst` are always built. `kpkg binpkgs list|verify|clean` inspects the cache.

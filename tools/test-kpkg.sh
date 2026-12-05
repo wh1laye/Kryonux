@@ -17,6 +17,7 @@ mkdir -p "$T/db" "$T/tree" "$T/src" "$T/work" "$T/dist"
 cat > "$T/kpkg.conf" <<CONF
 repo=$T/tree
 distdir=$T/dist
+binpkgdir=$T/binpkgs
 workdir=$T/work
 jobs=2
 snapshots=0
@@ -26,9 +27,9 @@ make -C "$SRC" clean >/dev/null
 cp "$SRC"/*.c "$SRC"/*.h "$T/"
 gcc -O2 -std=gnu17 -Wall -Wextra -Wsign-conversion -Wformat=2 -Wno-format-truncation \
   -fstack-protector-strong -fPIE -D_FORTIFY_SOURCE=3 ${KPKG_TEST_CFLAGS:-} \
-  -DCONF="\"$T/kpkg.conf\"" -DREPOSCONF="\"$T/repos.conf\"" -DUSERCONF="\"$T/config.kpkg\"" -DDBDIR="\"$T/db\"" -DJOURNALDIR="\"$T/jr\"" -DLOCKFILE="\"$T/lock\"" -DHOLDFILE="\"$T/hold\"" -DMOUNTINFO="\"$T/mountinfo\"" -DTOPMNT="\"$T/topmnt\"" \
+  -DCONF="\"$T/kpkg.conf\"" -DREPOSCONF="\"$T/repos.conf\"" -DPKGOPTS="\"$T/package.kpkg\"" -DUSERCONF="\"$T/config.kpkg\"" -DDBDIR="\"$T/db\"" -DJOURNALDIR="\"$T/jr\"" -DLOCKFILE="\"$T/lock\"" -DHOLDFILE="\"$T/hold\"" -DMOUNTINFO="\"$T/mountinfo\"" -DTOPMNT="\"$T/topmnt\"" \
   -pie -Wl,-z,relro,-z,now -o "$T/kpkg" \
-  "$T"/kpkg.c "$T"/util.c "$T"/lock.c "$T"/recipe.c "$T"/db.c "$T"/build.c "$T"/cmds.c "$T"/snap.c "$T"/update.c "$T"/check.c
+  "$T"/kpkg.c "$T"/util.c "$T"/lock.c "$T"/recipe.c "$T"/db.c "$T"/build.c "$T"/cmds.c "$T"/snap.c "$T"/update.c "$T"/check.c "$T"/binpkg.c
 
 mkdir -p "$T/pkg/hello-1.0"
 printf '#!/bin/sh\necho configured\n' > "$T/pkg/hello-1.0/configure"
@@ -631,6 +632,78 @@ if [ "$(id -u)" = 0 ]; then
   KPKG_FORCE=1 run remove -y extra >/dev/null
 fi
 printf '' > "$T/repos.conf"
+
+# deptree / revdeps
+mkdir -p "$T/tree/libs/cyca/cyca-1.0" "$T/tree/libs/cycb/cycb-1.0" "$T/tree/editors/bpk/bpk-1.0"
+printf 'PACKAGE=cyca\nVERSION=1.0\nDESCRIPTION="a"\nLICENSE="MIT"\nRDEPEND="libs/cycb"\n' > "$T/tree/libs/cyca/cyca-1.0/cyca-1.0.kpkg"
+printf 'PACKAGE=cycb\nVERSION=1.0\nDESCRIPTION="b"\nLICENSE="MIT"\nRDEPEND="libs/cyca libs/nosuchlib"\n' > "$T/tree/libs/cycb/cycb-1.0/cycb-1.0.kpkg"
+printf 'PACKAGE=bpk\nVERSION=1.0\nDESCRIPTION="Binpkg test"\nLICENSE="MIT"\nSRC_URI="%s/src/hello-1.0.tar.gz -> bpk-1.0.tar.gz"\nSHA256="%s"\n' "$T" "$S1" > "$T/tree/editors/bpk/bpk-1.0/bpk-1.0.kpkg"
+check deptree-shows-dependency 0 "$(run deptree hello)" "libs/hellolib-1.0 [not installed]"
+check deptree-root-first 0 "$(run deptree hello)" "editors/hello-1.0"
+check deptree-cycle-detected 1 "$(run deptree cyca)" "(cycle)"
+check deptree-unresolved-reported 1 "$(run deptree cycb)" "libs/nosuchlib [unresolved]"
+check deptree-usage 1 "$(run deptree)" "usage: kpkg deptree"
+mkdir -p "$T/pkg/app-1.0" "$T/tree/editors/bpkapp/bpkapp-1.0"
+printf '#!/bin/sh\necho configured\n' > "$T/pkg/app-1.0/configure"; chmod +x "$T/pkg/app-1.0/configure"
+printf 'all:\n\ttrue\ninstall:\n\tmkdir -p $(DESTDIR)/usr/bin\n\tprintf "#!/bin/sh\\n" > $(DESTDIR)/usr/bin/kpkg-bpkapp\n\tchmod 755 $(DESTDIR)/usr/bin/kpkg-bpkapp\n' > "$T/pkg/app-1.0/Makefile"
+tar -czf "$T/src/app-1.0.tar.gz" -C "$T/pkg" app-1.0
+S2=$(sha256sum "$T/src/app-1.0.tar.gz" | cut -d' ' -f1)
+printf 'PACKAGE=bpkapp\nVERSION=1.0\nDESCRIPTION="App"\nLICENSE="MIT"\nSRC_URI="%s/src/app-1.0.tar.gz"\nSHA256="%s"\nRDEPEND="editors/bpk"\n' "$T" "$S2" > "$T/tree/editors/bpkapp/bpkapp-1.0/bpkapp-1.0.kpkg"
+check revdeps-tree-scan 0 "$(run revdeps -a hellolib)" "editors/hello"
+check revdeps-tree-scan-bpk 0 "$(run revdeps -a bpk)" "editors/bpkapp"
+check deptree-nested 0 "$(run deptree bpkapp)" "  editors/bpk-1.0 [not installed]"
+check revdeps-none-installed 0 "$(run revdeps bpk)" "nothing installed depends on"
+check revdeps-usage 1 "$(run revdeps)" "usage: kpkg revdeps"
+check binpkgs-usage 1 "$(run binpkgs bogus)" "usage: kpkg binpkgs"
+check binpkgs-empty-list 0 "$(run binpkgs list)" "0 binary packages"
+if [ "$(id -u)" = 0 ]; then
+  rm -f /usr/bin/hello /usr/bin/kpkg-bpkapp
+  check revdeps-installed 0 "$(KPKG_FORCE=1 run install -y bpkapp)" "installed editors/bpkapp-1.0"
+  check revdeps-installed-lists 0 "$(run revdeps bpk)" "editors/bpkapp"
+  KPKG_FORCE=1 run remove -y bpkapp >/dev/null; KPKG_FORCE=1 run remove -y bpk >/dev/null; rm -f /usr/bin/hello /usr/bin/kpkg-bpkapp
+  # binary packages
+  check binpkg-off-by-default 0 "$(KPKG_FORCE=1 run install -y bpk)" "phase src_compile"
+  if [ -z "$(ls "$T/binpkgs" 2>/dev/null)" ]; then printf 'PASS  binpkg-nothing-stored-by-default\n'; pass=$((pass+1)); else printf 'FAIL  binpkg-nothing-stored-by-default\n'; fail=$((fail+1)); fi
+  KPKG_FORCE=1 run remove -y bpk >/dev/null
+  check binpkg-store 0 "$(KPKG_FORCE=1 run install -y --binpkg bpk)" "stored binary package"
+  check binpkg-list 0 "$(run binpkgs list)" "ok  editors-bpk-1.0-"
+  check binpkg-verify 0 "$(run binpkgs verify)" "1 binary packages, 0 damaged"
+  KPKG_FORCE=1 run remove -y bpk >/dev/null
+  mv "$T/src/hello-1.0.tar.gz" "$T/src/hello-1.0.tar.gz.off"; rm -rf "$T/dist"
+  check binpkg-install-without-rebuild 0 "$(KPKG_FORCE=1 run install -y --binpkg bpk)" "using binary package"
+  if ! grep -qE "phase src_|downloading" "$T/out" && [ -x /usr/bin/hello ]; then printf 'PASS  binpkg-no-build-no-download\n'; pass=$((pass+1)); else printf 'FAIL  binpkg-no-build-no-download\n'; fail=$((fail+1)); fi
+  KPKG_FORCE=1 run remove -y bpk >/dev/null
+  mv "$T/src/hello-1.0.tar.gz.off" "$T/src/hello-1.0.tar.gz"
+  check binpkg-no-flag-rebuilds 0 "$(KPKG_FORCE=1 run install -y bpk)" "phase src_compile"
+  KPKG_FORCE=1 run remove -y bpk >/dev/null
+  check binpkg-opt-out-flag 0 "$(KPKG_FORCE=1 run install -y --binpkg --no-binpkg bpk)" "phase src_compile"
+  KPKG_FORCE=1 run remove -y bpk >/dev/null
+  # per-package options change the key, so the cached package is not reused
+  printf '# options\nother JOBS=7\nbpk CFLAGS="-O1 -pipe" JOBS=3\n' > "$T/package.kpkg"; chmod 644 "$T/package.kpkg"
+  check pkgopts-jobs-applied 0 "$(KPKG_FORCE=1 run install -y --binpkg bpk)" "with 3 jobs"
+  grep -q "phase src_compile" "$T/out" && ! grep -q "using binary package" "$T/out" && { printf 'PASS  pkgopts-flags-change-key\n'; pass=$((pass+1)); } || { printf 'FAIL  pkgopts-flags-change-key\n'; fail=$((fail+1)); }
+  check binpkg-two-variants-stored 0 "$(run binpkgs verify)" "2 binary packages, 0 damaged"
+  KPKG_FORCE=1 run remove -y bpk >/dev/null
+  check pkgopts-same-flags-reuse 0 "$(KPKG_FORCE=1 run install -y --binpkg bpk)" "using binary package"
+  KPKG_FORCE=1 run remove -y bpk >/dev/null
+  printf 'bpk CFLAGS=-wrapper=evil BOGUS=1 BINPKG=no\n' > "$T/package.kpkg"
+  check pkgopts-bad-flags-ignored 0 "$(KPKG_FORCE=1 run install -y --binpkg bpk)" "unsupported characters or options"
+  grep -q "unknown option BOGUS" "$T/out" && { printf 'PASS  pkgopts-unknown-key-reported\n'; pass=$((pass+1)); } || { printf 'FAIL  pkgopts-unknown-key-reported\n'; fail=$((fail+1)); }
+  grep -q "phase src_compile" "$T/out" && ! grep -q "using binary package" "$T/out" && { printf 'PASS  pkgopts-binpkg-no\n'; pass=$((pass+1)); } || { printf 'FAIL  pkgopts-binpkg-no\n'; fail=$((fail+1)); }
+  KPKG_FORCE=1 run remove -y bpk >/dev/null
+  chmod 666 "$T/package.kpkg"
+  check pkgopts-writable-file-ignored 0 "$(KPKG_FORCE=1 run install -y bpk)" "not writable by others"
+  KPKG_FORCE=1 run remove -y bpk >/dev/null
+  rm -f "$T/package.kpkg"
+  # integrity: a damaged package is detected, removed and rebuilt
+  for f in "$T"/binpkgs/*.tar.gz; do printf 'x' >> "$f"; done
+  check binpkg-verify-detects-damage 1 "$(run binpkgs verify)" "damaged"
+  check binpkg-damaged-rebuilt 0 "$(KPKG_FORCE=1 run install -y --binpkg bpk)" "failed the integrity check"
+  grep -q "phase src_compile" "$T/out" && { printf 'PASS  binpkg-damaged-falls-back-to-source\n'; pass=$((pass+1)); } || { printf 'FAIL  binpkg-damaged-falls-back-to-source\n'; fail=$((fail+1)); }
+  KPKG_FORCE=1 run remove -y bpk >/dev/null
+  check binpkg-clean 0 "$(KPKG_FORCE=1 run binpkgs clean)" "removed"
+  rm -f /usr/bin/hello
+fi
 
 SFLAG=()
 [ "$KPKG_REQUIRE_STRESS" = 1 ] && SFLAG=(--require-stress)

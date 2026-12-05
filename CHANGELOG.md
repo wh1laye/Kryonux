@@ -11,6 +11,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - several recipe repositories: `/etc/kpkg/repos.conf` (`name = /absolute/path [priority]`, default priority 10, higher wins, the main tree has priority 0) lets overlays shadow or extend the main tree per package; missing, relative and duplicate paths are skipped, an empty or absent file changes nothing; `kpkg repos` lists them by priority
 - distfiles cache: a cached source is checked against its SHA256 before every use and is never downloaded again; a corrupt cached file is removed and fetched again
 - `tools/test-kpkg.sh` covers overlay priorities, shadowing, new packages, fallback and the distfiles cache
+- local binary package cache (`binpkgs`): `kpkg install --binpkg` stores the staged image as `binpkgdir/<cat>-<n>-<ver>-<key>.tar.gz` with a `.meta` file (recipe directory hash, flags, SHA256) and installs it without rebuilding when the recipe and the flags are unchanged; a damaged package is detected, removed and rebuilt; `--no-binpkg` and `binpkgs=yes|no` in `kpkg.conf` control it, off by default; recipes with `pkg_preinst`/`pkg_postinst` are always built; `kpkg binpkgs list|verify|clean`
+- per-package build options in `/etc/kpkg/package.kpkg` (`category/name KEY=value ...`: `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `BUILD_FLAGS`, `JOBS`, `BINPKG=no`), the file must be owned by root and not writable by others, flags use the same checks as `config.kpkg`
+- `kpkg deptree package` prints the dependency tree (installed state, cycles and unresolved dependencies marked); `kpkg revdeps [-a] package` lists installed packages, or with `-a` all recipes, that depend on it
+- `tools/test-kpkg.sh` covers `binpkgs`, per-package options, `deptree` and `revdeps`
 
 ### 🧠 kryonk
 #### Fixed

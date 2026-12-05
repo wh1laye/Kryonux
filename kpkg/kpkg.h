@@ -39,6 +39,9 @@
 #ifndef REPOSCONF
 #define REPOSCONF "/etc/kpkg/repos.conf"
 #endif
+#ifndef PKGOPTS
+#define PKGOPTS "/etc/kpkg/package.kpkg"
+#endif
 #define JOURNAL JOURNALDIR "/txn.journal"
 #define BACKUPDIR JOURNALDIR "/backup"
 #define INSTALLED DBDIR "/installed"
@@ -88,6 +91,11 @@ int tree_categories(char ***out);
 int repo_roots(char ***out);
 const char *pkg_root(const char *cat, const char *name);
 int cmd_repos(void);
+extern char binpkgdir[256]; extern int cfg_binpkgs; extern int opt_nobinpkg; extern char cfg_extra_build_flags[512];
+int binpkg_key(const struct recipe *r, char *key); int binpkg_use(const struct recipe *r, const char *key, const char *image);
+void binpkg_store(const struct recipe *r, const char *key, const char *image);
+int cmd_binpkgs(int argc, char **argv); void pkgopts_apply(const char *cat, const char *name); void pkgopts_restore(void);
+int cmd_deptree(int argc, char **argv); int cmd_revdeps(int argc, char **argv);
 int resolve_name(const char *arg, char *cat, size_t cn, char *name, size_t nn, char *ver, size_t vn);
 int resolve_dep(const char *token, char *cat, size_t cn, char *name, size_t nn, char *ver, size_t vn);
 void dep_split(const char *deps, char ***out, int *n); int ensure_tree(void);

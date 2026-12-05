@@ -39,6 +39,8 @@ static int parse_opts(int argc, char **argv, struct opts *o, char ***pkgs, int *
 			opt_overwrite = 1;
 		} else if (!strcmp(argv[i], "--overwrite")) opt_overwrite = 1;
 		else if (!strcmp(argv[i], "--no-snapshot")) o->no_snapshot = 1;
+		else if (!strcmp(argv[i], "--no-binpkg")) opt_nobinpkg |= 1;
+		else if (!strcmp(argv[i], "--binpkg")) cfg_binpkgs = 1;
 		else if (!strcmp(argv[i], "--jobs") && i + 1 < argc) {
 			jobs = atoi(argv[++i]);
 			if (jobs < 1) jobs = 1;

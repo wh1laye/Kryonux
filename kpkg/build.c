@@ -951,12 +951,12 @@ int txn_recover(void)
 	txn_end();
 	return 1;
 }
-int pkg_build_install(const char *cat, const char *name, const char *ver, int explicit, int force)
+static int pkg_build_install_inner(const char *cat, const char *name, const char *ver, int explicit, int force)
 {
 	struct build_ctx c;
-	char path[BUF + 256], oldver[64] = "", srcarg[BUF + 8], txnname[320];
+	char bkey[72] = "", path[BUF + 256], oldver[64] = "", srcarg[BUF + 8], txnname[320];
 	char **files = NULL, **dirs = NULL;
-	int nf = 0, nd = 0, r = 1, was_installed, old_explicit = 0;
+	int nf = 0, nd = 0, r = 1, was_installed, old_explicit = 0, from_bin = 0;
 	struct jr j;
 	unsigned long long img;
 	char *a[6];
@@ -987,6 +987,10 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 	memcpy(c.r.dir, path, strlen(path) + 1);
 	if (strrchr(c.r.dir, '/')) *strrchr(c.r.dir, '/') = 0;
 	recipe_expand(&c.r);
+	if (cfg_extra_build_flags[0]) {
+		size_t bl = strlen(c.r.build_flags);
+		snprintf(c.r.build_flags + bl, sizeof c.r.build_flags - bl, "%s%s", bl ? " " : "", cfg_extra_build_flags);
+	}
 	was_installed = db_installed_version(cat, name, oldver, sizeof oldver);
 	if (was_installed && !strcmp(oldver, ver) && !force) {
 		printf("kpkg: %s/%s-%s is already installed\n", cat, name, ver);
@@ -1010,6 +1014,10 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 		goto out;
 	}
 	printf("%s::%s kpkg: building %s/%s-%s with %d jobs\n", C('b'), C('0'), cat, name, ver, c.jobcount);
+	if (binpkg_key(&c.r, bkey) && binpkg_use(&c.r, bkey, c.image)) {
+		from_bin = 1;
+		goto staged;
+	}
 	if (!fetch_distfiles(&c)) goto fail;
 	if (!extract_sources(&c)) goto fail;
 	if (!hand_over(&c)) goto fail;
@@ -1025,6 +1033,7 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 		fputs("kpkg: cannot merge the staged /bin, /sbin and /lib into /usr\n", stderr);
 		goto fail;
 	}
+staged:
 	if (!scan_tree(c.image, "", &files, &nf, &dirs, &nd)) {
 		fprintf(stderr, "kpkg: cannot scan the staged image %s\n", c.image);
 		goto fail;
@@ -1033,6 +1042,7 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 		fputs("kpkg: src_install produced no files\n", stderr);
 		goto fail;
 	}
+	if (!from_bin && bkey[0]) binpkg_store(&c.r, bkey, c.image);
 	if (!boot_pre_ok(&c, cat, name, was_installed)) goto fail;
 	if (!check_conflicts(&c, files, nf)) goto fail;
 	protect_configs(c.image, files, nf);
@@ -1126,5 +1136,13 @@ out:
 	list_free(files, nf);
 	list_free(dirs, nd);
 	recipe_free(&c.r);
+	return r;
+}
+int pkg_build_install(const char *cat, const char *name, const char *ver, int explicit, int force)
+{
+	int r;
+	pkgopts_apply(cat, name);
+	r = pkg_build_install_inner(cat, name, ver, explicit, force);
+	pkgopts_restore();
 	return r;
 }

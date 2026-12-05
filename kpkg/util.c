@@ -241,6 +241,8 @@ void loadconf(void)
 			if (!strcmp(k, "repo")) snprintf(repo, sizeof repo, "%s", v);
 			else if (!strcmp(k, "recipes_url")) snprintf(recipes_url, sizeof recipes_url, "%s", v);
 			else if (!strcmp(k, "distdir")) snprintf(distdir, sizeof distdir, "%s", v);
+			else if (!strcmp(k, "binpkgdir")) snprintf(binpkgdir, sizeof binpkgdir, "%s", v);
+			else if (!strcmp(k, "binpkgs")) cfg_binpkgs = !(!strcmp(v, "no") || !strcmp(v, "0"));
 			else if (!strcmp(k, "workdir")) snprintf(workdir, sizeof workdir, "%s", v);
 			else if (!strcmp(k, "jobs")) {
 				lv = strtol(v, NULL, 10);
@@ -262,6 +264,11 @@ void loadconf(void)
 	for (sl = strlen(repo); sl > 1 && repo[sl - 1] == '/'; sl--) repo[sl - 1] = 0;
 	for (sl = strlen(distdir); sl > 1 && distdir[sl - 1] == '/'; sl--) distdir[sl - 1] = 0;
 	for (sl = strlen(workdir); sl > 1 && workdir[sl - 1] == '/'; sl--) workdir[sl - 1] = 0;
+	for (sl = strlen(binpkgdir); sl > 1 && binpkgdir[sl - 1] == '/'; sl--) binpkgdir[sl - 1] = 0;
+	if (!safe_dir(binpkgdir)) {
+		fprintf(stderr, "kpkg: unsafe binpkgdir in %s\n", CONF);
+		exit(1);
+	}
 	if (!safe_dir(repo) || !safe_dir(distdir) || !safe_dir(workdir)) {
 		fprintf(stderr, "kpkg: unsafe path in %s (repo=%s distdir=%s workdir=%s)\n", CONF, repo, distdir, workdir);
 		exit(1);

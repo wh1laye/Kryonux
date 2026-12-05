@@ -1,0 +1,297 @@
+#include "kpkg.h"
+char binpkgdir[256] = "/var/cache/kpkg/binpkgs";
+int cfg_binpkgs = 0; int opt_nobinpkg;
+char cfg_extra_build_flags[512];
+static int sha_cmd(const char *script, const char *arg, char *out)
+{
+	char buf[BUF], *a[6];
+	a[0] = "sh"; a[1] = "-c"; a[2] = (char *)script; a[3] = "sh"; a[4] = (char *)arg; a[5] = NULL;
+	if (capture(a, buf, sizeof buf) != 0 || strspn(buf, "0123456789abcdef") < 64) return 0;
+	memcpy(out, buf, 64); out[64] = 0;
+	return 1;
+}
+static int file_sha(const char *path, char *out)
+{
+	return sha_cmd("sha256sum \"$1\" | cut -c1-64", path, out);
+}
+/* key: recipe directory contents, effective flags and the package identity */
+int binpkg_key(const struct recipe *r, char *key)
+{
+	char dh[72], text[2600];
+	if (!sha_cmd("find \"$1\" -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-64", r->dir, dh)) return 0;
+	snprintf(text, sizeof text, "%s|%s/%s-%s|%s|%s|%s|%s", dh, r->category, r->name, r->version, cfg_cflags, cfg_cxxflags, cfg_ldflags, r->build_flags);
+	return sha_cmd("printf %s \"$1\" | sha256sum | cut -c1-64", text, key);
+}
+static void bp_paths(const struct recipe *r, const char *key, char *tar, char *meta, size_t n)
+{
+	snprintf(tar, n, "%s/%s-%s-%s-%.16s.tar.gz", binpkgdir, r->category, r->name, r->version, key);
+	snprintf(meta, n, "%s.meta", tar);
+}
+static int meta_read(const char *meta, char *key, char *sum)
+{
+	FILE *f = fopen(meta, "r");
+	char line[256];
+	int ok = 0;
+	key[0] = sum[0] = 0;
+	if (!f) return 0;
+	while (fgets(line, sizeof line, f)) {
+		line[strcspn(line, "\n")] = 0;
+		if (!strncmp(line, "key=", 4) && strlen(line + 4) == 64) { memcpy(key, line + 4, 65); ok |= 1; }
+		else if (!strncmp(line, "sha256=", 7) && strlen(line + 7) == 64) { memcpy(sum, line + 7, 65); ok |= 2; }
+	}
+	fclose(f);
+	return ok == 3;
+}
+static int tar_verify(const char *tar, const char *meta, const char *key)
+{
+	char k[72], s[72], got[72];
+	if (!exists(tar) || !meta_read(meta, k, s)) return 0;
+	if (key && strcmp(k, key)) return 0;
+	return file_sha(tar, got) && !strcmp(got, s);
+}
+/* 1 = image filled from a verified binary package */
+int binpkg_use(const struct recipe *r, const char *key, const char *image)
+{
+	char tar[BUF + 256], meta[BUF + 262], *a[8];
+	if (!cfg_binpkgs || opt_nobinpkg || recipe_phase(r, "pkg_preinst") || recipe_phase(r, "pkg_postinst")) return 0;
+	bp_paths(r, key, tar, meta, sizeof tar);
+	if (!exists(tar)) return 0;
+	if (!tar_verify(tar, meta, key)) {
+		fprintf(stderr, "kpkg: binary package %s failed the integrity check, removed\n", tar);
+		unlink(tar); unlink(meta);
+		return 0;
+	}
+	a[0] = "tar"; a[1] = "--numeric-owner"; a[2] = "-xzpf"; a[3] = tar; a[4] = "-C"; a[5] = (char *)image; a[6] = NULL;
+	if (run(a) != 0) {
+		fprintf(stderr, "kpkg: cannot unpack %s, building from source\n", tar);
+		return 0;
+	}
+	printf("kpkg: using binary package %s\n", tar);
+	return 1;
+}
+void binpkg_store(const struct recipe *r, const char *key, const char *image)
+{
+	char tar[BUF + 256], meta[BUF + 262], part[BUF + 270], mp[BUF + 270], sum[72], *a[9];
+	FILE *f;
+	if (!cfg_binpkgs || opt_nobinpkg || recipe_phase(r, "pkg_preinst") || recipe_phase(r, "pkg_postinst")) return;
+	if (!mkdirs(binpkgdir)) return;
+	bp_paths(r, key, tar, meta, sizeof tar);
+	snprintf(part, sizeof part, "%s.part", tar);
+	snprintf(mp, sizeof mp, "%s.part", meta);
+	a[0] = "tar"; a[1] = "--numeric-owner"; a[2] = "-czpf"; a[3] = part; a[4] = "-C"; a[5] = (char *)image; a[6] = "."; a[7] = NULL;
+	if (run(a) != 0 || !file_sha(part, sum)) { unlink(part); fputs("kpkg: warning: cannot create the binary package\n", stderr); return; }
+	f = fopen(mp, "w");
+	if (!f) { unlink(part); return; }
+	fprintf(f, "key=%s\nsha256=%s\npackage=%s/%s-%s\n", key, sum, r->category, r->name, r->version);
+	if (fclose(f) != 0 || rename(part, tar) != 0 || rename(mp, meta) != 0) { unlink(part); unlink(mp); unlink(tar); unlink(meta); return; }
+	printf("kpkg: stored binary package %s\n", tar);
+}
+int cmd_binpkgs(int argc, char **argv)
+{
+	struct dirent **nl;
+	int n, i, bad = 0, cnt = 0, clean = 0, verify = 0;
+	char tar[BUF + 256], meta[BUF + 262], k[72], s[72];
+	if (argc != 1 || (strcmp(argv[0], "list") && strcmp(argv[0], "verify") && strcmp(argv[0], "clean"))) {
+		fputs("kpkg: usage: kpkg binpkgs list|verify|clean\n", stderr);
+		return 1;
+	}
+	clean = !strcmp(argv[0], "clean"); verify = !strcmp(argv[0], "verify");
+	if (clean && !need_root()) return 1;
+	n = scandir(binpkgdir, &nl, NULL, alphasort);
+	for (i = 0; i < n; i++) {
+		size_t l = strlen(nl[i]->d_name);
+		if (l > 7 && !strcmp(nl[i]->d_name + l - 7, ".tar.gz") && l < 240) {
+			snprintf(tar, sizeof tar, "%s/%s", binpkgdir, nl[i]->d_name);
+			snprintf(meta, sizeof meta, "%s.meta", tar);
+			cnt++;
+			if (clean) { unlink(tar); unlink(meta); }
+			else {
+				int ok = meta_read(meta, k, s) && tar_verify(tar, meta, NULL);
+				if (!ok) bad++;
+				if (!verify || !ok) printf("%s %s\n", ok ? "ok " : "BAD", nl[i]->d_name);
+			}
+		}
+		free(nl[i]);
+	}
+	if (n >= 0) free(nl);
+	if (clean) { printf("kpkg: removed %d binary packages\n", cnt); return 0; }
+	printf("kpkg: %d binary packages, %d damaged\n", cnt, bad);
+	return bad ? 1 : 0;
+}
+/* per-package options: /etc/kpkg/package.kpkg, "category/name KEY=value ..." */
+struct saved { char cf[512], cx[512], ld[512]; int jobs; };
+static struct saved sv; static int applied;
+static char *next_tok(char **p)
+{
+	char *s = *p, *e;
+	while (*s == ' ' || *s == '\t') s++;
+	if (!*s) return NULL;
+	if (strchr(s, '=') && strchr(s, '=') < s + strcspn(s, " \t") && s[strcspn(s, "= \t")] == '=' && s[strcspn(s, "= \t") + 1] == '"') {
+		e = strchr(s + strcspn(s, "=") + 2, '"');
+		if (!e) { *p = s + strlen(s); return s; }
+		e++;
+		if (*e) *e++ = 0;
+		*p = e;
+		return s;
+	}
+	e = s + strcspn(s, " \t");
+	if (*e) *e++ = 0;
+	*p = e;
+	return s;
+}
+void pkgopts_apply(const char *cat, const char *name)
+{
+	FILE *f = fopen(PKGOPTS, "r");
+	struct stat st;
+	char line[BUF], key[260], *h, *p, *tok, *eq, *v, *who;
+	size_t l;
+	long lv;
+	int ln = 0;
+	applied = 1;
+	memcpy(sv.cf, cfg_cflags, 512); memcpy(sv.cx, cfg_cxxflags, 512); memcpy(sv.ld, cfg_ldflags, 512); sv.jobs = jobs;
+	cfg_extra_build_flags[0] = 0;
+	if (!f) return;
+	if (fstat(fileno(f), &st) != 0 || (geteuid() == 0 && (st.st_uid != 0 || (st.st_mode & (S_IWGRP | S_IWOTH))))) {
+		fprintf(stderr, "kpkg: %s must be owned by root and not writable by others, the file is ignored\n", PKGOPTS);
+		fclose(f);
+		return;
+	}
+	snprintf(key, sizeof key, "%s/%s", cat, name);
+	while (fgets(line, sizeof line, f)) {
+		ln++;
+		h = strchr(line, '#');
+		if (h) *h = 0;
+		p = trim(line);
+		if (!*p) continue;
+		who = next_tok(&p);
+		if (!who || (strcmp(who, key) && strcmp(who, name))) continue;
+		while ((tok = next_tok(&p)) != NULL) {
+			eq = strchr(tok, '=');
+			if (!eq) { fprintf(stderr, "kpkg: %s:%d: expected KEY=value, ignored\n", PKGOPTS, ln); continue; }
+			*eq = 0; v = eq + 1; l = strlen(v);
+			if (l >= 2 && v[0] == '"' && v[l - 1] == '"') { v[l - 1] = 0; v++; }
+			if (!strcmp(tok, "CFLAGS") || !strcmp(tok, "CXXFLAGS") || !strcmp(tok, "LDFLAGS") || !strcmp(tok, "BUILD_FLAGS")) {
+				if (!flags_ok(v)) { fprintf(stderr, "kpkg: %s:%d: %s has unsupported characters or options, ignored\n", PKGOPTS, ln, tok); continue; }
+				if (!strcmp(tok, "CFLAGS")) snprintf(cfg_cflags, 512, "%s", v);
+				else if (!strcmp(tok, "CXXFLAGS")) snprintf(cfg_cxxflags, 512, "%s", v);
+				else if (!strcmp(tok, "LDFLAGS")) snprintf(cfg_ldflags, 512, "%s", v);
+				else snprintf(cfg_extra_build_flags, sizeof cfg_extra_build_flags, "%s", v);
+			} else if (!strcmp(tok, "JOBS")) {
+				lv = strtol(v, NULL, 10);
+				if (lv < 0 || lv > 256) { fprintf(stderr, "kpkg: %s:%d: JOBS must be 0 to 256, ignored\n", PKGOPTS, ln); continue; }
+				jobs = (int)lv;
+			} else if (!strcmp(tok, "BINPKG")) {
+				if (!strcmp(v, "no") || !strcmp(v, "0")) opt_nobinpkg |= 2;
+			} else fprintf(stderr, "kpkg: %s:%d: unknown option %s, ignored\n", PKGOPTS, ln, tok);
+		}
+	}
+	fclose(f);
+}
+void pkgopts_restore(void)
+{
+	if (!applied) return;
+	memcpy(cfg_cflags, sv.cf, 512); memcpy(cfg_cxxflags, sv.cx, 512); memcpy(cfg_ldflags, sv.ld, 512); jobs = sv.jobs;
+	cfg_extra_build_flags[0] = 0; opt_nobinpkg &= ~2; applied = 0;
+}
+/* dependency inspection */
+static int dep_children(const char *cat, const char *name, const char *ver, char ***out)
+{
+	char path[BUF + 256];
+	struct recipe r;
+	int n = 0;
+	*out = NULL;
+	recipe_init(&r);
+	if (!recipe_path(cat, name, ver, path, sizeof path) || !recipe_load(path, &r)) { recipe_free(&r); return 0; }
+	snprintf(r.category, sizeof r.category, "%s", cat); snprintf(r.name, sizeof r.name, "%s", name); snprintf(r.version, sizeof r.version, "%s", ver);
+	snprintf(r.dir, sizeof r.dir, "%.*s", (int)sizeof r.dir - 1, path);
+	if (strrchr(r.dir, '/')) *strrchr(r.dir, '/') = 0;
+	recipe_expand(&r);
+	dep_split(r.depend, out, &n);
+	dep_split(r.rdepend, out, &n);
+	recipe_free(&r);
+	return n;
+}
+static char walk_stack[34][300];
+static int tree_walk(const char *cat, const char *name, const char *ver, int depth, char ***seen, int *nseen)
+{
+	char **kids, key[300], iv[64], c2[128], n2[128], v2[64];
+	int nk, i, d, missing = 0, inst;
+	snprintf(key, sizeof key, "%s/%s", cat, name);
+	inst = db_installed_version(cat, name, iv, sizeof iv);
+	printf("%*s%s/%s-%s", depth * 2, "", cat, name, ver);
+	if (!inst) puts(" [not installed]");
+	else if (strcmp(iv, ver)) printf(" [installed %s]\n", iv);
+	else puts(" [installed]");
+	for (d = 0; d < depth; d++)
+		if (!strcmp(walk_stack[d], key)) { printf("%*s(cycle)\n", depth * 2 + 2, ""); return 0; }
+	if (list_has(*seen, *nseen, key)) return 0;
+	list_add(seen, nseen, key);
+	if (depth >= 32) return 0;
+	snprintf(walk_stack[depth], sizeof walk_stack[0], "%s", key);
+	nk = dep_children(cat, name, ver, &kids);
+	for (i = 0; i < nk; i++) {
+		if (!resolve_dep(kids[i], c2, sizeof c2, n2, sizeof n2, v2, sizeof v2)) {
+			printf("%*s%s [unresolved]\n", depth * 2 + 2, "", kids[i]);
+			missing++;
+			continue;
+		}
+		missing += tree_walk(c2, n2, v2, depth + 1, seen, nseen);
+	}
+	list_free(kids, nk);
+	return missing;
+}
+int cmd_deptree(int argc, char **argv)
+{
+	char cat[128], name[128], ver[64], **seen = NULL;
+	int nseen = 0, bad;
+	if (argc != 1) { fputs("kpkg: usage: kpkg deptree package\n", stderr); return 1; }
+	if (!ensure_tree() || !resolve_name(argv[0], cat, sizeof cat, name, sizeof name, ver, sizeof ver)) return 1;
+	bad = tree_walk(cat, name, ver, 0, &seen, &nseen);
+	list_free(seen, nseen);
+	return bad ? 1 : 0;
+}
+int cmd_revdeps(int argc, char **argv)
+{
+	char cat[128], name[128], ver[64], **hits = NULL, **cats = NULL, **kids, dir[BUF], key[300];
+	int nh = 0, all = 0, i, j, k, nc, np, nk;
+	struct dirent **nl;
+	if (argc == 2 && !strcmp(argv[0], "-a")) { all = 1; argv++; argc--; }
+	if (argc != 1) { fputs("kpkg: usage: kpkg revdeps [-a] package   (-a also scans the recipe tree)\n", stderr); return 1; }
+	if (!ensure_tree() || !resolve_name(argv[0], cat, sizeof cat, name, sizeof name, ver, sizeof ver)) return 1;
+	if (!all) {
+		nh = db_reverse_deps(name, &hits);
+	} else {
+		char **rts = NULL; int nr, r;
+		nc = tree_categories(&cats);
+		nr = repo_roots(&rts);
+		for (r = 0; r < nr; r++)
+		for (i = 0; i < nc; i++) {
+			snprintf(dir, sizeof dir, "%s/%s", rts[r], cats[i]);
+			np = scandir(dir, &nl, NULL, alphasort);
+			for (j = 0; j < np; j++) {
+				char v2[64];
+				const char *pr = nl[j]->d_name[0] != '.' ? pkg_root(cats[i], nl[j]->d_name) : NULL;
+				if (pr && !strcmp(pr, rts[r]) && strcmp(nl[j]->d_name, name) && recipe_best(cats[i], nl[j]->d_name, v2, sizeof v2)) {
+					nk = dep_children(cats[i], nl[j]->d_name, v2, &kids);
+					for (k = 0; k < nk; k++) {
+						char *sl = strchr(kids[k], '/');
+						if (!strcmp(sl ? sl + 1 : kids[k], name)) {
+							snprintf(key, sizeof key, "%s/%s", cats[i], nl[j]->d_name);
+							if (!list_has(hits, nh, key)) list_add(&hits, &nh, key);
+							break;
+						}
+					}
+					list_free(kids, nk);
+				}
+				free(nl[j]);
+			}
+			if (np >= 0) free(nl);
+		}
+		list_free(rts, nr);
+		list_free(cats, nc);
+	}
+	for (i = 0; i < nh; i++) puts(hits[i]);
+	if (!nh) printf("kpkg: nothing %sdepends on %s/%s\n", all ? "" : "installed ", cat, name);
+	list_free(hits, nh);
+	return 0;
+}

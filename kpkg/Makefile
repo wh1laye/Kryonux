@@ -7,7 +7,7 @@ DESTDIR ?=
 
 all: kpkg
 
-SRCS := kpkg.c util.c lock.c recipe.c db.c build.c cmds.c snap.c update.c check.c
+SRCS := kpkg.c util.c lock.c recipe.c db.c build.c cmds.c snap.c update.c check.c binpkg.c
 
 kpkg: $(SRCS) kpkg.h
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(SRCS)

@@ -19,6 +19,9 @@ void usage(void)
 	     "  clean   [-p] [-a]\n"
 	     "  search  term\n"
 	     "  info    package\n"
+	     "  deptree package                print the dependency tree of a recipe\n"
+	     "  revdeps [-a] package           list installed packages (-a: all recipes) that depend on it\n"
+	     "  binpkgs list|verify|clean      inspect the local binary package cache\n"
 	     "  repos                          list recipe repositories by priority (/etc/kpkg/repos.conf)\n"
 	     "  list\n"
 	     "  files   package\n"
@@ -154,6 +157,12 @@ int main(int argc, char **argv)
 		r = cmd_search(argc - 2, argv + 2);
 	} else if (!strcmp(c, "info")) {
 		r = cmd_info(argc - 2, argv + 2);
+	} else if (!strcmp(c, "binpkgs")) {
+		r = cmd_binpkgs(argc - 2, argv + 2);
+	} else if (!strcmp(c, "deptree")) {
+		r = cmd_deptree(argc - 2, argv + 2);
+	} else if (!strcmp(c, "revdeps")) {
+		r = cmd_revdeps(argc - 2, argv + 2);
 	} else if (!strcmp(c, "repos")) {
 		r = cmd_repos();
 	} else if (!strcmp(c, "list")) {
