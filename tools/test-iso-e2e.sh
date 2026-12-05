@@ -12,8 +12,8 @@ LOGS=${E2E_LOGS:-$PWD/e2e-logs}
 WORK=$(mktemp -d /var/tmp/kryonux-e2e.XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$LOGS"
-ACCEL=
-[ -w /dev/kvm ] && ACCEL=-enable-kvm
+ACCEL=()
+if [ -w /dev/kvm ]; then ACCEL=(-enable-kvm); fi
 
 die() { echo "e2e: $*" >&2; exit 1; }
 
@@ -57,7 +57,7 @@ reject() {
 qrun() {
   local limit=$1 log=$2
   shift 2
-  timeout "$limit" qemu-system-x86_64 $ACCEL -cpu max -smp 2 -display none -serial stdio -no-reboot "$@" > "$log" 2>&1
+  timeout "$limit" qemu-system-x86_64 "${ACCEL[@]}" -cpu max -smp 2 -display none -serial stdio -no-reboot "$@" > "$log" 2>&1
   return 0
 }
 

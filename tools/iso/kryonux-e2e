@@ -63,7 +63,7 @@ phase_smoke() {
   in_live || fail "smoke: not the live system"
   command -v kpkg >/dev/null || fail "smoke: no kpkg"
   kpkg --version >/dev/null 2>&1 || kpkg >/dev/null 2>&1 || true
-  command -v kryntal >/dev/null && { kryntal -c true || fail "smoke: kryntal does not start"; }
+  if command -v kryntal >/dev/null; then kryntal -c true || fail "smoke: kryntal does not start"; fi
   [ -x /usr/sbin/kryonux-install ] || fail "smoke: no installer"
   [ -x /usr/sbin/kryonux-rescue ] || fail "smoke: no rescue tool"
   emit "booted openrc"
@@ -74,7 +74,7 @@ phase_smoke() {
 phase_install() {
   in_live || fail "install: not the live system"
   [ -b "$DISK" ] || fail "install: no disk $DISK"
-  [ -d /sys/firmware/efi ] && emit "firmware uefi" || emit "firmware bios"
+  if [ -d /sys/firmware/efi ]; then emit "firmware uefi"; else emit "firmware bios"; fi
   export KRYONUX_MODE=auto KRYONUX_DISK="$DISK" KRYONUX_FS="$FS" KRYONUX_YES=1
   export KRYONUX_HOST=kryonux-e2e KRYONUX_USER=e2e KRYONUX_PASS=e2e-pass-1 KRYONUX_ROOTPASS=e2e-root-1
   export KRYONUX_KEYMAP=us KRYONUX_TZ=UTC KRYONUX_LOCALE=C.UTF-8

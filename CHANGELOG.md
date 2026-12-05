@@ -9,7 +9,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ### 💿 ISO
 #### Fixed
 - `tools/iso/kryonux-e2e`: `first_root` is defined before `phase_rescue`, which calls it (shellcheck SC2218)
+- `tools/iso/kryonux-e2e` and `tools/test-iso-e2e.sh`: shellcheck cleanup after a manual audit (`if` instead of `&& ||` chains, `ACCEL` as an array)
 - `.github/workflows/iso.yml` now runs `tools/test-iso-e2e.sh` (smoke, ext4 chain, btrfs chain) and publishes only after the publication gate passes, as `tools/test-iso.sh` requires
+- `.github/workflows/iso.yml`: the e2e scripts get `bash -n` and `shellcheck`, the e2e smoke, ext4 and btrfs UEFI chains are separate gating steps, and the release step runs only after the `ворота публикации` step passes; publishing now also requires `install_test_btrfs`
 
 ### 🔧 kpkg
 #### Fixed
