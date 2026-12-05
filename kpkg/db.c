@@ -205,7 +205,53 @@ static int write_meta(const char *path, const struct recipe *r, int explicit)
 	fprintf(f, "build_time=%ld\n", (long)time(NULL));
 	return atomic_commit(f, tmp, path);
 }
-int db_stage(const struct recipe *r, char **files, int nf, char **dirs, int nd, int explicit)
+static int rel_path_ok(const char *s);
+static int write_etc_sums(const char *path, const char *image, char **files, int nf)
+{
+	char tmp[BUF + 64], src[BUF + 300], got[BUF], *a[3];
+	struct stat st;
+	int i;
+	FILE *f = atomic_open(path, tmp, sizeof tmp);
+	if (!f) return 0;
+	for (i = 0; i < nf; i++) {
+		if (strncmp(files[i], "etc/", 4) || !rel_path_ok(files[i])) continue;
+		snprintf(src, sizeof src, "%s/%s", image, files[i]);
+		if (lstat(src, &st) != 0 || !S_ISREG(st.st_mode)) {
+			snprintf(src, sizeof src, "%s/%s.kpkg-new", image, files[i]);
+			if (lstat(src, &st) != 0 || !S_ISREG(st.st_mode)) continue;
+		}
+		a[0] = "sha256sum"; a[1] = src; a[2] = NULL;
+		got[0] = 0;
+		if (capture(a, got, sizeof got) != 0 || strspn(got, "0123456789abcdef") < 64) continue;
+		fprintf(f, "%.64s  %s\n", got, files[i]);
+	}
+	return atomic_commit(f, tmp, path);
+}
+static int etc_modified(const char *dir, const char *rel, const char *full)
+{
+	char path[BUF + 32], line[BUF + 300], got[BUF], *a[3];
+	FILE *f;
+	size_t n = strlen(rel);
+	int known = 0, same = 0;
+	struct stat st;
+	if (lstat(full, &st) != 0 || !S_ISREG(st.st_mode)) return 0;
+	snprintf(path, sizeof path, "%s/etcsums", dir);
+	f = fopen(path, "r");
+	if (f) {
+		while (fgets(line, sizeof line, f)) {
+			line[strcspn(line, "\n")] = 0;
+			if (strlen(line) != 66 + n || strcmp(line + 66, rel)) continue;
+			known = 1;
+			a[0] = "sha256sum"; a[1] = (char *)full; a[2] = NULL;
+			got[0] = 0;
+			if (capture(a, got, sizeof got) == 0 && !strncmp(got, line, 64)) same = 1;
+			break;
+		}
+		fclose(f);
+	}
+	return !(known && same);
+}
+int db_stage(const struct recipe *r, char **files, int nf, char **dirs, int nd, int explicit, const char *image)
 {
 	char parent[BUF], fin[BUF + 64], stg[BUF + 64], old[BUF + 64], path[BUF + 128], up[BUF + 64], *slash;
 	db_entry_paths(r->category, r->name, r->version, parent, fin, stg, old, sizeof parent);
@@ -220,6 +266,8 @@ int db_stage(const struct recipe *r, char **files, int nf, char **dirs, int nd, 
 	if (!write_list(path, dirs, nd)) goto fail;
 	snprintf(path, sizeof path, "%s/meta", stg);
 	if (!write_meta(path, r, explicit)) goto fail;
+	snprintf(path, sizeof path, "%s/etcsums", stg);
+	if (image && !write_etc_sums(path, image, files, nf)) goto fail;
 	if (fsync_dir(stg) != 0) {
 		fprintf(stderr, "kpkg: cannot sync %s: %s\n", stg, strerror(errno));
 		goto fail;
@@ -343,7 +391,7 @@ int db_stale_scan(int fix)
 }
 int db_record(const struct recipe *r, char **files, int nf, char **dirs, int nd, int explicit)
 {
-	if (!db_stage(r, files, nf, dirs, nd, explicit)) return 0;
+	if (!db_stage(r, files, nf, dirs, nd, explicit, NULL)) return 0;
 	return db_publish(r->category, r->name, r->version);
 }
 static int depth_cmp(const void *a, const void *b)
@@ -382,6 +430,10 @@ int db_remove(const char *cat, const char *name, const char *ver, char **keep, i
 		if (keep && list_has(keep, nkeep, files[i])) continue;
 		if (!rel_path_ok(files[i])) continue;
 		if (snprintf(full, sizeof full, "/%s", files[i]) >= (int)sizeof full) continue;
+		if (!keep && !strncmp(files[i], "etc/", 4) && etc_modified(dir, files[i], full)) {
+			printf("kpkg: kept modified %s\n", full);
+			continue;
+		}
 		if (unlink(full) == 0) removed++;
 		else if (errno != ENOENT) {
 			list_add(&failed, &nfail, full);

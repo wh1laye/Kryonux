@@ -32,11 +32,19 @@ int run(char *const av[])
 	int st;
 	if (p < 0) return -1;
 	if (p == 0) {
+		setpgid(0, 0);
 		execvp(av[0], av);
 		fprintf(stderr, "kpkg: command not found: %s\n", av[0]);
 		_exit(127);
 	}
-	if (waitpid(p, &st, 0) < 0) return -1;
+	setpgid(p, p);
+	child_pgrp = p;
+	while (waitpid(p, &st, 0) < 0) {
+		if (errno == EINTR) continue;
+		child_pgrp = 0;
+		return -1;
+	}
+	child_pgrp = 0;
 	return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
 }
 int capture(char *const av[], char *out, size_t n)

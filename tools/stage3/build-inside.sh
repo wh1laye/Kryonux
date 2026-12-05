@@ -51,7 +51,7 @@ ensure_build_user() {
 
 base_layout() {
   local d
-  for d in /etc /usr/bin /usr/sbin /usr/lib /usr/include /usr/share /usr/local/bin /usr/local/sbin \
+  for d in /etc /usr/bin /usr/sbin /usr/lib /usr/lib64 /usr/include /usr/share /usr/local/bin /usr/local/sbin \
            /var/log /var/lib /var/cache /var/tmp /var/db/kpkg /boot /home /root /mnt /opt /srv \
            /lib/modules /run /proc /sys /dev /tmp; do
     install -d "$d"
@@ -82,6 +82,7 @@ base_layout() {
   chmod 600 /etc/shadow /etc/gshadow
   grep -q '^nobody:' /etc/passwd || echo 'nobody:x:65534:65534:nobody:/:/usr/sbin/nologin' >> /etc/passwd
   grep -q '^nogroup:' /etc/group || echo 'nogroup:x:65534:' >> /etc/group
+  grep -q '^nogroup:' /etc/gshadow || echo 'nogroup:*::' >> /etc/gshadow
   grep -q '^nobody:' /etc/shadow || echo 'nobody:!:19000:0:99999:7:::' >> /etc/shadow
   KRYONUX_ROOT= bash "$F/kryonux-users.sh" || return 1
   ensure_build_user

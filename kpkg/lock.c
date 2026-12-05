@@ -24,8 +24,11 @@ static int pid_alive(long pid)
 	if (pid <= 0) return 0;
 	return kill((pid_t)pid, 0) == 0 || errno == EPERM;
 }
+volatile pid_t child_pgrp;
 static void on_signal(int sig)
 {
+	pid_t g = child_pgrp;
+	if (g > 1) kill(-g, SIGKILL);
 	static const char msg[] = "\nkpkg: interrupted, the package database was not left half written\n";
 	if (write(2, msg, sizeof msg - 1) < 0) {}
 	_exit(128 + sig);

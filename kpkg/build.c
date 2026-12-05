@@ -476,6 +476,7 @@ static int run_phase(struct build_ctx *c, const char *name, const char *body, co
 		return 1;
 	}
 	if (p == 0) {
+		setpgid(0, 0);
 		close(fd[0]);
 		dup2(fd[1], 1);
 		dup2(fd[1], 2);
@@ -533,6 +534,8 @@ static int run_phase(struct build_ctx *c, const char *name, const char *body, co
 		execlp("bash", "bash", "-e", "-c", body, (char *)NULL);
 		_exit(127);
 	}
+	setpgid(p, p);
+	child_pgrp = p;
 	close(fd[1]);
 	log = fopen(c->log, "a");
 	while ((r = read(fd[0], buf, sizeof buf)) != 0) {
@@ -546,7 +549,12 @@ static int run_phase(struct build_ctx *c, const char *name, const char *body, co
 	}
 	if (log) fclose(log);
 	close(fd[0]);
-	if (waitpid(p, &st, 0) < 0) return 1;
+	while (waitpid(p, &st, 0) < 0) {
+		if (errno == EINTR) continue;
+		child_pgrp = 0;
+		return 1;
+	}
+	child_pgrp = 0;
 	code = WIFEXITED(st) ? WEXITSTATUS(st) : 1;
 	if (code != 0) fprintf(stderr, "kpkg: phase %s failed (exit %d), full log: %s\n", name, code, c->log);
 	return code;
@@ -1080,7 +1088,7 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 	}
 	crit_begin();
 	snprintf(j.state, sizeof j.state, "db_commit");
-	if (!jr_write(&j) || !db_stage(&c.r, files, nf, dirs, nd, explicit || old_explicit)) {
+	if (!jr_write(&j) || !db_stage(&c.r, files, nf, dirs, nd, explicit || old_explicit, c.image)) {
 		abort_txn(&j, 1);
 		crit_end();
 		goto fail;

@@ -8,11 +8,19 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 🧱 stage 3
 #### Added
+- `tools/test-stage3-gate.sh` runs `base_layout` and `kryonux-users.sh` twice in a seed chroot (root only), compares the state after both runs, and checks `pwck -r`, `grpck -r`, the `kpkg-build` account, `ldconfig` and `/lib64`
 - `build-inside.sh` has a `kryonux-base-layout` step: base directories and merged-`/usr` symlinks, `/etc/ld.so.conf` and `ldconfig`, `passwd`/`group`/`shadow`/`gshadow` with correct modes, base groups and the `kpkg-build` user via `kryonux-users.sh`, OpenRC runlevel directories and `/sbin/init`
 - `tools/test-stage3-gate.sh` checks the build scripts and, with `--root DIR` or `STAGE3_DEEP=1` on an archive, the base system: `/etc`, `/usr`, `/var`, `/lib` layout, symlinks, dynamic linker, libraries, `ldconfig`, OpenRC, account files, `kpkg-build`, kernel modules directory and headers; `STAGE3_IDEMPOTENCE=1` checks that `RESUME=1` skips finished steps
 #### Fixed
+- `nogroup` gets a `gshadow` entry, so `grpck -r` is clean
+- the base layout creates `/usr/lib64`, so `/lib64` is never a dangling symlink
+- the stage 3 gate no longer fails when a library exists in only one of the checked directories (`ls` with several paths) or when OpenRC runlevel links are absolute
 - `build_user` is no longer appended to `/etc/kpkg/kpkg.conf` twice when the setup runs again
 - the stage 3 archive check requires `etc/passwd`, `etc/group`, `etc/shadow` and `etc/ld.so.conf`
+
+### 🧪 repository
+#### Added
+- `tools/test-kpkg.sh` covers dependency cycles, multi-source SHA256, unreachable repository, corrupt database and journal, `SIGINT`/`SIGTERM` during a build, user data on remove, `rollback`, `snapshot` and `doctor` failures
 
 ### 🐚 Kryntal
 #### Changed
@@ -21,6 +29,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 📦 kpkg
 #### Fixed
+- `SIGINT`/`SIGTERM`/`SIGHUP`/`SIGQUIT` now kill the whole build process group before `kpkg` exits, so an interrupted build no longer leaves an orphaned process that keeps the lock
+- `kpkg remove` keeps `/etc` files changed since install (checksums stored in the database entry as `etcsums`); entries without checksums keep every `/etc` file
+- `kpkg rollback` checks for a btrfs root before asking for confirmation
 - a staged image with real `/bin`, `/sbin`, `/lib` or `/lib64` directories is merged into `/usr` before it is copied when the system root uses symlinks for them, so installs no longer fail with `cannot overwrite non-directory`
 - installing a package over a running binary no longer fails with `Text file busy` (`cp -a --remove-destination`), which stopped `system/coreutils`
 

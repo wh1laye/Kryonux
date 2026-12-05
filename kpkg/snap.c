@@ -327,6 +327,13 @@ int cmd_rollback(int argc, char **argv)
 			return 1;
 		}
 	}
+	{
+		char dev[512];
+		if (!root_btrfs(dev, sizeof dev)) {
+			fputs("kpkg: root filesystem is not btrfs, snapshots are unavailable\n", stderr);
+			return 1;
+		}
+	}
 	if (!yes) {
 		fputs("kpkg: the system will boot from the snapshot after reboot. continue? [y/N] ", stderr);
 		if (!fgets(ans, sizeof ans, stdin) || (ans[0] != 'y' && ans[0] != 'Y')) return 1;

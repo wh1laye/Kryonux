@@ -26,7 +26,7 @@ make -C "$SRC" clean >/dev/null
 cp "$SRC"/*.c "$SRC"/*.h "$T/"
 gcc -O2 -std=gnu17 -Wall -Wextra -Wsign-conversion -Wformat=2 -Wno-format-truncation \
   -fstack-protector-strong -fPIE -D_FORTIFY_SOURCE=3 ${KPKG_TEST_CFLAGS:-} \
-  -DCONF="\"$T/kpkg.conf\"" -DUSERCONF="\"$T/config.kpkg\"" -DDBDIR="\"$T/db\"" -DJOURNALDIR="\"$T/jr\"" -DLOCKFILE="\"$T/lock\"" -DHOLDFILE="\"$T/hold\"" \
+  -DCONF="\"$T/kpkg.conf\"" -DUSERCONF="\"$T/config.kpkg\"" -DDBDIR="\"$T/db\"" -DJOURNALDIR="\"$T/jr\"" -DLOCKFILE="\"$T/lock\"" -DHOLDFILE="\"$T/hold\"" -DMOUNTINFO="\"$T/mountinfo\"" -DTOPMNT="\"$T/topmnt\"" \
   -pie -Wl,-z,relro,-z,now -o "$T/kpkg" \
   "$T"/kpkg.c "$T"/util.c "$T"/lock.c "$T"/recipe.c "$T"/db.c "$T"/build.c "$T"/cmds.c "$T"/snap.c "$T"/update.c "$T"/check.c
 
@@ -58,7 +58,7 @@ printf 'PACKAGE=broken\nVERSION=1.0\nRDEPEND="\n' > "$T/tree/editors/broken/brok
 pass=0; fail=0
 SBX=""
 if ! unshare -n true >/dev/null 2>&1; then SBX=--no-strict-sandbox; fi
-run() { "$T/kpkg" $SBX "$@" >"$T/out" 2>&1; echo $?; }
+run() { "$T/kpkg" $SBX "$@" >"$T/out" 2>&1 </dev/null; echo $?; }
 check() {
   local name=$1 want=$2 code=$3 text=$4
   if [ "$code" = "$want" ] && grep -qF -- "$text" "$T/out"; then
@@ -366,6 +366,119 @@ REC
   printf 'PACKAGE=nosum2\nVERSION=1.0\nDESCRIPTION="No checksum"\nLICENSE="MIT"\nSRC_URI="%s"\n' "$T/src/hello-1.0.tar.gz" > "$T/rec/nosum2-1.0.kpkg"
   check build-without-sha256-refused 1 "$(KPKG_FORCE=1 run install -y "$T/rec/nosum2-1.0.kpkg")" "a source without a checksum is never built"
   rm -f /etc/kpkg-e2e.conf /etc/kpkg-e2e.conf.kpkg-new /usr/local/bin/kpkg-e2e
+fi
+
+mkdir -p "$T/tree/cyc/ca/ca-1.0" "$T/tree/cyc/cb/cb-1.0" "$T/tree/cyc/cs/cs-1.0" "$T/tree/cyc/cc/cc-1.0"
+cycrec() { printf 'PACKAGE=%s\nVERSION=1.0\nDESCRIPTION="Cycle"\nLICENSE="MIT"\nSRC_URI="%s"\nSHA256="%s"\nDEPEND="%s"\n' "$1" "$T/src/hello-1.0.tar.gz" "$SUM" "$2"; }
+cycrec ca "cyc/cb" > "$T/tree/cyc/ca/ca-1.0/ca-1.0.kpkg"
+cycrec cb "cyc/cc" > "$T/tree/cyc/cb/cb-1.0/cb-1.0.kpkg"
+cycrec cc "cyc/ca" > "$T/tree/cyc/cc/cc-1.0/cc-1.0.kpkg"
+cycrec cs "cyc/cs" > "$T/tree/cyc/cs/cs-1.0/cs-1.0.kpkg"
+check cycle-three-detected 1 "$(run install -p cyc/ca)" "dependency cycle"
+check cycle-self-detected 1 "$(run install -p cyc/cs)" "dependency cycle"
+check cycle-plan-installs-nothing 1 "$(KPKG_FORCE=1 run install -y cyc/ca)" "dependency cycle"
+check missing-dependency-refused 1 "$(run install -p libs/nothing)" "nothing"
+check repo-missing-dir 1 "$(run install -p absent-pkg-xyz)" "absent-pkg-xyz"
+check repo-unreachable-sync 1 "$(KPKG_FORCE=1 run sync --file "$T/no-such-tree.tar.gz")" "no-such-tree"
+mkdir -p "$T/db/installed/local/junk/1.0"
+printf '\377\000garbage\n' > "$T/db/installed/local/junk/1.0/meta"
+printf '\000\000\n' > "$T/db/installed/local/junk/1.0/files"
+for c in list doctor; do
+  code=$(run "$c")
+  if [ "$code" -lt 128 ]; then printf 'PASS  corrupt-db-%s-no-crash\n' "$c"; pass=$((pass+1)); else printf 'FAIL  corrupt-db-%s-no-crash (exit %s)\n' "$c" "$code"; fail=$((fail+1)); fi
+done
+check corrupt-db-doctor-reports 1 "$(run doctor)" "junk"
+rm -rf "$T/db/installed/local/junk"
+rmdir "$T/db/installed/local" 2>/dev/null || true
+check rollback-needs-btrfs 1 "$(run rollback)" "not btrfs"
+check snapshot-needs-btrfs 1 "$(KPKG_FORCE=1 run snapshot)" "not btrfs"
+check snapshots-needs-btrfs 1 "$(run snapshots)" "not btrfs"
+printf '30 1 0:25 / / rw - btrfs /dev/kpkg-no-such-dev rw\n' > "$T/mountinfo"
+check rollback-unmountable-top 1 "$(KPKG_FORCE=1 run rollback -y)" "kpkg:"
+check rollback-bad-name 1 "$(KPKG_FORCE=1 run rollback -y ../etc)" "kpkg:"
+check snapshot-bad-label 1 "$(KPKG_FORCE=1 run snapshot 'Bad Label')" "kpkg:"
+rm -f "$T/mountinfo"
+check doctor-flags-system 1 "$(run doctor)" "system id"
+check doctor-unknown-flag 1 "$(run doctor --bogus)" "kpkg:"
+
+if [ "$(id -u)" = 0 ]; then
+  mkdir -p "$T/ms/ms-1.0"
+  echo one > "$T/ms/ms-1.0/README"
+  tar -czf "$T/src/ms-a.tar.gz" -C "$T/ms" ms-1.0
+  echo two >> "$T/ms/ms-1.0/README"
+  tar -czf "$T/src/ms-b.tar.gz" -C "$T/ms" ms-1.0
+  MSA=$(sha256sum "$T/src/ms-a.tar.gz" | awk '{print $1}')
+  MSB=$(sha256sum "$T/src/ms-b.tar.gz" | awk '{print $1}')
+  ZERO=$(printf '%064d' 0)
+  msrec() {
+    cat > "$T/rec/$1.kpkg" <<REC
+PACKAGE=$1
+VERSION=1.0
+DESCRIPTION="Multi source"
+LICENSE="MIT"
+SRC_URI="$T/src/ms-a.tar.gz $T/src/ms-b.tar.gz"
+SHA256="$2"
+build() {
+  true
+}
+install() {
+  mkdir -p "\$DESTDIR/usr/local/share"
+  echo ok > "\$DESTDIR/usr/local/share/kpkg-$1"
+}
+REC
+  }
+  msrec msgood "$MSA $MSB"
+  msrec msbad2 "$MSA $ZERO"
+  msrec msbad1 "$ZERO $MSB"
+  msrec msshort "$MSA"
+  msrec msmalformed "$MSA xyz"
+  check multisrc-second-mismatch-blocks 1 "$(KPKG_FORCE=1 run install -y "$T/rec/msbad2.kpkg")" "SHA256 mismatch for ms-b.tar.gz"
+  check multisrc-first-mismatch-blocks 1 "$(KPKG_FORCE=1 run install -y "$T/rec/msbad1.kpkg")" "SHA256 mismatch for ms-a.tar.gz"
+  check multisrc-missing-checksum-blocks 1 "$(KPKG_FORCE=1 run install -y "$T/rec/msshort.kpkg")" "checksum"
+  check multisrc-malformed-checksum-blocks 1 "$(KPKG_FORCE=1 run install -y "$T/rec/msmalformed.kpkg")" "checksum"
+  if [ ! -e /usr/local/share/kpkg-msbad2 ] && [ ! -e /usr/local/share/kpkg-msbad1 ] && [ ! -d "$T/db/installed/local/msbad2" ]; then printf 'PASS  multisrc-mismatch-installs-nothing\n'; pass=$((pass+1)); else printf 'FAIL  multisrc-mismatch-installs-nothing\n'; fail=$((fail+1)); fi
+  check multisrc-good-installs 0 "$(KPKG_FORCE=1 run install -y "$T/rec/msgood.kpkg")" "installed local/msgood-1.0"
+  KPKG_FORCE=1 run remove -y msgood >/dev/null
+  rm -f /usr/local/share/kpkg-msgood
+
+  printf 'PACKAGE=slow\nVERSION=1.0\nDESCRIPTION="Slow build"\nLICENSE="MIT"\nSRC_URI="%s"\nSHA256="%s"\nbuild() {\n  sleep 47\n}\ninstall() {\n  mkdir -p "$DESTDIR/usr/local/share"\n  echo slow > "$DESTDIR/usr/local/share/kpkg-slow"\n}\n' "$T/src/hello-1.0.tar.gz" "$SUM" > "$T/rec/slow-1.0.kpkg"
+  for sig in INT TERM; do
+    KPKG_FORCE=1 "$T/kpkg" $SBX install -y "$T/rec/slow-1.0.kpkg" >"$T/out" 2>&1 &
+    kp=$!
+    sleep 3
+    kill -"$sig" "$kp" 2>/dev/null || true
+    code=0
+    wait "$kp" 2>/dev/null || code=$?
+    if [ "$code" -ge 128 ] && [ ! -e /usr/local/share/kpkg-slow ] && [ ! -e "$T/jr/txn.journal" ] && [ ! -d "$T/db/installed/local/slow" ]; then printf 'PASS  sig%s-during-build-leaves-nothing\n' "$sig"; pass=$((pass+1)); else printf 'FAIL  sig%s-during-build-leaves-nothing (exit %s)\n' "$sig" "$code"; fail=$((fail+1)); sed -n '1,8p' "$T/out"; fi
+    sleep 1
+    if pgrep -f '^sleep 47$' >/dev/null 2>&1; then printf 'FAIL  sig%s-orphaned-build-process\n' "$sig"; fail=$((fail+1)); pkill -f '^sleep 47$' || true; else printf 'PASS  sig%s-no-orphaned-build-process\n' "$sig"; pass=$((pass+1)); fi
+    check "sig$sig-next-command-works" 0 "$(KPKG_FORCE=1 run list)" "no packages installed"
+  done
+
+  rm -rf /etc/kpkg-udata.conf /usr/local/share/kpkg-udata
+  printf 'PACKAGE=udata\nVERSION=1.0\nDESCRIPTION="User data"\nLICENSE="MIT"\nSRC_URI="%s"\nSHA256="%s"\nbuild() {\n  true\n}\ninstall() {\n  mkdir -p "$DESTDIR/etc" "$DESTDIR/usr/local/share/kpkg-udata"\n  echo factory > "$DESTDIR/etc/kpkg-udata.conf"\n  echo bin > "$DESTDIR/usr/local/share/kpkg-udata/prog"\n}\n' "$T/src/hello-1.0.tar.gz" "$SUM" > "$T/rec/udata-1.0.kpkg"
+  check udata-install 0 "$(KPKG_FORCE=1 run install -y "$T/rec/udata-1.0.kpkg")" "installed local/udata-1.0"
+  echo mine > /etc/kpkg-udata.conf
+  echo note > /usr/local/share/kpkg-udata/user-note
+  check udata-remove 0 "$(KPKG_FORCE=1 run remove -y udata)" "removed local/udata-1.0"
+  if [ ! -e /usr/local/share/kpkg-udata/prog ] && [ "$(cat /usr/local/share/kpkg-udata/user-note 2>/dev/null)" = note ]; then printf 'PASS  remove-keeps-untracked-user-files\n'; pass=$((pass+1)); else printf 'FAIL  remove-keeps-untracked-user-files\n'; fail=$((fail+1)); fi
+  if [ "$(cat /etc/kpkg-udata.conf 2>/dev/null)" = mine ]; then printf 'PASS  remove-keeps-modified-config\n'; pass=$((pass+1)); else printf 'FAIL  remove-keeps-modified-config\n'; fail=$((fail+1)); fi
+  rm -rf /etc/kpkg-udata.conf /usr/local/share/kpkg-udata
+
+  mkdir -p "$T/db/installed/local/halfpkg/1.0"
+  printf 'category=local\n' > "$T/db/installed/local/halfpkg/1.0/meta"
+  code=$(run doctor)
+  if [ "$code" != 0 ] && [ "$code" -lt 128 ]; then printf 'PASS  doctor-half-db-entry-flagged\n'; pass=$((pass+1)); else printf 'FAIL  doctor-half-db-entry-flagged (exit %s)\n' "$code"; fail=$((fail+1)); fi
+  rm -rf "$T/db/installed/local/halfpkg"
+  rmdir "$T/db/installed/local" 2>/dev/null || true
+  printf '%s\n' 'state=applying' 'cat=local' 'name=../../x' 'newver=1.0' 'oldver=' "dir=$T/jr/backup/x" > "$T/jr/txn.journal"
+  code=$(KPKG_FORCE=1 run list)
+  if [ "$code" -lt 128 ] && [ ! -e "$T/x" ]; then printf 'PASS  hostile-journal-no-crash\n'; pass=$((pass+1)); else printf 'FAIL  hostile-journal-no-crash (exit %s)\n' "$code"; fail=$((fail+1)); fi
+  rm -f "$T/jr/txn.journal"
+  printf 'junk\n' > "$T/jr/txn.journal"
+  code=$(KPKG_FORCE=1 run list)
+  if [ "$code" -lt 128 ]; then printf 'PASS  garbage-journal-no-crash\n'; pass=$((pass+1)); else printf 'FAIL  garbage-journal-no-crash (exit %s)\n' "$code"; fail=$((fail+1)); fi
+  rm -f "$T/jr/txn.journal"
 fi
 
 SFLAG=()

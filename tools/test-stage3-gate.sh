@@ -39,20 +39,21 @@ check_root() {
   [ "$(stat -c %a "$R/root" 2>/dev/null)" = 700 ] && ok "/root mode 700" || bad "/root mode is not 700"
   # dynamic linker, libraries, ldconfig
   local ld
-  ld=$(ls "$R"/usr/lib/ld-linux-x86-64.so.2 "$R"/usr/lib64/ld-linux-x86-64.so.2 "$R"/lib64/ld-linux-x86-64.so.2 2>/dev/null | head -1)
-  [ -n "$ld" ] && [ -e "$ld" ] && ok "dynamic linker present" || bad "dynamic linker missing"
+  ld=
+  for f in usr/lib/ld-linux-x86-64.so.2 usr/lib64/ld-linux-x86-64.so.2 lib64/ld-linux-x86-64.so.2; do [ -e "$R/$f" ] && { ld=$R/$f; break; }; done
+  [ -n "$ld" ] && ok "dynamic linker present" || bad "dynamic linker missing"
   [ -f "$R/etc/ld.so.conf" ] && ok "/etc/ld.so.conf" || bad "missing /etc/ld.so.conf"
   [ -d "$R/etc/ld.so.conf.d" ] && ok "/etc/ld.so.conf.d" || bad "missing /etc/ld.so.conf.d"
   { [ -x "$R/usr/sbin/ldconfig" ] || [ -x "$R/sbin/ldconfig" ] || [ -x "$R/usr/bin/ldconfig" ]; } && ok "ldconfig present" || bad "ldconfig missing"
   for n in libc.so.6 libm.so.6 libssl.so.3 libcrypto.so.3 libz.so.1; do
-    if ls "$R"/usr/lib/$n "$R"/usr/lib64/$n "$R"/usr/lib/x86_64-linux-gnu/$n >/dev/null 2>&1; then ok "library $n"; else bad "library $n missing"; fi
+    if [ -e "$R/usr/lib/$n" ] || [ -e "$R/usr/lib64/$n" ] || [ -e "$R/usr/lib/x86_64-linux-gnu/$n" ]; then ok "library $n"; else bad "library $n missing"; fi
   done
   [ ! -e "$R/usr/include/x86_64-linux-gnu" ] && ok "no seed multiarch headers" || bad "seed multiarch headers left in /usr/include"
   # OpenRC
   { [ -x "$R/usr/sbin/openrc-init" ] || [ -x "$R/sbin/openrc-init" ]; } && ok "openrc-init" || bad "openrc-init missing"
   { [ -e "$R/sbin/init" ] || [ -L "$R/sbin/init" ] || [ -e "$R/usr/sbin/init" ]; } && ok "/sbin/init" || bad "/sbin/init missing"
   for d in sysinit boot default shutdown; do [ -d "$R/etc/runlevels/$d" ] && ok "runlevel $d" || bad "runlevel $d missing"; done
-  [ -e "$R/etc/init.d/syslog-ng" ] && [ -e "$R/etc/runlevels/default/syslog-ng" ] && ok "syslog-ng in default runlevel" || bad "syslog-ng is not enabled"
+  [ -e "$R/etc/init.d/syslog-ng" ] && [ -L "$R/etc/runlevels/default/syslog-ng" ] && ok "syslog-ng in default runlevel" || bad "syslog-ng is not enabled"
   # accounts
   for f in passwd group shadow; do [ -s "$R/etc/$f" ] && ok "/etc/$f" || bad "/etc/$f missing or empty"; done
   [ "$(stat -c %a "$R/etc/shadow" 2>/dev/null)" = 600 ] && ok "/etc/shadow mode 600" || bad "/etc/shadow mode is not 600"
@@ -77,6 +78,95 @@ check_root() {
   [ -f "$R/etc/modprobe.d/kryonux.conf" ] || [ -f "$R/etc/modprobe.d/modprobe-kryonux.conf" ] || ok "modprobe hardening is installed by the ISO"
 }
 
+seed_root() {
+  local R=$1 b f l
+  mkdir -p "$R/usr/bin" "$R/usr/sbin" "$R/usr/lib" "$R/usr/lib64" "$R/etc" "$R/var/tmp/s3files" "$R/proc" "$R/dev"
+  for l in bin sbin lib lib64; do ln -s "usr/$l" "$R/$l"; done
+  copy_bin() {
+    local src=$1 dst=$2 lib
+    [ -e "$src" ] || return 0
+    cp -L "$src" "$R/$dst/$(basename "$src")"
+    ldd "$src" 2>/dev/null | awk '/=>/ && $3 ~ /^\// {print $3} /^[ \t]*\// {print $1}' | while read -r lib; do
+      case $lib in */ld-linux-x86-64.so.2) cp -L "$lib" "$R/usr/lib64/ld-linux-x86-64.so.2" ;; *) cp --update=none -L "$lib" "$R/usr/lib/$(basename "$lib")" ;; esac
+    done
+  }
+  for b in bash install ln ls wc rmdir chmod chown touch grep awk sed id cat readlink stat head mkdir getent cp mv rm tr sort cut dirname basename mktemp env sh find ldd; do
+    f=$(command -v "$b" 2>/dev/null) || continue
+    copy_bin "$f" usr/bin
+  done
+  for b in useradd userdel usermod groupadd passwd chpasswd su login newgrp chage pwck grpck ldconfig.real unix_chkpwd newusers nologin; do
+    f=$(command -v "$b" 2>/dev/null || ls /usr/sbin/$b /usr/bin/$b 2>/dev/null | head -1) || continue
+    [ -n "$f" ] && copy_bin "$f" usr/sbin
+  done
+  for n in libssl.so.3 libcrypto.so.3 libz.so.1 libm.so.6 libc.so.6; do
+    f=$(ls /usr/lib/x86_64-linux-gnu/$n /usr/lib/$n /lib/x86_64-linux-gnu/$n 2>/dev/null | head -1)
+    [ -n "$f" ] && cp --update=none -L "$f" "$R/usr/lib/$n"
+  done
+  cp -a /usr/lib/x86_64-linux-gnu/security "$R/usr/lib/security" 2>/dev/null || true
+  cp -a /etc/pam.d /etc/login.defs /etc/nsswitch.conf "$R/etc/" 2>/dev/null || true
+  cp -a /usr/lib/x86_64-linux-gnu/libnss_files* "$R/usr/lib/" 2>/dev/null || true
+  [ -e "$R/usr/sbin/ldconfig.real" ] && ln -sf ldconfig.real "$R/usr/sbin/ldconfig"
+  printf '#!/bin/sh\nexit 0\n' > "$R/usr/sbin/openrc-init"
+  chmod 755 "$R/usr/sbin/openrc-init"
+  printf 'ID=kryonux\nNAME=Kryonux\n' > "$R/etc/os-release"
+  install -d "$R/etc/kpkg" "$R/var/db/kpkg/installed/system/linux-headers" "$R/var/db/kpkg/installed/system/kmod" \
+    "$R/usr/include/linux" "$R/etc/init.d" "$R/etc/runlevels/default"
+  : > "$R/etc/kpkg/kpkg.conf"
+  : > "$R/usr/include/linux/version.h"
+  : > "$R/etc/init.d/syslog-ng"
+  ln -s /etc/init.d/syslog-ng "$R/etc/runlevels/default/syslog-ng"
+  printf 'permit persist :wheel\n' > "$R/etc/doas.conf"
+  cp tools/stage3/kryonux-users.sh "$R/var/tmp/s3files/kryonux-users.sh"
+  {
+    printf 'say() { printf "==> %%s\\n" "$*"; }\nF=/var/tmp/s3files\nset -u\n'
+    awk '/^(ensure_build_user|base_layout)\(\) \{/{p=1} p{print} p&&/^\}/{p=0}' tools/stage3/build-inside.sh
+    printf 'base_layout\n'
+  } > "$R/var/tmp/s3files/harness.sh"
+}
+
+root_state() {
+  local R=$1
+  (
+    cd "$R"
+    find etc usr/lib64 var/db -mindepth 0 | LC_ALL=C sort
+    for f in etc/passwd etc/group etc/shadow etc/gshadow etc/kpkg/kpkg.conf etc/ld.so.conf etc/ld.so.conf.d/00-local.conf; do
+      [ -e "$f" ] && { printf '%s\n' "$f"; sha256sum < "$f"; }
+    done
+    stat -c '%n %a %U %G' tmp root var/tmp etc/shadow etc/passwd etc/group
+    readlink bin sbin lib lib64 var/run
+  )
+}
+
+check_functional() {
+  local R rc1 rc2 s1 s2
+  if [ "$(id -u)" != 0 ] || ! command -v chroot >/dev/null 2>&1 || ! command -v useradd >/dev/null 2>&1 || ! command -v ldd >/dev/null 2>&1; then
+    ok "functional base layout run skipped, needs root, chroot and shadow tools"
+    return 0
+  fi
+  R=$(mktemp -d /var/tmp/s3gate.XXXXXX)
+  seed_root "$R"
+  rc1=0
+  chroot "$R" /usr/bin/bash /var/tmp/s3files/harness.sh >"$R/run1.log" 2>&1 || rc1=$?
+  if [ "$rc1" = 0 ]; then ok "base_layout runs on a seed root"; else bad "base_layout failed on a seed root (exit $rc1)"; sed -n '1,15p' "$R/run1.log"; rm -rf "$R"; return 0; fi
+  s1=$(root_state "$R")
+  rc2=0
+  chroot "$R" /usr/bin/bash /var/tmp/s3files/harness.sh >"$R/run2.log" 2>&1 || rc2=$?
+  if [ "$rc2" = 0 ]; then ok "base_layout runs a second time"; else bad "base_layout failed on the second run (exit $rc2)"; sed -n '1,15p' "$R/run2.log"; fi
+  s2=$(root_state "$R")
+  if [ "$s1" = "$s2" ]; then ok "base_layout is idempotent, the state is identical after a rerun"; else bad "base_layout changed the system on the second run"; diff <(printf '%s\n' "$s1") <(printf '%s\n' "$s2") | head -10; fi
+  [ "$(grep -c '^build_user=' "$R/etc/kpkg/kpkg.conf")" = 1 ] && ok "kpkg.conf has one build_user after two runs" || bad "build_user duplicated after a rerun"
+  chroot "$R" /usr/sbin/pwck -r >"$R/pwck.log" 2>&1 && ok "pwck -r is clean" || { bad "pwck -r reports problems"; head -5 "$R/pwck.log"; }
+  chroot "$R" /usr/sbin/grpck -r >"$R/grpck.log" 2>&1 && ok "grpck -r is clean" || { bad "grpck -r reports problems"; head -5 "$R/grpck.log"; }
+  [ "$(stat -c %a "$R/etc/gshadow" 2>/dev/null)" = 600 ] && ok "/etc/gshadow mode 600" || bad "/etc/gshadow mode is not 600"
+  [ "$(chroot "$R" /usr/bin/getent passwd kpkg-build | cut -d: -f7)" = /usr/sbin/nologin ] && ok "kpkg-build has a nologin shell" || bad "kpkg-build shell is not nologin"
+  [ "$(chroot "$R" /usr/bin/getent passwd kpkg-build | cut -d: -f3)" -lt 1000 ] 2>/dev/null && ok "kpkg-build is a system account" || bad "kpkg-build is not a system account"
+  [ -d "$R/usr/lib64" ] && [ -e "$R/lib64/ld-linux-x86-64.so.2" ] && ok "/lib64 resolves to the dynamic linker" || bad "/lib64 does not resolve to the dynamic linker"
+  chroot "$R" /usr/sbin/ldconfig && [ -s "$R/etc/ld.so.cache" ] && ok "ldconfig builds a cache" || bad "ldconfig failed"
+  chroot "$R" /usr/bin/bash -c 'true' && ok "chroot runs through the dynamic linker" || bad "dynamic linker cannot start a program"
+  check_root "$R"
+  rm -rf "$R"
+}
+
 # idempotence: a second RESUME=1 run must skip every finished step (needs root, unshare, network; opt-in)
 check_idempotence() {
   local out
@@ -96,6 +186,8 @@ check_scripts() {
   need_text tools/stage3/build-inside.sh 'kryonux-users\.sh' "build-inside creates the base users and groups"
   need_text tools/stage3/build-inside.sh 'ld\.so\.conf' "build-inside configures ldconfig"
   need_text tools/stage3/build-inside.sh 'etc/runlevels' "build-inside prepares OpenRC runlevels"
+  need_text tools/stage3/build-inside.sh 'usr/lib64 /usr/include' "base layout creates /usr/lib64 so /lib64 never dangles"
+  need_text tools/stage3/build-inside.sh "nogroup:\\*::" "nogroup has a gshadow entry"
   need_text tools/build-stage3.sh 'RESUME' "build-stage3 supports RESUME=1"
   need_text tools/build-stage3.sh 'etc/passwd etc/group etc/shadow' "archive check requires the account files"
   need_text tools/stage3/kryonux-packages.list '^system/linux-headers$' "package list has linux-headers"
@@ -164,6 +256,7 @@ else
   need_text kpkg/Makefile 'non-Kryonux' "make install refuses foreign systems"
   need_text tools/kernel/kryonk.config 'CONFIG_SECURITY_KRYONK=y' "kernel has the kryonk layer"
   check_scripts
+  check_functional
   [ -z "$ROOTDIR" ] || check_root "$ROOTDIR"
   [ -z "${STAGE3_IDEMPOTENCE:-}" ] || check_idempotence
 fi
