@@ -9,6 +9,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ### 🐚 Kryntal
 #### Fixed
 - `make check` no longer fails the 59 PTY tests in CI: `tests/run.sh` sets `TERM` when it is unset or `dumb`, pins a Git identity and ignores the global Git config; the workflow runs the suite with `dash`, `LC_ALL=C` and prints every `FAIL` line
+- `install.sh` and `uninstall.sh` pass `shellcheck` (SC1007)
 
 #### Changed
 - `make check` has stress tests for nested functions and flows at the depth limit, very long arguments, variables and paths, many commands, syntax errors without descriptor leaks, runs without `HOME`, `TERM`, `XDG_CONFIG_HOME` and `PATH`, and `SIGINT`, `SIGTERM` and `SIGPIPE` during pipelines and flows
