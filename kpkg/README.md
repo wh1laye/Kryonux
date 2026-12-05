@@ -1,3 +1,5 @@
+🌐 [English](README.md) · [Русский](README.ru.md)
+
 # 📦 kpkg 0.0.1
 
 The standalone package manager of Kryonux. Written in C, it builds packages from source using its own `.kpkg` recipes. It is not related to Gentoo or any other package manager and does not wrap one.

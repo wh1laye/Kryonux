@@ -1,3 +1,5 @@
+🌐 [English](README.md) · [Русский](README.ru.md)
+
 <div align="center">
 
 <img src="docs/logo.svg" alt="Kryonux logo" width="120" height="120">

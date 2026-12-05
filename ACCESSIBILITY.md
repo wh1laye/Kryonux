@@ -1,3 +1,5 @@
+🌐 [English](ACCESSIBILITY.md) · [Русский](ACCESSIBILITY.ru.md)
+
 # Accessibility Statement
 
 ## Our Commitment

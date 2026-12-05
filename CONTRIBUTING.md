@@ -1,3 +1,5 @@
+🌐 [English](CONTRIBUTING.md) · [Русский](CONTRIBUTING.ru.md)
+
 # Contributing to Kryonux
 
 Thank you for your interest in contributing to **The Kryonux Project**! We welcome bug reports, architectural discussions, package recipes, and code improvements for the `kryonk` kernel and `kpkg` package manager.

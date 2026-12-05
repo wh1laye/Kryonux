@@ -1,3 +1,5 @@
+🌐 [English](SUPPORT.md) · [Русский](SUPPORT.ru.md)
+
 # Kryonux Support
 
 ## Getting Help

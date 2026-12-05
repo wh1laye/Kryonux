@@ -1,3 +1,5 @@
+🌐 [English](CONFIG.md) · [Русский](CONFIG.ru.md)
+
 # kpkg user settings
 
 `/etc/kpkg/config.kpkg` holds optional settings. The file ships empty: an empty file means defaults, nothing is changed. It must be owned by root and not writable by others.

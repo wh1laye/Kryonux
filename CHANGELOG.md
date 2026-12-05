@@ -6,6 +6,11 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### 📚 docs
+#### Added
+- full Russian versions `README.ru.md`, `CONTRIBUTING.ru.md`, `SECURITY.ru.md`, `SUPPORT.ru.md`, `ACCESSIBILITY.ru.md`, `kpkg/README.ru.md`, `kpkg/CONFIG.ru.md` and `kpkg/RECIPES.ru.md`; internal links in them point to the `.ru.md` siblings
+- a language switcher `🌐 [English](...) · [Русский](...)` as the first line of all these files, English and Russian
+- `tools/test-release.sh` checks the switchers, the links and the version numbers of the Russian files
 ### 🚀 release
 #### Added
 - `tools/test-release.sh`, run by `tools/test-all.sh`: checks that `kpkg`, `kryntal`, `kryonk`, stage 3, the ISO, `AGENTS.md`, `README.md`, `CHANGELOG.md`, the website and the bug template carry one version; that `kpkg` and `kryntal` binaries report it; that `kryonk`, stage 3 and ISO artifacts are checksummed and signed through `tools/sign.sh`; a `sign.sh` round trip with a temporary key when `minisign` is installed, including a tampered file; and the policy files

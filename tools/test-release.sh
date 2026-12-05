@@ -67,5 +67,12 @@ fi
 check "SECURITY.md has versioning, update and reporting sections" bash -c "grep -q '^## 1. Supported Versions' SECURITY.md && grep -q '^## 2. Reporting a Vulnerability' SECURITY.md && grep -q '^## 4. Updating Between Releases' SECURITY.md"
 check "SUPPORT.md has versioning, update and bug report sections" bash -c "grep -q '^## Versioning' SUPPORT.md && grep -q '^## Updating Between Releases' SUPPORT.md && grep -q '^## Bug Report Template' SUPPORT.md"
 
+for f in README CONTRIBUTING SECURITY SUPPORT ACCESSIBILITY kpkg/README kpkg/CONFIG kpkg/RECIPES; do
+  b=${f##*/}
+  check "$f.md and $f.ru.md link to each other at the top" bash -c "head -n1 '$f.md' | grep -qF '[English]($b.md) · [Русский]($b.ru.md)' && head -n1 '$f.ru.md' | grep -qF '[English]($b.md) · [Русский]($b.ru.md)'"
+  check "$f.ru.md links only to existing files and to .ru.md siblings" bash -c "d=\$(dirname '$f.ru.md'); for l in \$(tail -n +2 '$f.ru.md' | grep -oE '\\]\\([^)#]+' | sed 's/^](//' | grep -vE '^(https?:|mailto:)'); do [ -e \"\$d/\$l\" ] || exit 1; p=\$(realpath --relative-to=. \"\$d/\$l\"); case \$p in README.md|CONTRIBUTING.md|SECURITY.md|SUPPORT.md|ACCESSIBILITY.md|kpkg/README.md|kpkg/CONFIG.md|kpkg/RECIPES.md) exit 1 ;; esac; done"
+  check "$f.ru.md has no version that $f.md lacks" bash -c "for v in \$(grep -oE '[0-9]+\\.[0-9]+\\.[0-9]+' '$f.ru.md' | sort -u); do grep -q \"\$v\" '$f.md' || exit 1; done"
+done
+
 printf '\nrelease smoke: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

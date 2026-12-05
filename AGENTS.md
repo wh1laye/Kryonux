@@ -49,6 +49,7 @@ Instructions for AI coding agents (OpenCode, Claude Code and others) working in 
 - **Authorship:** use `The Kryonux Project` instead of personal nicknames in copyright, author and license text. GitHub URLs keep the repository path
 - **Languages:**
   - CLI output and repository docs (`README.md`, `CHANGELOG.md`, `AGENTS.md`, `CLAUDE.md`): English
+  - Russian copies `*.ru.md` of `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `SUPPORT.md`, `ACCESSIBILITY.md` and `kpkg/README.md`, `kpkg/CONFIG.md`, `kpkg/RECIPES.md` sit next to the English files; every file starts with the line `🌐 [English](X.md) · [Русский](X.ru.md)`, links in `.ru.md` files point to `.ru.md` siblings where one exists, and both versions change together
   - Website pages: Russian, with every visible string translated in `docs/i18n.js` (or the page's `I18N_EXTRA`); the handbook also has `docs/handbook/en/`
 - **Website visuals:** no emojis and no cloud imagery; use SVG or PNG icons and the logo (`docs/logo.svg`, `docs/logo.png`). Emojis are allowed in `README.md` and other repository docs
 - **Fastfetch logo:** the Kryonux K ASCII logo lives in `tools/stage3/fastfetch.jsonc` and is installed as `/etc/xdg/fastfetch/config.jsonc` in stage 3. It is not part of the website

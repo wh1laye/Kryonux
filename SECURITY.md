@@ -1,3 +1,5 @@
+🌐 [English](SECURITY.md) · [Русский](SECURITY.ru.md)
+
 # Security Policy
 
 **The Kryonux Project** takes the security of the `kryonk` kernel, the `kpkg` package manager, and core system components seriously. We appreciate responsible disclosure of any vulnerabilities.

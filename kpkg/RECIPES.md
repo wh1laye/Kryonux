@@ -1,3 +1,5 @@
+🌐 [English](RECIPES.md) · [Русский](RECIPES.ru.md)
+
 # 🍳 How to write a kpkg recipe
 
 A recipe is a plain text file with the `.kpkg` extension. `kpkg` parses it itself, so the header is never executed as shell code. Only the build functions run in a shell.
