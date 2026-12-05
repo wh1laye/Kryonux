@@ -69,12 +69,11 @@ static int confirm(const char *question)
 }
 static int find_category(const char *name, char *cat, size_t cn)
 {
-	char **cats = NULL, p[BUF];
+	char **cats = NULL;
 	int nc, i, found = 0;
 	nc = tree_categories(&cats);
 	for (i = 0; i < nc && !found; i++) {
-		snprintf(p, sizeof p, "%s/%s/%s", repo, cats[i], name);
-		if (is_dir(p)) {
+		if (pkg_root(cats[i], name)) {
 			snprintf(cat, cn, "%s", cats[i]);
 			found = 1;
 		}
@@ -653,8 +652,8 @@ int cmd_clean(int argc, char **argv)
 }
 int cmd_search(int argc, char **argv)
 {
-	char **cats = NULL, dir[BUF], ver[64];
-	int nc, i, j, np, matches = 0, shown = 0;
+	char **cats = NULL, **rts = NULL, dir[BUF], ver[64];
+	int nc, i, j, k, nr, np, matches = 0, shown = 0;
 	struct dirent **nl = NULL;
 	if (argc != 1) {
 		fputs("kpkg: usage: kpkg search term\n", stderr);
@@ -662,11 +661,13 @@ int cmd_search(int argc, char **argv)
 	}
 	if (!ensure_tree()) return 1;
 	nc = tree_categories(&cats);
+	nr = repo_roots(&rts);
+	for (k = 0; k < nr; k++)
 	for (i = 0; i < nc; i++) {
-		snprintf(dir, sizeof dir, "%s/%s", repo, cats[i]);
+		snprintf(dir, sizeof dir, "%s/%s", rts[k], cats[i]);
 		np = scandir(dir, &nl, NULL, alphasort);
 		for (j = 0; j < np; j++) {
-			if (nl[j]->d_name[0] != '.' && strcasestr(nl[j]->d_name, argv[0]) && recipe_best(cats[i], nl[j]->d_name, ver, sizeof ver)) {
+			if (nl[j]->d_name[0] != '.' && strcasestr(nl[j]->d_name, argv[0]) && pkg_root(cats[i], nl[j]->d_name) && !strcmp(pkg_root(cats[i], nl[j]->d_name), rts[k]) && recipe_best(cats[i], nl[j]->d_name, ver, sizeof ver)) {
 				matches++;
 				if (shown < 100) {
 					printf("%s/%s %s\n", cats[i], nl[j]->d_name, ver);
@@ -677,6 +678,7 @@ int cmd_search(int argc, char **argv)
 		}
 		if (np >= 0) free(nl);
 	}
+	list_free(rts, nr);
 	list_free(cats, nc);
 	if (!matches) {
 		puts("kpkg: no packages matched");

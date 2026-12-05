@@ -26,7 +26,7 @@ make -C "$SRC" clean >/dev/null
 cp "$SRC"/*.c "$SRC"/*.h "$T/"
 gcc -O2 -std=gnu17 -Wall -Wextra -Wsign-conversion -Wformat=2 -Wno-format-truncation \
   -fstack-protector-strong -fPIE -D_FORTIFY_SOURCE=3 ${KPKG_TEST_CFLAGS:-} \
-  -DCONF="\"$T/kpkg.conf\"" -DUSERCONF="\"$T/config.kpkg\"" -DDBDIR="\"$T/db\"" -DJOURNALDIR="\"$T/jr\"" -DLOCKFILE="\"$T/lock\"" -DHOLDFILE="\"$T/hold\"" -DMOUNTINFO="\"$T/mountinfo\"" -DTOPMNT="\"$T/topmnt\"" \
+  -DCONF="\"$T/kpkg.conf\"" -DREPOSCONF="\"$T/repos.conf\"" -DUSERCONF="\"$T/config.kpkg\"" -DDBDIR="\"$T/db\"" -DJOURNALDIR="\"$T/jr\"" -DLOCKFILE="\"$T/lock\"" -DHOLDFILE="\"$T/hold\"" -DMOUNTINFO="\"$T/mountinfo\"" -DTOPMNT="\"$T/topmnt\"" \
   -pie -Wl,-z,relro,-z,now -o "$T/kpkg" \
   "$T"/kpkg.c "$T"/util.c "$T"/lock.c "$T"/recipe.c "$T"/db.c "$T"/build.c "$T"/cmds.c "$T"/snap.c "$T"/update.c "$T"/check.c
 
@@ -595,6 +595,42 @@ REC
     if [ "$code" != 0 ] && grep -qE "signature mismatch|public key not found" "$T/out"; then printf 'PASS  signature-from-foreign-key-refused\n'; pass=$((pass+1)); else printf 'FAIL  signature-from-foreign-key-refused (exit %s)\n' "$code"; fail=$((fail+1)); sed -n '1,8p' "$T/out"; fi
   fi
 fi
+
+# overlays: repos.conf priorities, shadowing and distfiles cache
+mkdir -p "$T/ovl/editors/hello/hello-2.0" "$T/ovl/editors/extra/extra-1.0" "$T/ovl2/editors/hello/hello-3.0"
+S1=$(sha256sum "$T/src/hello-1.0.tar.gz" | cut -d' ' -f1)
+for spec in "ovl editors hello 2.0" "ovl editors extra 1.0" "ovl2 editors hello 3.0"; do
+  set -- $spec
+  printf 'PACKAGE=%s\nVERSION=%s\nDESCRIPTION="Overlay %s"\nLICENSE="MIT"\nSRC_URI="%s/src/hello-1.0.tar.gz -> %s-%s.tar.gz"\nSHA256="%s"\n' "$3" "$4" "$1" "$T" "$3" "$4" "$S1" > "$T/$1/$2/$3/$3-$4/$3-$4.kpkg"
+done
+check no-repos-conf-compat 0 "$(run search hello)" "editors/hello 1.0"
+printf '# overlays\nbad = relative/path\nmissing = /nonexistent/xyz\nlow = %s/ovl 5\nhigh = %s/ovl2 20\n' "$T" "$T" > "$T/repos.conf"
+check repos-list-priority 0 "$(run repos)" "high"
+if [ "$(sed -n 2p "$T/out" | awk '{print $2}')" = low ] && [ "$(sed -n 1p "$T/out" | awk '{print $2}')" = high ] && [ "$(grep -c . "$T/out")" = 3 ]; then printf 'PASS  repos-order-and-skips-invalid\n'; pass=$((pass+1)); else printf 'FAIL  repos-order-and-skips-invalid\n'; fail=$((fail+1)); cat "$T/out"; fi
+check overlay-higher-priority-wins 0 "$(run search hello)" "editors/hello 3.0"
+check overlay-adds-new-package 0 "$(run search extra)" "editors/extra 1.0"
+check overlay-shadows-whole-package 1 "$(run info hello@2.0)" "no version 2.0"
+check overlay-pinned-version 0 "$(run info hello@3.0)" "Overlay ovl2"
+check main-tree-still-resolves 0 "$(run info libs/hellolib)" "hellolib"
+printf '' > "$T/repos.conf"
+check empty-repos-conf-falls-back 0 "$(run search hello)" "editors/hello 1.0"
+printf 'low = %s/ovl 5\n' "$T" > "$T/repos.conf"
+if [ "$(id -u)" = 0 ]; then
+  rm -rf "$T/dist"
+  check distfiles-download 0 "$(KPKG_FORCE=1 run install -y extra)" "downloading"
+  [ -f "$T/dist/extra-1.0.tar.gz" ] && { printf 'PASS  distfiles-stored\n'; pass=$((pass+1)); } || { printf 'FAIL  distfiles-stored\n'; fail=$((fail+1)); }
+  KPKG_FORCE=1 run remove -y extra >/dev/null
+  mv "$T/src/hello-1.0.tar.gz" "$T/src/hello-1.0.tar.gz.off"
+  check distfiles-reuse-no-download 0 "$(KPKG_FORCE=1 run install -y extra)" "using cached extra-1.0.tar.gz"
+  if ! grep -q "downloading" "$T/out"; then printf 'PASS  distfiles-no-second-download\n'; pass=$((pass+1)); else printf 'FAIL  distfiles-no-second-download\n'; fail=$((fail+1)); fi
+  KPKG_FORCE=1 run remove -y extra >/dev/null
+  printf 'corrupt' > "$T/dist/extra-1.0.tar.gz"
+  check distfiles-corrupt-rejected 1 "$(KPKG_FORCE=1 run install -y extra)" "SHA256 mismatch"
+  mv "$T/src/hello-1.0.tar.gz.off" "$T/src/hello-1.0.tar.gz"
+  check distfiles-corrupt-redownloaded 0 "$(KPKG_FORCE=1 run install -y extra)" "installed editors/extra-1.0"
+  KPKG_FORCE=1 run remove -y extra >/dev/null
+fi
+printf '' > "$T/repos.conf"
 
 SFLAG=()
 [ "$KPKG_REQUIRE_STRESS" = 1 ] && SFLAG=(--require-stress)

@@ -251,8 +251,75 @@ void recipe_expand(struct recipe *r)
 char recipe_local[PATH_MAX];
 char recipe_local_name[128];
 char recipe_local_ver[64];
+#define MAXROOTS 16
+static char roots[MAXROOTS][256]; static char rnames[MAXROOTS][64]; static int rprio[MAXROOTS]; static int nroots; static int roots_loaded;
+static void roots_load(void)
+{
+	FILE *f;
+	char line[BUF], *k, *v, *eq, *sp, *pe;
+	int i, j, p, dup;
+	if (roots_loaded) return;
+	roots_loaded = 1;
+	snprintf(roots[0], sizeof roots[0], "%s", repo); snprintf(rnames[0], sizeof rnames[0], "main"); rprio[0] = 0; nroots = 1;
+	f = fopen(REPOSCONF, "r");
+	if (!f) return;
+	while (fgets(line, sizeof line, f) && nroots < MAXROOTS) {
+		k = trim(line);
+		if (!*k || *k == '#') continue;
+		eq = strchr(k, '=');
+		if (!eq) continue;
+		*eq = 0; v = trim(eq + 1); k = trim(k);
+		p = 10;
+		sp = strpbrk(v, " \t");
+		if (sp) {
+			*sp = 0; pe = trim(sp + 1);
+			p = (int)strtol(pe, NULL, 10);
+			if (p < 1) p = 1;
+			if (p > 1000) p = 1000;
+		}
+		if (v[0] != '/' || !is_dir(v) || !safe_dir(v) || strlen(v) >= sizeof roots[0] || !*k) continue;
+		for (dup = 0, i = 0; i < nroots; i++) if (!strcmp(roots[i], v)) dup = 1;
+		if (dup) continue;
+		snprintf(roots[nroots], sizeof roots[0], "%s", v); snprintf(rnames[nroots], sizeof rnames[0], "%.63s", k); rprio[nroots] = p; nroots++;
+	}
+	fclose(f);
+	for (i = 1; i < nroots; i++)
+		for (j = i; j > 0 && rprio[j] > rprio[j - 1]; j--) {
+			char t[256], tn[64]; int tp;
+			memcpy(t, roots[j], sizeof t); memcpy(roots[j], roots[j - 1], sizeof t); memcpy(roots[j - 1], t, sizeof t);
+			memcpy(tn, rnames[j], sizeof tn); memcpy(rnames[j], rnames[j - 1], sizeof tn); memcpy(rnames[j - 1], tn, sizeof tn);
+			tp = rprio[j]; rprio[j] = rprio[j - 1]; rprio[j - 1] = tp;
+		}
+}
+int repo_roots(char ***out)
+{
+	int i, n = 0;
+	*out = NULL;
+	roots_load();
+	for (i = 0; i < nroots; i++) list_add(out, &n, roots[i]);
+	return n;
+}
+const char *pkg_root(const char *cat, const char *name)
+{
+	char p[BUF + 512];
+	int i;
+	roots_load();
+	for (i = 0; i < nroots; i++) {
+		snprintf(p, sizeof p, "%.255s/%.255s/%.255s", roots[i], cat, name);
+		if (is_dir(p)) return roots[i];
+	}
+	return NULL;
+}
+int cmd_repos(void)
+{
+	int i;
+	roots_load();
+	for (i = 0; i < nroots; i++) printf("%-4d %-16s %s\n", rprio[i], rnames[i], roots[i]);
+	return 0;
+}
 int recipe_path(const char *cat, const char *name, const char *ver, char *out, size_t n)
 {
+	const char *root;
 	if (!strcmp(cat, "local")) {
 		if (recipe_local[0] && !strcmp(name, recipe_local_name) && !strcmp(ver, recipe_local_ver)) {
 			snprintf(out, n, "%s", recipe_local);
@@ -260,7 +327,9 @@ int recipe_path(const char *cat, const char *name, const char *ver, char *out, s
 		}
 		return 0;
 	}
-	snprintf(out, n, "%s/%s/%s/%s-%s/%s-%s.kpkg", repo, cat, name, name, ver, name, ver);
+	root = pkg_root(cat, name);
+	if (!root) root = repo;
+	snprintf(out, n, "%s/%s/%s/%s-%s/%s-%s.kpkg", root, cat, name, name, ver, name, ver);
 	return exists(out);
 }
 int recipe_best(const char *cat, const char *name, char *ver, size_t n)
@@ -269,7 +338,9 @@ int recipe_best(const char *cat, const char *name, char *ver, size_t n)
 	struct dirent **nl;
 	int i, cnt, found = 0;
 	size_t pl;
-	snprintf(dir, sizeof dir, "%s/%s/%s", repo, cat, name);
+	const char *root = pkg_root(cat, name);
+	if (!root) return 0;
+	snprintf(dir, sizeof dir, "%s/%s/%s", root, cat, name);
 	cnt = scandir(dir, &nl, NULL, alphasort);
 	if (cnt < 0) return 0;
 	snprintf(prefix, sizeof prefix, "%s-", name);
@@ -296,26 +367,30 @@ int tree_categories(char ***out)
 	static int ncache;
 	static int loaded;
 	struct dirent **nl;
-	int i, cnt, n = 0;
-	char p[BUF];
+	int i, k, nr, cnt, n = 0;
+	char p[BUF], **rts = NULL;
 	*out = NULL;
 	if (loaded) {
 		for (i = 0; i < ncache; i++) list_add(out, &n, cache[i]);
 		return n;
 	}
-	cnt = scandir(repo, &nl, NULL, alphasort);
-	if (cnt < 0) return 0;
-	for (i = 0; i < cnt; i++) {
-		if (nl[i]->d_name[0] != '.' && strcmp(nl[i]->d_name, "metadata") && strcmp(nl[i]->d_name, "profiles")) {
-			snprintf(p, sizeof p, "%s/%s", repo, nl[i]->d_name);
-			if (is_dir(p)) {
-				list_add(out, &n, nl[i]->d_name);
-				list_add(&cache, &ncache, nl[i]->d_name);
+	nr = repo_roots(&rts);
+	for (k = 0; k < nr; k++) {
+		cnt = scandir(rts[k], &nl, NULL, alphasort);
+		if (cnt < 0) continue;
+		for (i = 0; i < cnt; i++) {
+			if (nl[i]->d_name[0] != '.' && strcmp(nl[i]->d_name, "metadata") && strcmp(nl[i]->d_name, "profiles")) {
+				snprintf(p, sizeof p, "%s/%s", rts[k], nl[i]->d_name);
+				if (is_dir(p) && !list_has(*out, n, nl[i]->d_name)) {
+					list_add(out, &n, nl[i]->d_name);
+					list_add(&cache, &ncache, nl[i]->d_name);
+				}
 			}
+			free(nl[i]);
 		}
-		free(nl[i]);
+		free(nl);
 	}
-	free(nl);
+	list_free(rts, nr);
 	if (n > 0) loaded = 1;
 	return n;
 }
@@ -352,8 +427,7 @@ int resolve_name(const char *arg, char *cat, size_t cn, char *name, size_t nn, c
 		}
 		snprintf(cat, cn, "%s", buf);
 		snprintf(name, nn, "%s", slash + 1);
-		snprintf(buf, sizeof buf, "%s/%s/%s", repo, cat, name);
-		if (!is_dir(buf)) {
+		if (!pkg_root(cat, name)) {
 			fprintf(stderr, "kpkg: no package %s/%s in the recipe tree\n", cat, name);
 			return 0;
 		}
@@ -365,8 +439,7 @@ int resolve_name(const char *arg, char *cat, size_t cn, char *name, size_t nn, c
 		snprintf(name, nn, "%s", buf);
 		nc = tree_categories(&cats);
 		for (i = 0; i < nc; i++) {
-			snprintf(buf, sizeof buf, "%s/%s/%s", repo, cats[i], name);
-			if (is_dir(buf)) list_add(&hits, &nh, cats[i]);
+			if (pkg_root(cats[i], name)) list_add(&hits, &nh, cats[i]);
 		}
 		list_free(cats, nc);
 		if (!nh) {
@@ -423,8 +496,7 @@ int resolve_dep(const char *token, char *cat, size_t cn, char *name, size_t nn, 
 		*slash = 0;
 		snprintf(cat, cn, "%s", map_category(buf));
 		snprintf(name, nn, "%s", slash + 1);
-		snprintf(buf, sizeof buf, "%s/%s/%s", repo, cat, name);
-		if (is_dir(buf) && recipe_best(cat, name, ver, vn)) return 1;
+		if (pkg_root(cat, name) && recipe_best(cat, name, ver, vn)) return 1;
 		return resolve_name(name, cat, cn, name, nn, ver, vn);
 	}
 	snprintf(name, nn, "%s", buf);

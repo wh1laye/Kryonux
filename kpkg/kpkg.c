@@ -19,6 +19,7 @@ void usage(void)
 	     "  clean   [-p] [-a]\n"
 	     "  search  term\n"
 	     "  info    package\n"
+	     "  repos                          list recipe repositories by priority (/etc/kpkg/repos.conf)\n"
 	     "  list\n"
 	     "  files   package\n"
 	     "  owns    path\n"
@@ -153,6 +154,8 @@ int main(int argc, char **argv)
 		r = cmd_search(argc - 2, argv + 2);
 	} else if (!strcmp(c, "info")) {
 		r = cmd_info(argc - 2, argv + 2);
+	} else if (!strcmp(c, "repos")) {
+		r = cmd_repos();
 	} else if (!strcmp(c, "list")) {
 		r = cmd_list();
 	} else if (!strcmp(c, "files")) {

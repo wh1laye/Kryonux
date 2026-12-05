@@ -139,7 +139,7 @@ static int fetch_one(struct build_ctx *c, const char *url, const char *filename)
 	snprintf(part, sizeof part, "%s.part", out);
 again:
 	if (stat(out, &st) == 0 && st.st_size > 0) {
-		printf("kpkg: using cached %s\n", filename);
+		printf("kpkg: using cached %s (SHA256 is verified before use)\n", filename);
 	} else {
 		printf("kpkg: downloading %s\n", url);
 		fflush(stdout);

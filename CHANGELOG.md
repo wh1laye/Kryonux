@@ -6,6 +6,12 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### 📦 kpkg
+#### Added
+- several recipe repositories: `/etc/kpkg/repos.conf` (`name = /absolute/path [priority]`, default priority 10, higher wins, the main tree has priority 0) lets overlays shadow or extend the main tree per package; missing, relative and duplicate paths are skipped, an empty or absent file changes nothing; `kpkg repos` lists them by priority
+- distfiles cache: a cached source is checked against its SHA256 before every use and is never downloaded again; a corrupt cached file is removed and fetched again
+- `tools/test-kpkg.sh` covers overlay priorities, shadowing, new packages, fallback and the distfiles cache
+
 ### 🧠 kryonk
 #### Fixed
 - `kernel.kryonk.lock`: the check and the write were not atomic, so two racing writers could unlock a locked sysctl; the handler now parses into a local value and decides under a mutex, every write after the lock fails with `EPERM`, reads and writes of the state use `READ_ONCE`/`WRITE_ONCE` (`/proc/kryonk` too)

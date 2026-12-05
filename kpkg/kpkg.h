@@ -36,6 +36,9 @@
 #ifndef JOURNALDIR
 #define JOURNALDIR "/var/lib/kpkg"
 #endif
+#ifndef REPOSCONF
+#define REPOSCONF "/etc/kpkg/repos.conf"
+#endif
 #define JOURNAL JOURNALDIR "/txn.journal"
 #define BACKUPDIR JOURNALDIR "/backup"
 #define INSTALLED DBDIR "/installed"
@@ -82,6 +85,9 @@ int recipe_lint(const char *path); int recipe_ver_ok(const char *s);
 int recipe_path(const char *cat, const char *name, const char *ver, char *out, size_t n);
 int recipe_best(const char *cat, const char *name, char *ver, size_t n);
 int tree_categories(char ***out);
+int repo_roots(char ***out);
+const char *pkg_root(const char *cat, const char *name);
+int cmd_repos(void);
 int resolve_name(const char *arg, char *cat, size_t cn, char *name, size_t nn, char *ver, size_t vn);
 int resolve_dep(const char *token, char *cat, size_t cn, char *name, size_t nn, char *ver, size_t vn);
 void dep_split(const char *deps, char ***out, int *n); int ensure_tree(void);
