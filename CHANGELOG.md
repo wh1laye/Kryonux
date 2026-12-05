@@ -13,6 +13,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 💿 ISO
 #### Fixed
+- stage 3 chroot build: `xsltproc`, `docbook-xsl` and `docbook-xml` are added to the debootstrap host packages in `tools/build-stage3.sh` and `.github/workflows/stage3-smoke.yml`, so `network/iputils` (meson `doc/`) no longer fails with `Program 'xsltproc' not found`
 - `tools/iso/kryonux-e2e`: `first_root` is defined before `phase_rescue`, which calls it (shellcheck SC2218)
 - `tools/iso/kryonux-e2e` and `tools/test-iso-e2e.sh`: shellcheck cleanup after a manual audit (`if` instead of `&& ||` chains, `ACCEL` as an array)
 - `tools/iso/kryonux-e2e`: `IFS='=' read` is quoted in `load_plan` (shellcheck SC1097)

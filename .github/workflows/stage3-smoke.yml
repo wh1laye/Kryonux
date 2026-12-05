@@ -66,7 +66,7 @@ jobs:
         run: |
           sudo mkdir -p /mnt/smoke
           sudo debootstrap --variant=minbase --components=main,universe \
-            --include=build-essential,ca-certificates,curl,xz-utils,perl,python3,texinfo,bison,flex,m4,gawk,bc,file,gnupg,minisign \
+            --include=build-essential,ca-certificates,curl,xz-utils,perl,python3,texinfo,bison,flex,m4,gawk,bc,file,gnupg,minisign,xsltproc,docbook-xsl,docbook-xml \
             noble /mnt/smoke/root http://archive.ubuntu.com/ubuntu
           printf 'NAME="Kryonux"\nID=kryonux\nPRETTY_NAME="Kryonux"\nVERSION_ID="0.0.0"\n' | sudo tee /mnt/smoke/root/etc/os-release >/dev/null
           df -h /mnt
