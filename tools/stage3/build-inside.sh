@@ -360,12 +360,14 @@ layout() {
   install -d /etc/kpkg
   install -m644 "$PKG/etc/kpkg/config.kpkg" /etc/kpkg/config.kpkg
   grep -qx fastfetch /etc/kpkg/hold 2>/dev/null || printf 'fastfetch\n' >> /etc/kpkg/hold
-  for f in kryonux-users kryonux-adduser kryonux-fix kryonux-firewall kryonux-audit; do
+  for f in kryonux-users kryonux-adduser kryonux-fix kryonux-firewall kryonux-audit kryonux-desktop kryonux-desktop-check; do
     src=$F/$f
     [ -f "$src" ] || src=$F/$f.sh
     [ -f "$src" ] || return 1
     install -m755 "$src" /usr/sbin/$f
   done
+  install -d /usr/share/kryonux
+  install -m644 "$F/kryonux-desktop.list" /usr/share/kryonux/kryonux-desktop.list
   printf 'kryonux\n' > /etc/hostname
   grep -q '^ID=kryonux' /etc/os-release
 }

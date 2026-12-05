@@ -1,0 +1,32 @@
+# Kryonux desktop profile (Wayland). One kpkg package name per line.
+# kryonux-desktop install skips a package whose recipe is missing or has no SHA256.
+# section: session and seat
+seatd
+elogind
+dbus
+# section: compositor and session tools
+sway
+swaybg
+swayidle
+swaylock
+wl-clipboard
+xdg-desktop-portal
+xwayland
+# section: terminal and browser
+foot
+firefox
+# section: fonts
+fontconfig
+font-noto
+font-dejavu
+# section: audio
+pipewire
+wireplumber
+alsa-utils
+pavucontrol
+# section: network
+networkmanager
+network-manager-applet
+# section: bluetooth and printing
+bluez
+cups

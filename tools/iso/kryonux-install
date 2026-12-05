@@ -42,6 +42,8 @@ variables for unattended install:
   KRYONUX_LUKS=1                 encrypt root with luks2 (needs cryptsetup and dracut)
   KRYONUX_LUKSPASS=password      disk encryption password
   KRYONUX_PROFILE=balanced|secure|fast  secure: no smt, lockdown, init_on_free; fast: no watchdog and audit
+  KRYONUX_DESKTOP=1|0            desktop profile (Wayland): seatd/elogind, dbus, PipeWire, NetworkManager, BlueZ, CUPS services, user groups, environment, XDG directories
+  KRYONUX_DESKTOP_PKGS=1         with the desktop profile: also install the desktop software with kpkg (needs network)
   KRYONUX_SECUREBOOT=1           own secure boot keys, signed limine, kernel hashes (uefi only)
   KRYONUX_UKI=1                  signed unified kernel image as first entry (needs KRYONUX_SECUREBOOT=1)
   KRYONUX_KEYMAP=us|ru|name      keyboard: us (english only, default), ru (english + russian, english by default), or any kbd keymap
@@ -268,6 +270,13 @@ if [ "$LUKS" = 1 ]; then
   askpass KRYONUX_LUKSPASS "disk encryption password"
 fi
 
+DESKTOP=${KRYONUX_DESKTOP:-}
+if [ -z "$DESKTOP" ]; then
+  if [ "${KRYONUX_YES:-0}" = 1 ]; then DESKTOP=0; else ask DESKTOP "desktop profile, wayland (yes/no)" no; fi
+fi
+case $DESKTOP in 1|yes|y) DESKTOP=1 ;; 0|no|n) DESKTOP=0 ;; *) die "KRYONUX_DESKTOP: 1 or 0" ;; esac
+DESKTOP_PKGS=${KRYONUX_DESKTOP_PKGS:-0}
+case $DESKTOP_PKGS in 0|1) ;; *) die "KRYONUX_DESKTOP_PKGS: 1 or 0" ;; esac
 PROFILE=${KRYONUX_PROFILE:-balanced}
 case $PROFILE in
   balanced) PA= ;;
@@ -528,8 +537,19 @@ fi
 printf '%s:%s\n' "$USERN" "$KRYONUX_PASS" | inroot chpasswd
 printf 'root:%s\n' "$KRYONUX_ROOTPASS" | inroot chpasswd
 inroot usermod -s /bin/sh root
+if [ "$DESKTOP" = 1 ]; then
+  say "desktop profile"
+  inroot test -x /usr/sbin/kryonux-desktop || die "the desktop profile needs /usr/sbin/kryonux-desktop in the image"
+  inroot /usr/sbin/kryonux-desktop setup --user "$USERN" || die "desktop profile setup failed"
+  [ -f "$T/etc/profile.d/kryonux-desktop.sh" ] || die "desktop environment file was not written"
+  if [ "$DESKTOP_PKGS" = 1 ]; then
+    cp -L /etc/resolv.conf "$T/etc/resolv.conf" 2>/dev/null || true
+    inroot /usr/sbin/kryonux-desktop install -y || echo "warning: desktop software was not installed, run later: doas kryonux-desktop install"
+  fi
+fi
 say "network and kpkg"
 for svc in dhcpcd nftables; do
+  if [ "$svc" = dhcpcd ] && [ "$DESKTOP" = 1 ] && [ -e "$T/etc/init.d/NetworkManager" ]; then continue; fi
   if [ -e "$T/etc/init.d/$svc" ]; then ln -sf "/etc/init.d/$svc" "$T/etc/runlevels/default/$svc"; else echo "warning: no $svc init script in the system"; fi
 done
 install -d -m 0755 "$T/etc/kpkg" "$T/var/db/kpkg/installed" "$T/var/db/repos" "$T/var/lib/kpkg" "$T/var/cache/kpkg/distfiles" "$T/var/tmp/kpkg-build" "$T/var/log"
@@ -565,6 +585,10 @@ packages: kpkg search name, kpkg install name
 https://wh1laye.github.io/Kryonux/
 
 EOM
+if [ "$DESKTOP" = 1 ]; then
+  inroot /usr/sbin/kryonux-desktop-check --user "$USERN" >/dev/null 2>&1 || echo "warning: desktop check reports problems, run: kryonux-desktop-check --user $USERN"
+  printf 'desktop: doas kryonux-desktop install, kryonux-desktop-check, then kryonux-session\n' >> "$T/etc/motd"
+fi
 inroot passwd -S root | grep -q ' P ' || die "root password was not set"
 inroot passwd -S "$USERN" | grep -q ' P ' || die "password for $USERN was not set"
 grep -q "^$USERN:" "$T/etc/passwd" || die "user $USERN was not created"

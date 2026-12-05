@@ -16,6 +16,13 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - `kpkg deptree package` prints the dependency tree (installed state, cycles and unresolved dependencies marked); `kpkg revdeps [-a] package` lists installed packages, or with `-a` all recipes, that depend on it
 - `tools/test-kpkg.sh` covers `binpkgs`, per-package options, `deptree` and `revdeps`
 
+### 🖥️ desktop
+#### Added
+- desktop (Wayland) profile: `kryonux-desktop setup|install|list` enables seatd or elogind, dbus, NetworkManager (replaces dhcpcd) or dhcpcd, BlueZ and CUPS in OpenRC, adds the user to `video`, `audio`, `input`, `seat`, `netdev`, `lp` and `lpadmin`, writes `/etc/profile.d/kryonux-desktop.sh` (Wayland and XDG variables), the `kryonux-session` launcher that starts PipeWire, WirePlumber and the compositor, and the XDG user directories; `tools/stage3/kryonux-desktop.list` is the software list (compositor, terminal, browser, fonts, audio and network tools) installed through `kpkg`
+- `kryonux-desktop-check [--user NAME] [--root DIR] [--strict]`: post-install check of services, groups, directories, environment and software
+- `kryonux-install`: `KRYONUX_DESKTOP=1|0` (asked in interactive mode, off for unattended installs) and `KRYONUX_DESKTOP_PKGS=1`
+- `tools/test-iso.sh` and `tools/test-stage3-gate.sh` check the desktop profile, `test-iso.sh` also runs the setup and the check on a test root
+
 ### 🧠 kryonk
 #### Fixed
 - `kernel.kryonk.lock`: the check and the write were not atomic, so two racing writers could unlock a locked sysctl; the handler now parses into a local value and decides under a mutex, every write after the lock fails with `EPERM`, reads and writes of the state use `READ_ONCE`/`WRITE_ONCE` (`/proc/kryonk` too)

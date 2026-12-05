@@ -178,7 +178,7 @@ check_idempotence() {
 # static idempotence/safety rules for the build scripts
 check_scripts() {
   local s
-  for s in tools/build-stage3.sh tools/stage3/build-inside.sh tools/stage3/kryonux-users.sh; do
+  for s in tools/build-stage3.sh tools/stage3/build-inside.sh tools/stage3/kryonux-users.sh tools/stage3/kryonux-desktop tools/stage3/kryonux-desktop-check; do
     bash -n "$s" && ok "bash -n $s" || bad "syntax error in $s"
   done
   need_text tools/stage3/build-inside.sh 'step kryonux-base-layout base_layout' "build-inside runs the base layout step"
@@ -190,6 +190,9 @@ check_scripts() {
   need_text tools/stage3/build-inside.sh "nogroup:\\*::" "nogroup has a gshadow entry"
   need_text tools/build-stage3.sh 'RESUME' "build-stage3 supports RESUME=1"
   need_text tools/build-stage3.sh 'etc/passwd etc/group etc/shadow' "archive check requires the account files"
+  need_text tools/stage3/build-inside.sh 'kryonux-desktop kryonux-desktop-check' "build-inside installs the desktop profile scripts"
+  need_text tools/stage3/build-inside.sh 'kryonux-desktop\.list' "build-inside installs the desktop package list"
+  need_file tools/stage3/kryonux-desktop.list
   need_text tools/stage3/kryonux-packages.list '^system/linux-headers$' "package list has linux-headers"
   need_text tools/stage3/kryonux-packages.list '^system/kmod$' "package list has kmod"
   need_text tools/stage3/kryonux-packages.list '^init/openrc$' "package list has openrc"

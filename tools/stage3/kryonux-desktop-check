@@ -1,0 +1,72 @@
+#!/bin/bash
+# kryonux-desktop-check: post-install check of the desktop (Wayland) profile
+#   kryonux-desktop-check [--user NAME] [--root DIR] [--strict]
+# exit 0: no FAIL; --strict also turns missing software (WARN) into FAIL
+set -u
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+R=; USERN=; STRICT=0; pass=0; warn=0; fail=0
+while [ $# -gt 0 ]; do
+  case $1 in
+    --user) USERN=${2:-}; shift ;;
+    --root) R=${2:-}; shift ;;
+    --strict) STRICT=1 ;;
+    -h|--help) sed -n '2,4p' "$0" | sed 's/^# \?//'; exit 0 ;;
+    *) printf 'kryonux-desktop-check: unknown option: %s\n' "$1" >&2; exit 2 ;;
+  esac
+  shift
+done
+R=${R%/}
+ok() { printf 'PASS  %s\n' "$1"; pass=$((pass+1)); }
+no() { printf 'FAIL  %s\n' "$1"; fail=$((fail+1)); }
+wn() { if [ "$STRICT" = 1 ]; then no "$1"; else printf 'WARN  %s\n' "$1"; warn=$((warn+1)); fi; }
+enabled() { [ -L "$R/etc/runlevels/default/$1" ] || [ -L "$R/etc/runlevels/boot/$1" ]; }
+have_cmd() { local c; for c in "$@"; do for d in usr/bin usr/sbin bin sbin usr/local/bin; do [ -x "$R/$d/$c" ] && return 0; done; done; return 1; }
+
+# required configuration
+if [ -f "$R/etc/profile.d/kryonux-desktop.sh" ] && grep -q 'XDG_SESSION_TYPE=wayland' "$R/etc/profile.d/kryonux-desktop.sh" && grep -q MOZ_ENABLE_WAYLAND "$R/etc/profile.d/kryonux-desktop.sh"; then ok "Wayland environment file"; else no "Wayland environment file /etc/profile.d/kryonux-desktop.sh is missing or incomplete"; fi
+bash -n "$R/etc/profile.d/kryonux-desktop.sh" 2>/dev/null && ok "environment file syntax" || no "environment file has a syntax error"
+if enabled elogind || enabled seatd; then ok "seat service enabled ($(enabled elogind && echo elogind || echo seatd))"; else no "neither elogind nor seatd is enabled"; fi
+enabled dbus && ok "dbus enabled" || no "dbus is not enabled"
+if enabled NetworkManager || enabled dhcpcd; then ok "network service enabled"; else no "no network service (NetworkManager or dhcpcd) is enabled"; fi
+if enabled NetworkManager && enabled dhcpcd; then no "NetworkManager and dhcpcd are both enabled"; else ok "no conflicting network services"; fi
+[ -x "$R/usr/bin/kryonux-session" ] && ok "kryonux-session launcher" || no "kryonux-session is missing"
+[ -x "$R/etc/xdg/kryonux/session-services.sh" ] && ok "audio session services script" || no "session-services.sh is missing"
+[ -f "$R/etc/xdg/user-dirs.defaults" ] && ok "XDG user directory defaults" || no "/etc/xdg/user-dirs.defaults is missing"
+
+# optional services and software: WARN when not installed yet
+enabled bluetooth || enabled bluez && ok "bluetooth enabled" || wn "bluetooth (BlueZ) is not enabled"
+enabled cupsd || enabled cups && ok "cups enabled" || wn "printing (CUPS) is not enabled"
+have_cmd seatd elogind elogind-daemon loginctl && ok "seat daemon installed" || wn "seatd/elogind is not installed"
+have_cmd sway && ok "compositor installed (sway)" || wn "compositor sway is not installed"
+have_cmd foot && ok "terminal installed (foot)" || wn "terminal foot is not installed"
+have_cmd firefox && ok "browser installed (firefox)" || wn "browser firefox is not installed"
+have_cmd pipewire && have_cmd wireplumber && ok "PipeWire and WirePlumber installed" || wn "PipeWire/WirePlumber is not installed"
+have_cmd NetworkManager nmcli dhcpcd && ok "network client installed" || wn "no NetworkManager or dhcpcd binary"
+have_cmd bluetoothd && ok "bluetoothd installed" || wn "BlueZ is not installed"
+have_cmd cupsd && ok "cupsd installed" || wn "CUPS is not installed"
+{ have_cmd fc-list && ls "$R"/usr/share/fonts/* >/dev/null 2>&1; } && ok "fonts installed" || wn "no fonts installed"
+
+# user: groups and directories
+if [ -n "$USERN" ]; then
+  if awk -F: -v u="$USERN" '$1==u {f=1} END {exit !f}' "$R/etc/passwd" 2>/dev/null; then
+    ok "user $USERN exists"
+    for g in video audio input seat netdev lp; do
+      if awk -F: -v g="$g" -v u="$USERN" '$1==g {n=split($4,m,","); for(i=1;i<=n;i++) if(m[i]==u) f=1} END {exit !f}' "$R/etc/group"; then ok "$USERN is in group $g"; else no "$USERN is not in group $g"; fi
+    done
+    home=$(awk -F: -v u="$USERN" '$1==u {print $6}' "$R/etc/passwd")
+    for d in Desktop Documents Downloads Music Pictures Videos; do
+      [ -d "$R$home/$d" ] && ok "XDG directory ~/$d" || no "XDG directory ~/$d is missing"
+    done
+    [ -f "$R$home/.config/user-dirs.dirs" ] && ok "user-dirs.dirs" || no "~/.config/user-dirs.dirs is missing"
+  else
+    no "user $USERN does not exist"
+  fi
+fi
+
+# live session (only when checking the running system)
+if [ -z "$R" ] && [ -n "${XDG_SESSION_TYPE:-}" ]; then
+  [ "$XDG_SESSION_TYPE" = wayland ] && ok "session type is wayland" || wn "session type is $XDG_SESSION_TYPE"
+  [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -d "$XDG_RUNTIME_DIR" ] && ok "XDG_RUNTIME_DIR is usable" || no "XDG_RUNTIME_DIR is not set or missing"
+fi
+printf '\nkryonux-desktop-check: %d passed, %d warnings, %d failed\n' "$pass" "$warn" "$fail"
+[ "$fail" = 0 ]

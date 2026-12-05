@@ -90,5 +90,54 @@ check "stage3 list uses our categories" "! grep -vE '^(system|fs|network|toolcha
 check "no foreign names in the ISO and stage3 scripts" "! grep -rIiE 'gentoo|portage|cachy|kryounix|cloudos' '$HERE/iso' '$HERE/stage3' '$MK' '$HERE/build-stage3.sh'"
 check "kernel patch series is complete" "while read -r n; do [ -f '$HERE/kernel/patches/'\"\$n\" ] || exit 1; done < '$HERE/kernel/patches/series'"
 
+# desktop (Wayland) profile
+DK=$HERE/stage3/kryonux-desktop
+DC=$HERE/stage3/kryonux-desktop-check
+DL=$HERE/stage3/kryonux-desktop.list
+for f in "$DK" "$DC"; do check "syntax: ${f#"$HERE"/}" "bash -n '$f'"; check "executable: ${f#"$HERE"/}" "[ -x '$f' ]"; done
+check "desktop scripts pass shellcheck when available" "! command -v shellcheck >/dev/null || shellcheck -x -S error '$DK' '$DC'"
+for p in seatd elogind dbus sway foot firefox font-noto pipewire wireplumber alsa-utils networkmanager bluez cups; do
+  check "desktop list has $p" "sed -e 's/#.*//' -e 's/[[:space:]]//g' '$DL' | grep -qx '$p'"
+done
+check "desktop list has no duplicates" "[ -z \"\$(sed -e 's/#.*//' -e 's/[[:space:]]//g' '$DL' | grep -v '^\$' | sort | uniq -d)\" ]"
+check "desktop list uses plain package names" "! sed -e 's/#.*//' -e 's/[[:space:]]//g' '$DL' | grep -v '^\$' | grep -vE '^[a-z0-9][a-z0-9+._-]*\$'"
+for g in video audio input seat netdev lp; do check "desktop setup grants group $g" "grep -q 'GROUPS_DESKTOP=.*\\b$g\\b' '$DK'"; done
+for v in XDG_SESSION_TYPE=wayland MOZ_ENABLE_WAYLAND QT_QPA_PLATFORM GDK_BACKEND XDG_RUNTIME_DIR XDG_DATA_DIRS XDG_CONFIG_HOME; do check "desktop environment sets $v" "grep -q '$v' '$DK'"; done
+check "desktop setup handles elogind, seatd, dbus, NetworkManager, dhcpcd, bluetooth, cups" "grep -q 'enable elogind' '$DK' && grep -q 'enable seatd' '$DK' && grep -q 'enable dbus' '$DK' && grep -q 'enable NetworkManager' '$DK' && grep -q 'disable dhcpcd' '$DK' && grep -q 'enable bluetooth' '$DK' && grep -q 'enable cupsd' '$DK'"
+check "desktop setup starts PipeWire and WirePlumber with the session" "grep -q 'pipewire wireplumber pipewire-pulse' '$DK'"
+check "desktop setup creates the XDG directories" "grep -q 'Desktop Documents Downloads Music Pictures Videos' '$DK' && grep -q 'user-dirs.dirs' '$DK'"
+check "desktop check covers services, groups, directories and software" "grep -q 'is not in group' '$DC' && grep -q 'XDG directory' '$DC' && grep -q 'enabled elogind' '$DC' && grep -q -- '--strict' '$DC'"
+check "installer has KRYONUX_DESKTOP and runs the setup" "grep -q 'KRYONUX_DESKTOP=1|0' '$INS' && grep -q 'kryonux-desktop setup --user' '$INS' && grep -q 'kryonux-desktop-check' '$INS'"
+check "installer desktop profile is off by default" "grep -q 'KRYONUX_YES:-0}\" = 1 ]; then DESKTOP=0' '$INS'"
+check "installer keeps dhcpcd off when NetworkManager is the desktop network" "grep -q 'NetworkManager' '$INS'"
+check "stage3 installs the desktop scripts and list" "grep -q 'kryonux-desktop kryonux-desktop-check' '$HERE/stage3/build-inside.sh' && grep -q 'kryonux-desktop.list' '$HERE/stage3/build-inside.sh'"
+check "kryonux-desktop help works" "bash '$DK' help | grep -q kryonux-desktop"
+check "kryonux-desktop list prints the packages" "bash '$DK' list | grep -qx sway"
+check "kryonux-desktop rejects unknown commands" "! bash '$DK' bogus"
+if [ "$(id -u)" = 0 ] && command -v usermod >/dev/null && command -v groupadd >/dev/null; then
+  DR=$(mktemp -d /var/tmp/kryonux-desktop-test.XXXXXX)
+  mkdir -p "$DR/etc/init.d" "$DR/etc/runlevels/default" "$DR/etc/conf.d" "$DR/home/tu"
+  for s in dbus elogind NetworkManager dhcpcd bluetooth cupsd; do : > "$DR/etc/init.d/$s"; done
+  ln -s /etc/init.d/dhcpcd "$DR/etc/runlevels/default/dhcpcd"
+  printf 'root:x:0:0::/root:/bin/sh\ntu:x:1500:1500::/home/tu:/bin/sh\n' > "$DR/etc/passwd"
+  printf 'root:x:0:\ntu:x:1500:\nvideo:x:27:\n' > "$DR/etc/group"
+  printf 'root:*:1::::::\ntu:*:1::::::\n' > "$DR/etc/shadow"
+  printf 'root:::\ntu:::\nvideo:::\n' > "$DR/etc/gshadow"
+  check "desktop setup runs on a test root" "KRYONUX_DESKTOP_LIST='$DL' bash '$DK' setup --root '$DR' --user tu"
+  for g in video audio input seat netdev lp; do check "test root: tu is in $g" "awk -F: -v g=$g '\$1==g && \$4 ~ /(^|,)tu(,|\$)/ {f=1} END {exit !f}' '$DR/etc/group'"; done
+  check "test root: elogind and dbus enabled" "[ -L '$DR/etc/runlevels/default/elogind' ] && [ -L '$DR/etc/runlevels/default/dbus' ]"
+  check "test root: NetworkManager replaces dhcpcd" "[ -L '$DR/etc/runlevels/default/NetworkManager' ] && [ ! -e '$DR/etc/runlevels/default/dhcpcd' ]"
+  check "test root: bluetooth and cups enabled" "[ -L '$DR/etc/runlevels/default/bluetooth' ] && [ -L '$DR/etc/runlevels/default/cupsd' ]"
+  check "test root: environment file and session launcher" "bash -n '$DR/etc/profile.d/kryonux-desktop.sh' && [ -x '$DR/usr/bin/kryonux-session' ] && sh -n '$DR/usr/bin/kryonux-session'"
+  check "test root: XDG directories are owned by the user" "[ \"\$(stat -c %u '$DR/home/tu/Downloads')\" = 1500 ] && [ -f '$DR/home/tu/.config/user-dirs.dirs' ]"
+  check "desktop setup is idempotent" "KRYONUX_DESKTOP_LIST='$DL' bash '$DK' setup --root '$DR' --user tu && [ \"\$(grep -c '^video:' '$DR/etc/group')\" = 1 ]"
+  check "desktop check passes on the test root" "bash '$DC' --root '$DR' --user tu"
+  check "desktop check --strict fails while software is missing" "! bash '$DC' --root '$DR' --user tu --strict"
+  rm -f "$DR/etc/runlevels/default/dbus"
+  check "desktop check fails without dbus" "! bash '$DC' --root '$DR' --user tu"
+  check "desktop setup refuses a missing user" "! KRYONUX_DESKTOP_LIST='$DL' bash '$DK' setup --root '$DR' --user nobody1"
+  rm -rf "$DR"
+fi
+
 printf '\niso tests: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

@@ -1,0 +1,197 @@
+#!/bin/bash
+# kryonux-desktop: desktop (Wayland) profile for Kryonux
+#   kryonux-desktop setup [--user NAME] [--root DIR]   services, groups, environment, XDG directories
+#   kryonux-desktop install [-y]                       install the software list with kpkg
+#   kryonux-desktop list                               print the software list
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+HERE=$(cd "$(dirname "$0")" && pwd)
+LIST=${KRYONUX_DESKTOP_LIST:-/usr/share/kryonux/kryonux-desktop.list}
+[ -f "$LIST" ] || LIST=$HERE/kryonux-desktop.list
+GROUPS_DESKTOP="video audio input seat netdev lp"
+say() { printf 'kryonux-desktop: %s\n' "$*"; }
+die() { printf 'kryonux-desktop: error: %s\n' "$*" >&2; exit 1; }
+usage() { sed -n '2,5p' "$0" | sed 's/^# \?//'; }
+
+pkgs() { sed -e 's/#.*//' -e 's/[[:space:]]//g' "$LIST" | grep -v '^$'; }
+
+R=
+USERN=
+cmd=${1:-}
+[ $# -eq 0 ] || shift
+YES=0
+while [ $# -gt 0 ]; do
+  case $1 in
+    --user) USERN=${2:-}; shift ;;
+    --root) R=${2:-}; shift ;;
+    -y|--yes) YES=1 ;;
+    *) die "unknown option: $1" ;;
+  esac
+  shift
+done
+R=${R%/}
+
+enable() {
+  local svc=$1 lvl=${2:-default}
+  if [ -e "$R/etc/init.d/$svc" ]; then
+    install -d "$R/etc/runlevels/$lvl"
+    ln -sf "/etc/init.d/$svc" "$R/etc/runlevels/$lvl/$svc"
+    say "service $svc enabled ($lvl)"
+    return 0
+  fi
+  return 1
+}
+disable() { rm -f "$R/etc/runlevels/default/$1" "$R/etc/runlevels/boot/$1"; }
+
+setup_services() {
+  local seat=
+  if enable elogind; then seat=elogind
+  elif enable seatd; then seat=seatd
+  else say "warning: no elogind or seatd init script, install them: kryonux-desktop install"; fi
+  if [ "$seat" = seatd ] && [ -d "$R/etc/conf.d" ]; then
+    printf 'command_args="-g seat"\n' > "$R/etc/conf.d/seatd"
+  fi
+  enable dbus || say "warning: no dbus init script"
+  enable bluetooth || enable bluez || say "warning: no bluetooth init script (BlueZ), skipped"
+  enable cupsd || enable cups || say "warning: no cupsd init script (CUPS), skipped"
+  if [ -e "$R/etc/init.d/NetworkManager" ]; then
+    enable NetworkManager
+    disable dhcpcd
+    say "NetworkManager replaces dhcpcd"
+  elif [ -e "$R/etc/init.d/dhcpcd" ]; then
+    enable dhcpcd
+  else
+    say "warning: no NetworkManager or dhcpcd init script"
+  fi
+  install -d "$R/etc/kryonux"
+  printf '%s\n' "${seat:-none}" > "$R/etc/kryonux/desktop-seat"
+}
+
+user_ids() { awk -F: -v u="$1" '$1==u {print $3 ":" $4; f=1} END {exit !f}' "$R/etc/passwd"; }
+user_home() { awk -F: -v u="$1" '$1==u {print $6; f=1} END {exit !f}' "$R/etc/passwd"; }
+rootopt() { [ -z "$R" ] || printf -- '-R %s' "$R"; }
+
+setup_groups() {
+  local g
+  [ -n "$USERN" ] || return 0
+  user_ids "$USERN" >/dev/null || die "user $USERN does not exist"
+  for g in $GROUPS_DESKTOP lpadmin; do
+    # shellcheck disable=SC2046
+    grep -q "^$g:" "$R/etc/group" || groupadd $(rootopt) -r "$g" || die "cannot create group $g"
+    # shellcheck disable=SC2046
+    usermod $(rootopt) -aG "$g" "$USERN" || die "cannot add $USERN to $g"
+  done
+  say "user $USERN is in: $GROUPS_DESKTOP lpadmin"
+}
+
+setup_env() {
+  install -d "$R/etc/profile.d" "$R/etc/xdg/kryonux" "$R/etc/skel/.config" "$R/usr/share/kryonux"
+  cat > "$R/etc/profile.d/kryonux-desktop.sh" <<'EOP'
+# Kryonux desktop (Wayland) environment
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-sway}
+export XDG_CONFIG_HOME=${XDG_CONFIG_HOME:-$HOME/.config}
+export XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
+export XDG_STATE_HOME=${XDG_STATE_HOME:-$HOME/.local/state}
+export XDG_CACHE_HOME=${XDG_CACHE_HOME:-$HOME/.cache}
+export XDG_DATA_DIRS=${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
+export XDG_CONFIG_DIRS=${XDG_CONFIG_DIRS:-/etc/xdg}
+export MOZ_ENABLE_WAYLAND=1
+export QT_QPA_PLATFORM="wayland;xcb"
+export GDK_BACKEND="wayland,x11"
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+export _JAVA_AWT_WM_NONREPARENTING=1
+if [ -z "${XDG_RUNTIME_DIR:-}" ] && [ "$(id -u)" != 0 ]; then
+  XDG_RUNTIME_DIR=/run/user/$(id -u)
+  if [ ! -d "$XDG_RUNTIME_DIR" ] || [ ! -w "$XDG_RUNTIME_DIR" ]; then
+    XDG_RUNTIME_DIR=${TMPDIR:-/tmp}/runtime-$(id -u)
+    mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null && chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null
+  fi
+  export XDG_RUNTIME_DIR
+fi
+EOP
+  chmod 644 "$R/etc/profile.d/kryonux-desktop.sh"
+  # sound is per session: PipeWire, WirePlumber and the PulseAudio bridge start with the compositor
+  cat > "$R/etc/xdg/kryonux/session-services.sh" <<'EOP'
+#!/bin/sh
+# started by kryonux-session before the compositor
+for p in pipewire wireplumber pipewire-pulse; do
+  command -v "$p" >/dev/null 2>&1 || continue
+  pgrep -u "$(id -u)" -x "$p" >/dev/null 2>&1 || "$p" >/dev/null 2>&1 &
+done
+EOP
+  chmod 755 "$R/etc/xdg/kryonux/session-services.sh"
+  install -d "$R/usr/bin"
+  cat > "$R/usr/bin/kryonux-session" <<'EOP'
+#!/bin/sh
+# kryonux-session: start the Wayland session from a text console (tty)
+. /etc/profile.d/kryonux-desktop.sh
+[ -x /etc/xdg/kryonux/session-services.sh ] && /etc/xdg/kryonux/session-services.sh
+comp=${KRYONUX_COMPOSITOR:-sway}
+command -v "$comp" >/dev/null 2>&1 || { echo "kryonux-session: $comp is not installed, run: doas kryonux-desktop install" >&2; exit 1; }
+if command -v dbus-run-session >/dev/null 2>&1; then exec dbus-run-session -- "$comp"; fi
+exec "$comp"
+EOP
+  chmod 755 "$R/usr/bin/kryonux-session"
+  cat > "$R/etc/xdg/user-dirs.defaults" <<'EOP'
+DESKTOP=Desktop
+DOWNLOAD=Downloads
+DOCUMENTS=Documents
+MUSIC=Music
+PICTURES=Pictures
+VIDEOS=Videos
+EOP
+  [ -e "$R/etc/machine-id" ] || { command -v dbus-uuidgen >/dev/null 2>&1 && [ -z "$R" ] && dbus-uuidgen --ensure=/etc/machine-id || true; }
+  install -m644 "$LIST" "$R/usr/share/kryonux/kryonux-desktop.list" 2>/dev/null || true
+}
+
+setup_dirs() {
+  local ids home d
+  [ -n "$USERN" ] || return 0
+  ids=$(user_ids "$USERN") || die "user $USERN does not exist"
+  home=$(user_home "$USERN")
+  [ -n "$home" ] || die "user $USERN has no home directory"
+  install -d -m 0700 -o "${ids%%:*}" -g "${ids##*:}" "$R$home"
+  for d in Desktop Documents Downloads Music Pictures Videos .config .local/share .local/state .cache; do
+    install -d -m 0755 -o "${ids%%:*}" -g "${ids##*:}" "$R$home/$d"
+  done
+  cat > "$R$home/.config/user-dirs.dirs" <<'EOP'
+XDG_DESKTOP_DIR="$HOME/Desktop"
+XDG_DOWNLOAD_DIR="$HOME/Downloads"
+XDG_DOCUMENTS_DIR="$HOME/Documents"
+XDG_MUSIC_DIR="$HOME/Music"
+XDG_PICTURES_DIR="$HOME/Pictures"
+XDG_VIDEOS_DIR="$HOME/Videos"
+EOP
+  chown "${ids%%:*}:${ids##*:}" "$R$home/.config/user-dirs.dirs"
+  say "XDG directories created in $home"
+}
+
+install_pkgs() {
+  local p ok=0 skip=0 args=()
+  command -v kpkg >/dev/null 2>&1 || die "kpkg is not installed"
+  [ "$(id -u)" = 0 ] || die "run as root: doas kryonux-desktop install"
+  [ "$YES" = 1 ] && args+=(-y)
+  for p in $(pkgs); do
+    if kpkg info "$p" >/dev/null 2>&1; then
+      if kpkg install "${args[@]}" "$p"; then ok=$((ok+1)); else say "warning: $p failed"; skip=$((skip+1)); fi
+    else
+      say "skipped $p: no recipe in the tree (run kpkg sync)"; skip=$((skip+1))
+    fi
+  done
+  say "installed $ok packages, skipped $skip"
+  say "next: kryonux-desktop setup --user NAME, then kryonux-desktop-check"
+}
+
+case $cmd in
+  setup)
+    [ -z "$R" ] || [ -d "$R" ] || die "no such directory: $R"
+    [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root: doas kryonux-desktop setup --user NAME"
+    setup_services; setup_env; setup_groups; setup_dirs
+    say "done, log in as ${USERN:-the user} and run kryonux-session on a text console"
+    ;;
+  install) install_pkgs ;;
+  list) pkgs ;;
+  ""|-h|--help|help) usage ;;
+  *) die "unknown command: $cmd" ;;
+esac
