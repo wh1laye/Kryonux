@@ -20,6 +20,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 🧪 repository
 #### Added
+- `tools/test-kpkg.sh` has security tests: SHA256 mismatch stops before any phase and extracts nothing, tampered cached and source files, writes outside the build directory, dropped privileges and `no_new_privs`, scrubbed environment, weaker isolation in the configuration, runs without root, forged recipe tree signatures
 - `tools/test-kpkg.sh` covers dependency cycles, multi-source SHA256, unreachable repository, corrupt database and journal, `SIGINT`/`SIGTERM` during a build, user data on remove, `rollback`, `snapshot` and `doctor` failures
 
 ### 🐚 Kryntal
@@ -29,6 +30,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 📦 kpkg
 #### Fixed
+- `allow_root_build=yes`, `strict_sandbox=no` and `network_sandbox=no` in the configuration files no longer weaken the build: they are ignored with a warning that names the explicit flag, so a missing sandbox fails the build unless `--no-strict-sandbox` is passed
+- every distfile is checked against its SHA256 again immediately before extraction, and a changed file stops the build before anything is unpacked
+- the build phases set `no_new_privs` before they drop to the build user, so setuid programs cannot regain root
+- a run with `--no-network-sandbox` prints a warning
 - `SIGINT`/`SIGTERM`/`SIGHUP`/`SIGQUIT` now kill the whole build process group before `kpkg` exits, so an interrupted build no longer leaves an orphaned process that keeps the lock
 - `kpkg remove` keeps `/etc` files changed since install (checksums stored in the database entry as `etcsums`); entries without checksums keep every `/etc` file
 - `kpkg rollback` checks for a btrfs root before asking for confirmation

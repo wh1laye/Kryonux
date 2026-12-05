@@ -45,9 +45,11 @@ ensure_build_user() {
     printf 'build_user=kpkg-build\n' >> /etc/kpkg/kpkg.conf
   else
     say "the kpkg-build user could not be created, builds in this chroot fall back to root"
-    printf 'allow_root_build=yes\n' >> /etc/kpkg/kpkg.conf
+    export KPKG_ALLOW_ROOT_BUILD=1
   fi
 }
+
+id kpkg-build >/dev/null 2>&1 || export KPKG_ALLOW_ROOT_BUILD=1
 
 base_layout() {
   local d
@@ -106,7 +108,6 @@ jobs=0
 snapshots=0
 keep_workdir=no
 allow_host=yes
-strict_sandbox=no
 CONF
   ensure_build_user
   install -m644 "$PKG/etc/kpkg/kryonux.pub" /etc/kpkg/kryonux.pub

@@ -481,6 +481,121 @@ REC
   rm -f "$T/jr/txn.journal"
 fi
 
+if [ "$(id -u)" = 0 ]; then
+  mkdir -p "$T/sec/sec-1.0"
+  echo data > "$T/sec/sec-1.0/README"
+  tar -czf "$T/src/sec-1.0.tar.gz" -C "$T/sec" sec-1.0
+  SECSUM=$(sha256sum "$T/src/sec-1.0.tar.gz" | awk '{print $1}')
+  : > "$T/config.kpkg"
+  rm -rf /usr/local/share/kpkg-sec /usr/local/share/kpkg-escape /etc/kpkg-escape
+  secrec() {
+    cat > "$T/rec/$1.kpkg" <<REC
+PACKAGE=$1
+VERSION=1.0
+DESCRIPTION="Security test package"
+LICENSE="MIT"
+SRC_URI="$T/src/sec-1.0.tar.gz"
+SHA256="$2"
+src_prepare() {
+  echo PREPARE_RAN
+}
+build() {
+$3
+}
+install() {
+  mkdir -p "\$DESTDIR/usr/local/share/kpkg-sec"
+  cp -f probe-* "\$DESTDIR/usr/local/share/kpkg-sec/" 2>/dev/null || true
+}
+REC
+  }
+  PROBES='  id -u > probe-uid
+  env > probe-env
+  grep NoNewPrivs /proc/self/status > probe-nnp
+  if ( echo x > /usr/local/share/kpkg-escape ) 2>/dev/null; then echo yes > probe-usr; else echo no > probe-usr; fi
+  if ( echo x > /etc/kpkg-escape ) 2>/dev/null; then echo yes > probe-etc; else echo no > probe-etc; fi'
+  secrec secprobe "$SECSUM" "$PROBES"
+  secrec secbad "$(printf '%064d' 0)" "  true"
+  secrec secesc "$SECSUM" '  echo x > /usr/local/share/kpkg-escape2'
+  sec_install() { env -u KPKG_ALLOW_ROOT_BUILD KPKG_BUILD_USER=nobody KPKG_SECRET_TEST=leak KPKG_FORCE=1 "$T/kpkg" $SBX "$@" >"$T/out" 2>&1 </dev/null; echo $?; }
+
+  code=$(sec_install install -y "$T/rec/secbad.kpkg")
+  if [ "$code" != 0 ] && grep -qF "SHA256 mismatch" "$T/out" && ! grep -qE "phase src_(prepare|configure|compile)|PREPARE_RAN" "$T/out"; then printf 'PASS  sha256-mismatch-stops-before-any-phase\n'; pass=$((pass+1)); else printf 'FAIL  sha256-mismatch-stops-before-any-phase (exit %s)\n' "$code"; fail=$((fail+1)); sed -n '1,12p' "$T/out"; fi
+  code=$(sec_install install -y "$T/rec/msbad2.kpkg")
+  if [ "$code" != 0 ] && grep -qF "SHA256 mismatch for ms-b.tar.gz" "$T/out" && ! grep -qE "phase src_" "$T/out"; then printf 'PASS  second-source-mismatch-stops-before-any-phase\n'; pass=$((pass+1)); else printf 'FAIL  second-source-mismatch-stops-before-any-phase (exit %s)\n' "$code"; fail=$((fail+1)); sed -n '1,12p' "$T/out"; fi
+  if [ ! -d "$T/work/local-secbad-1.0/src" ] || [ -z "$(ls -A "$T/work/local-secbad-1.0/src" 2>/dev/null)" ]; then printf 'PASS  sha256-mismatch-extracts-nothing\n'; pass=$((pass+1)); else printf 'FAIL  sha256-mismatch-extracts-nothing\n'; fail=$((fail+1)); fi
+
+  code=$(sec_install install -y "$T/rec/msgood.kpkg")
+  printf 'tampered\n' > "$T/dist/ms-a.tar.gz"
+  KPKG_FORCE=1 run remove -y msgood >/dev/null
+  code=$(sec_install install -y "$T/rec/msgood.kpkg")
+  if [ "$code" = 0 ] && grep -qF "downloading the file again" "$T/out" && [ "$(sha256sum "$T/dist/ms-a.tar.gz" | awk '{print $1}')" = "$MSA" ]; then printf 'PASS  tampered-cached-distfile-is-replaced\n'; pass=$((pass+1)); else printf 'FAIL  tampered-cached-distfile-is-replaced (exit %s)\n' "$code"; fail=$((fail+1)); sed -n '1,12p' "$T/out"; fi
+  KPKG_FORCE=1 run remove -y msgood >/dev/null
+  rm -f /usr/local/share/kpkg-msgood
+
+  cp "$T/src/ms-b.tar.gz" "$T/src/ms-b.orig"
+  printf 'evil\n' >> "$T/src/ms-b.tar.gz"
+  rm -f "$T/dist/ms-b.tar.gz"
+  code=$(sec_install install -y "$T/rec/msgood.kpkg")
+  if [ "$code" != 0 ] && grep -qF "the file was removed" "$T/out" && [ ! -e "$T/dist/ms-b.tar.gz" ] && [ ! -d "$T/db/installed/local/msgood" ]; then printf 'PASS  tampered-source-is-removed-and-refused\n'; pass=$((pass+1)); else printf 'FAIL  tampered-source-is-removed-and-refused (exit %s)\n' "$code"; fail=$((fail+1)); sed -n '1,12p' "$T/out"; fi
+  mv "$T/src/ms-b.orig" "$T/src/ms-b.tar.gz"
+  rm -f "$T/dist/ms-a.tar.gz" "$T/dist/ms-b.tar.gz"
+
+  if [ -z "$SBX" ]; then
+    code=$(sec_install install -y "$T/rec/secesc.kpkg")
+    if [ "$code" != 0 ] && [ ! -e /usr/local/share/kpkg-escape2 ] && [ ! -d "$T/db/installed/local/secesc" ]; then printf 'PASS  build-write-outside-build-dir-fails\n'; pass=$((pass+1)); else printf 'FAIL  build-write-outside-build-dir-fails (exit %s)\n' "$code"; fail=$((fail+1)); sed -n '1,12p' "$T/out"; fi
+    code=$(sec_install install -y "$T/rec/secprobe.kpkg")
+    P=/usr/local/share/kpkg-sec
+    if [ "$code" = 0 ] && [ "$(cat $P/probe-usr 2>/dev/null)" = no ] && [ "$(cat $P/probe-etc 2>/dev/null)" = no ] && [ ! -e /usr/local/share/kpkg-escape ] && [ ! -e /etc/kpkg-escape ]; then printf 'PASS  build-cannot-write-system-paths\n'; pass=$((pass+1)); else printf 'FAIL  build-cannot-write-system-paths (exit %s)\n' "$code"; fail=$((fail+1)); sed -n '1,12p' "$T/out"; fi
+  else
+    printf 'PASS  build-write-outside-tests-skipped-no-unshare\n'; pass=$((pass+1))
+    code=$(sec_install install -y "$T/rec/secprobe.kpkg")
+    P=/usr/local/share/kpkg-sec
+  fi
+  if [ "$(cat $P/probe-uid 2>/dev/null)" = 65534 ]; then printf 'PASS  build-privileges-dropped-to-build-user\n'; pass=$((pass+1)); else printf 'FAIL  build-privileges-dropped-to-build-user (uid %s)\n' "$(cat $P/probe-uid 2>/dev/null)"; fail=$((fail+1)); fi
+  if [ -s $P/probe-env ] && ! grep -q 'KPKG_SECRET_TEST\|KPKG_BUILD_USER\|KPKG_FORCE' $P/probe-env; then printf 'PASS  build-environment-is-scrubbed\n'; pass=$((pass+1)); else printf 'FAIL  build-environment-is-scrubbed\n'; fail=$((fail+1)); fi
+  if grep -q '1' $P/probe-nnp 2>/dev/null; then printf 'PASS  build-has-no-new-privs\n'; pass=$((pass+1)); else printf 'FAIL  build-has-no-new-privs\n'; fail=$((fail+1)); fi
+  KPKG_FORCE=1 run remove -y secprobe >/dev/null
+  rm -rf /usr/local/share/kpkg-sec /usr/local/share/kpkg-escape /usr/local/share/kpkg-escape2 /etc/kpkg-escape
+
+  check build-weak-config-warns 0 "$(printf 'strict_sandbox=no\nnetwork_sandbox=no\nallow_root_build=yes\n' >> "$T/kpkg.conf"; env KPKG_BUILD_USER=nobody KPKG_FORCE=1 "$T/kpkg" $SBX install -y "$T/rec/secprobe.kpkg" >"$T/out" 2>&1 </dev/null; echo $?)" "weaker isolation in the configuration is ignored"
+  if grep -qF "strict_sandbox=no needs --no-strict-sandbox" "$T/out" && grep -qF "allow_root_build=yes needs --allow-root-build" "$T/out"; then printf 'PASS  build-weak-config-names-the-flags\n'; pass=$((pass+1)); else printf 'FAIL  build-weak-config-names-the-flags\n'; fail=$((fail+1)); fi
+  if [ -z "$SBX" ] && ! grep -qF "network sandbox is switched off" "$T/out"; then printf 'PASS  config-cannot-disable-network-sandbox\n'; pass=$((pass+1)); elif [ -n "$SBX" ]; then printf 'PASS  config-cannot-disable-network-sandbox-skipped\n'; pass=$((pass+1)); else printf 'FAIL  config-cannot-disable-network-sandbox\n'; fail=$((fail+1)); fi
+  KPKG_FORCE=1 run remove -y secprobe >/dev/null
+  if command -v setpriv >/dev/null 2>&1 && setpriv --bounding-set=-sys_admin true >/dev/null 2>&1 && ! setpriv --bounding-set=-sys_admin unshare -n true >/dev/null 2>&1; then
+    code=0
+    env KPKG_BUILD_USER=nobody KPKG_FORCE=1 setpriv --bounding-set=-sys_admin "$T/kpkg" install -y "$T/rec/secprobe.kpkg" >"$T/out" 2>&1 </dev/null || code=$?
+    if [ "$code" != 0 ] && grep -qF "refusing to build without isolation" "$T/out" && [ ! -d "$T/db/installed/local/secprobe" ]; then printf 'PASS  config-cannot-disable-strict-sandbox\n'; pass=$((pass+1)); else printf 'FAIL  config-cannot-disable-strict-sandbox (exit %s)\n' "$code"; fail=$((fail+1)); sed -n '1,12p' "$T/out"; fi
+  else
+    printf 'PASS  config-cannot-disable-strict-sandbox-skipped-no-setpriv\n'; pass=$((pass+1))
+  fi
+  sed -i '/^strict_sandbox=no$/d;/^network_sandbox=no$/d;/^allow_root_build=yes$/d' "$T/kpkg.conf"
+
+  if command -v setpriv >/dev/null 2>&1; then
+    code=0
+    env KPKG_FORCE=1 setpriv --reuid=65534 --regid=65534 --clear-groups "$T/kpkg" install -y "$T/rec/secprobe.kpkg" >"$T/out" 2>&1 </dev/null || code=$?
+    if [ "$code" != 0 ] && grep -qF "root privileges are required" "$T/out" && [ ! -d "$T/db/installed/local/secprobe" ]; then printf 'PASS  install-without-root-refused\n'; pass=$((pass+1)); else printf 'FAIL  install-without-root-refused (exit %s)\n' "$code"; fail=$((fail+1)); sed -n '1,8p' "$T/out"; fi
+    code=0
+    env KPKG_FORCE=1 setpriv --reuid=65534 --regid=65534 --clear-groups "$T/kpkg" sync --file "$T/fake-tree.tar.gz" >"$T/out" 2>&1 </dev/null || code=$?
+    if [ "$code" != 0 ] && grep -qF "root privileges are required" "$T/out"; then printf 'PASS  sync-without-root-refused\n'; pass=$((pass+1)); else printf 'FAIL  sync-without-root-refused (exit %s)\n' "$code"; fail=$((fail+1)); fi
+  else
+    printf 'PASS  without-root-tests-skipped-no-setpriv\n'; pass=$((pass+1))
+  fi
+
+  printf 'tree\n' > "$T/forged-tree.tar.gz"
+  printf 'untrusted comment: forged\nRWQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==\ntrusted comment: forged\nAAAA\n' > "$T/forged-tree.tar.gz.minisig"
+  TREEBEFORE=$(find "$T/tree" -type f | LC_ALL=C sort | xargs sha256sum | sha256sum)
+  code=$(KPKG_FORCE=1 run sync --file "$T/forged-tree.tar.gz")
+  TREEAFTER=$(find "$T/tree" -type f | LC_ALL=C sort | xargs sha256sum | sha256sum)
+  if [ "$code" != 0 ] && grep -qE "signature mismatch|minisign is required|public key not found" "$T/out" && [ "$TREEBEFORE" = "$TREEAFTER" ]; then printf 'PASS  forged-signature-refused-tree-untouched\n'; pass=$((pass+1)); else printf 'FAIL  forged-signature-refused-tree-untouched (exit %s)\n' "$code"; fail=$((fail+1)); sed -n '1,8p' "$T/out"; fi
+  if [ ! -e "$T/tree.new" ] && [ ! -e "$T/tree.old" ]; then printf 'PASS  forged-signature-leaves-no-staging-tree\n'; pass=$((pass+1)); else printf 'FAIL  forged-signature-leaves-no-staging-tree\n'; fail=$((fail+1)); fi
+  if command -v minisign >/dev/null 2>&1; then
+    minisign -G -W -f -p "$T/evil.pub" -s "$T/evil.key" >/dev/null 2>&1
+    minisign -S -s "$T/evil.key" -m "$T/forged-tree.tar.gz" -x "$T/forged-tree.tar.gz.minisig" >/dev/null 2>&1 < /dev/null || true
+    code=$(KPKG_FORCE=1 run sync --file "$T/forged-tree.tar.gz")
+    if [ "$code" != 0 ] && grep -qE "signature mismatch|public key not found" "$T/out"; then printf 'PASS  signature-from-foreign-key-refused\n'; pass=$((pass+1)); else printf 'FAIL  signature-from-foreign-key-refused (exit %s)\n' "$code"; fail=$((fail+1)); sed -n '1,8p' "$T/out"; fi
+  fi
+fi
+
 SFLAG=()
 [ "$KPKG_REQUIRE_STRESS" = 1 ] && SFLAG=(--require-stress)
 if [ "$(id -u)" = 0 ]; then

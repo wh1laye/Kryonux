@@ -1,5 +1,6 @@
 #include "kpkg.h"
 #include <pwd.h>
+#include <sys/prctl.h>
 #include <grp.h>
 #include <sched.h>
 #include <sys/mount.h>
@@ -98,12 +99,12 @@ static int distfile_name_ok(const char *s)
 		if (!(isalnum((unsigned char)*s) || *s == '.' || *s == '_' || *s == '+' || *s == '-')) return 0;
 	return 1;
 }
-static int checksum_check(const struct build_ctx *c, const char *filename, const char *full)
+static int checksum_check(const struct build_ctx *c, int idx, const char *filename, const char *full)
 {
 	char list[1024], got[BUF], *tok, *save = NULL, *a[3];
 	int i = 0;
 	snprintf(list, sizeof list, "%s", c->r.sha256);
-	for (tok = strtok_r(list, " \t\n", &save); tok && i < c->ndist; tok = strtok_r(NULL, " \t\n", &save)) i++;
+	for (tok = strtok_r(list, " \t\n", &save); tok && i < idx; tok = strtok_r(NULL, " \t\n", &save)) i++;
 	if (!tok) {
 		fprintf(stderr, "kpkg: no SHA256 for %s, a source without a checksum is never built\n", filename);
 		return 0;
@@ -161,7 +162,7 @@ again:
 			return 0;
 		}
 	}
-	if (!checksum_check(c, filename, out)) {
+	if (!checksum_check(c, c->ndist, filename, out)) {
 		unlink(out);
 		if (++tries < 2) {
 			fputs("kpkg: checksum verification failed, downloading the file again\n", stderr);
@@ -215,6 +216,10 @@ static int extract_sources(struct build_ctx *c)
 	if (snprintf(srcbase, sizeof srcbase, "%s/src", c->base) >= (int)sizeof srcbase) return 0;
 	for (i = 0; i < c->ndist; i++) {
 		snprintf(full, sizeof full, "%s/%s", distdir, c->distfiles[i]);
+		if (!checksum_check(c, i, c->distfiles[i], full)) {
+			fprintf(stderr, "kpkg: %s changed after it was verified, nothing was extracted\n", c->distfiles[i]);
+			return 0;
+		}
 		l = strlen(c->distfiles[i]);
 		if (l > 4 && !strcmp(c->distfiles[i] + l - 4, ".zip")) {
 			a[0] = "unzip"; a[1] = "-q"; a[2] = "-o"; a[3] = full; a[4] = "-d"; a[5] = srcbase; a[6] = NULL;
@@ -527,6 +532,7 @@ static int run_phase(struct build_ctx *c, const char *name, const char *body, co
 		if (bu_on && (pre || (install_unpriv && !strcmp(name, "src_install")))) {
 			setenv("USER", bu_name, 1);
 			setenv("LOGNAME", bu_name, 1);
+			if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0) _exit(126);
 			if (setgroups(0, NULL) != 0 || setgid(bu_gid) != 0 || setuid(bu_uid) != 0 || setuid(0) == 0) _exit(126);
 		}
 		if (chdir(c->srcdir) < 0) _exit(126);
@@ -956,6 +962,8 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 	char *a[6];
 	memset(&c, 0, sizeof c);
 	recipe_init(&c.r);
+	if (cfg_weak_note[0]) fprintf(stderr, "kpkg: warning: weaker isolation in the configuration is ignored (%s)\n", cfg_weak_note);
+	if (!cfg_network_sandbox) fputs("kpkg: warning: the network sandbox is switched off for this run\n", stderr);
 	if (!recipe_path(cat, name, ver, path, sizeof path)) {
 		fprintf(stderr, "kpkg: recipe not found: %s/%s-%s\n", cat, name, ver);
 		return 1;

@@ -30,6 +30,8 @@ Recipe phases `src_prepare`, `src_configure` and `src_compile` run as an unprivi
 
 `kpkg --allow-root-build ...` and `KPKG_ALLOW_ROOT_BUILD=1` do the same as `allow_root_build=yes` for one run. Without the user and without one of these, `kpkg` refuses to build.
 
+The keys `allow_root_build=yes`, `strict_sandbox=no` and `network_sandbox=no` in the configuration files are ignored with a warning: weaker isolation needs the explicit command line flag (`--allow-root-build`, `--no-strict-sandbox`, `--no-network-sandbox`) or `KPKG_ALLOW_ROOT_BUILD=1`.
+
 `kpkg --no-network-sandbox ...` turns the namespaces off for one run. `kpkg --no-strict-sandbox ...` is `strict_sandbox=no` for one run. Files owned by anyone other than root in a staged image are reset to `root:root` after an unprivileged `src_install`; a recipe that must install files with another owner needs the root fallback.
 
 ## Maintainer scripts

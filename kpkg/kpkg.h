@@ -62,7 +62,7 @@ extern char repo[256]; extern char distdir[256]; extern char workdir[256]; exter
 extern int jobs; extern int keep_workdir; extern int allow_host; extern int sn_keep; extern int lock_fd;
 extern char cfg_cflags[512]; extern char cfg_cxxflags[512]; extern char cfg_ldflags[512];
 extern int cfg_network_sandbox; extern int cfg_strict_sandbox; extern int cfg_install_root_fallback; extern char cfg_build_user[64]; extern int cfg_allow_root_build; extern int cfg_nice; extern int cfg_ask; extern int cfg_min_battery; extern int cfg_config_loaded;
-extern volatile pid_t child_pgrp;
+extern volatile pid_t child_pgrp; extern char cfg_weak_note[256];
 int acquire_lock(void); void release_lock(void);
 void txn_begin(const char *what); void txn_end(void); int txn_interrupted(char *what, size_t n);
 void crit_begin(void); void crit_end(void); int power_ok(void); void lock_signals(void);

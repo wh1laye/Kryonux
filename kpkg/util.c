@@ -217,6 +217,12 @@ static void load_userconf(void)
 	}
 	fclose(f);
 }
+char cfg_weak_note[256];
+static void weak_note(const char *s)
+{
+	size_t n = strlen(cfg_weak_note);
+	snprintf(cfg_weak_note + n, sizeof cfg_weak_note - n, "%s%s", n ? "; " : "", s);
+}
 void loadconf(void)
 {
 	FILE *f = fopen(CONF, "r");
@@ -245,9 +251,9 @@ void loadconf(void)
 			} else if (!strcmp(k, "keep_workdir")) keep_workdir = !strcmp(v, "yes") || !strcmp(v, "1");
 			else if (!strcmp(k, "allow_host")) allow_host = !strcmp(v, "yes") || !strcmp(v, "1");
 			else if (!strcmp(k, "build_user")) snprintf(cfg_build_user, sizeof cfg_build_user, "%s", v);
-			else if (!strcmp(k, "allow_root_build")) { if (!strcmp(v, "yes") || !strcmp(v, "1")) cfg_allow_root_build = 1; }
-			else if (!strcmp(k, "strict_sandbox")) { if (!strcmp(v, "no") || !strcmp(v, "0")) cfg_strict_sandbox = 0; }
-			else if (!strcmp(k, "network_sandbox")) { if (!strcmp(v, "no") || !strcmp(v, "0")) cfg_network_sandbox = 0; }
+			else if (!strcmp(k, "allow_root_build")) { if (!strcmp(v, "yes") || !strcmp(v, "1")) weak_note("allow_root_build=yes needs --allow-root-build"); }
+			else if (!strcmp(k, "strict_sandbox")) { if (!strcmp(v, "no") || !strcmp(v, "0")) weak_note("strict_sandbox=no needs --no-strict-sandbox"); }
+			else if (!strcmp(k, "network_sandbox")) { if (!strcmp(v, "no") || !strcmp(v, "0")) weak_note("network_sandbox=no needs --no-network-sandbox"); }
 			else if (!strcmp(k, "install_root_fallback")) { if (!strcmp(v, "no") || !strcmp(v, "0")) cfg_install_root_fallback = 0; }
 		}
 		fclose(f);
