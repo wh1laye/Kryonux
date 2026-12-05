@@ -96,6 +96,18 @@ base_layout() {
   [ -f /etc/os-release ] || return 1
 }
 
+install_syslog() {
+  local f
+  for f in syslog-ng.initd syslog-ng.confd syslog-ng.conf; do
+    [ -f "$F/$f" ] || { echo "error: $F/$f is missing" >&2; return 1; }
+  done
+  install -d /etc/init.d /etc/conf.d /etc/syslog-ng /etc/runlevels/default /var/lib/syslog-ng
+  install -m755 "$F/syslog-ng.initd" /etc/init.d/syslog-ng
+  install -m644 "$F/syslog-ng.confd" /etc/conf.d/syslog-ng
+  install -m644 "$F/syslog-ng.conf" /etc/syslog-ng/syslog-ng.conf
+  ln -sf /etc/init.d/syslog-ng /etc/runlevels/default/syslog-ng
+}
+
 setup_kpkg() {
   install -d /etc/kpkg /var/db/kpkg/installed /var/db/repos \
     /var/cache/kpkg/distfiles /var/tmp/kpkg-build
@@ -450,6 +462,7 @@ step kryonux-extra-packages install_extra || exit 1
 step kryonux-seed-cleanup seed_cleanup || exit 1
 step kryonux-layout layout || exit 1
 step kryonux-base-layout base_layout || exit 1
+step kryonux-syslog install_syslog || exit 1
 step kryonux-kryntal install_kryntal || exit 1
 clean
 
