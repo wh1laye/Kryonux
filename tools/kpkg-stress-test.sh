@@ -98,7 +98,7 @@ REC
   printf '%s\n' "$body" >> "$T/rec/$1-$2.kpkg"
 }
 dbsum() { (cd "$T/db" && find . -type f -print0 | sort -z | xargs -0 sha256sum 2>/dev/null | sha256sum); }
-wait_for() { local i; for i in $(seq 1 600); do [ -e "$1" ] && return 0; sleep 0.1; done; return 1; }
+wait_for() { local i; for i in $(seq 1 600); do compgen -G "$1" >/dev/null && return 0; sleep 0.1; done; return 1; }
 
 # the state after every scenario: list works, the database is sound, no unfinished transaction
 consistent() {
@@ -456,7 +456,7 @@ fi
 phase_kill() {
   local tag=$1 name=$2 sig=$3 phase=$4 marker=$5 body
   body="$phase() {
-  touch @T@/$marker
+  touch \"\$HOME/$marker\"
   sleep 300
 }"
   case $phase in
@@ -471,7 +471,7 @@ src_install() {
 src_install() {
   mkdir -p \"\$DESTDIR/usr/local/stress/$name\"
   echo x > \"\$DESTDIR/usr/local/stress/$name/ver\"
-  touch @T@/$marker
+  touch \"\$HOME/$marker\"
   sleep 300
 }" ;;
     pkg_preinst) body="install() {
@@ -495,7 +495,8 @@ pkg_postinst() {
   mkrec "$name" 1.0 "$body"
   setsid "$K" $BF install -y "$T/rec/$name-1.0.kpkg" >"$T/outk" 2>&1 &
   KP=$!
-  if wait_for "$T/$marker"; then
+  case $phase in src_*) mk="$T/work/*-$name-1.0/$marker" ;; *) mk="$T/$marker" ;; esac
+  if wait_for "$mk"; then
     kill -"$sig" -- "-$KP" 2>/dev/null
     kill -"$sig" "$KP" 2>/dev/null
     for _ in $(seq 1 100); do kill -0 "$KP" 2>/dev/null || break; sleep 0.1; done

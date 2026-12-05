@@ -11,6 +11,8 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - `.github/workflows/iso.yml` now runs `tools/test-iso-e2e.sh` (smoke, ext4 chain, btrfs chain) and publishes only after the publication gate passes, as `tools/test-iso.sh` requires
 
 ### 🔧 kpkg
+#### Fixed
+- `tools/kpkg-stress-test.sh` 11a to 11d: the `src_compile` and `src_install` kill scenarios now write their marker into the sandboxed build directory (`$HOME`) instead of the test directory, so the phase is detected as reached when the build sandbox is active
 #### Added
 - remote `BINHOST`: `binhost` and `binhost_key` in `kpkg.conf`; a binary package is downloaded only over `https`, and installed only when the `.minisig` signatures of the package and its metadata verify, the metadata says `arch=x86_64` on an `x86_64` host, and the cache key and SHA256 match; otherwise `kpkg` builds from source
 - binary package metadata records `arch`; `tools/binhost-sign.sh` signs a cache directory for publication
