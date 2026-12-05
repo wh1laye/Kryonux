@@ -40,12 +40,57 @@ step() {
 
 ensure_build_user() {
   id kpkg-build >/dev/null 2>&1 || useradd -r -M -d /var/tmp/kpkg-build -s /usr/sbin/nologin -U kpkg-build >/dev/null 2>&1 || true
+  sed -i '/^build_user=/d;/^allow_root_build=/d' /etc/kpkg/kpkg.conf
   if id kpkg-build >/dev/null 2>&1; then
     printf 'build_user=kpkg-build\n' >> /etc/kpkg/kpkg.conf
   else
     say "the kpkg-build user could not be created, builds in this chroot fall back to root"
     printf 'allow_root_build=yes\n' >> /etc/kpkg/kpkg.conf
   fi
+}
+
+base_layout() {
+  local d
+  for d in /etc /usr/bin /usr/sbin /usr/lib /usr/include /usr/share /usr/local/bin /usr/local/sbin \
+           /var/log /var/lib /var/cache /var/tmp /var/db/kpkg /boot /home /root /mnt /opt /srv \
+           /lib/modules /run /proc /sys /dev /tmp; do
+    install -d "$d"
+  done
+  chmod 1777 /tmp /var/tmp
+  chmod 700 /root
+  # merged /usr: /bin /sbin /lib /lib64 are symlinks into /usr
+  local l
+  for l in bin sbin lib lib64; do
+    [ -e "/usr/$l" ] || [ "$l" = lib64 ] || continue
+    if [ -L "/$l" ]; then continue; fi
+    [ -d "/$l" ] || { ln -s "usr/$l" "/$l"; continue; }
+    [ "$(ls -A "/$l" | wc -l)" = 0 ] && { rmdir "/$l" && ln -s "usr/$l" "/$l"; }
+  done
+  [ -e /var/run ] || ln -s ../run /var/run
+  # dynamic linker config
+  install -d /etc/ld.so.conf.d
+  [ -f /etc/ld.so.conf ] || printf 'include /etc/ld.so.conf.d/*.conf\n' > /etc/ld.so.conf
+  grep -qxF /usr/local/lib /etc/ld.so.conf.d/*.conf /etc/ld.so.conf 2>/dev/null || printf '/usr/local/lib\n' > /etc/ld.so.conf.d/00-local.conf
+  ldconfig || return 1
+  # account databases and groups
+  touch /etc/passwd /etc/group /etc/shadow /etc/gshadow
+  grep -q '^root:' /etc/passwd || echo 'root:x:0:0:root:/root:/bin/bash' >> /etc/passwd
+  grep -q '^root:' /etc/group || echo 'root:x:0:' >> /etc/group
+  grep -q '^root:' /etc/shadow || echo 'root:!:19000:0:99999:7:::' >> /etc/shadow
+  grep -q '^root:' /etc/gshadow || echo 'root:*::' >> /etc/gshadow
+  chmod 644 /etc/passwd /etc/group
+  chmod 600 /etc/shadow /etc/gshadow
+  grep -q '^nobody:' /etc/passwd || echo 'nobody:x:65534:65534:nobody:/:/usr/sbin/nologin' >> /etc/passwd
+  grep -q '^nogroup:' /etc/group || echo 'nogroup:x:65534:' >> /etc/group
+  grep -q '^nobody:' /etc/shadow || echo 'nobody:!:19000:0:99999:7:::' >> /etc/shadow
+  KRYONUX_ROOT= bash "$F/kryonux-users.sh" || return 1
+  ensure_build_user
+  pwck -r >/dev/null 2>&1 || true
+  # OpenRC
+  [ -x /usr/sbin/openrc-init ] || [ -x /sbin/openrc-init ] || return 1
+  install -d /etc/runlevels/sysinit /etc/runlevels/boot /etc/runlevels/default /etc/runlevels/shutdown
+  [ -e /sbin/init ] || ln -sf openrc-init /sbin/init
+  [ -f /etc/os-release ] || return 1
 }
 
 setup_kpkg() {
@@ -399,6 +444,7 @@ step kryonux-package-set install_set || exit 1
 step kryonux-extra-packages install_extra || exit 1
 step kryonux-seed-cleanup seed_cleanup || exit 1
 step kryonux-layout layout || exit 1
+step kryonux-base-layout base_layout || exit 1
 step kryonux-kryntal install_kryntal || exit 1
 clean
 

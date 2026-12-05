@@ -6,6 +6,14 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### 🧱 stage 3
+#### Added
+- `build-inside.sh` has a `kryonux-base-layout` step: base directories and merged-`/usr` symlinks, `/etc/ld.so.conf` and `ldconfig`, `passwd`/`group`/`shadow`/`gshadow` with correct modes, base groups and the `kpkg-build` user via `kryonux-users.sh`, OpenRC runlevel directories and `/sbin/init`
+- `tools/test-stage3-gate.sh` checks the build scripts and, with `--root DIR` or `STAGE3_DEEP=1` on an archive, the base system: `/etc`, `/usr`, `/var`, `/lib` layout, symlinks, dynamic linker, libraries, `ldconfig`, OpenRC, account files, `kpkg-build`, kernel modules directory and headers; `STAGE3_IDEMPOTENCE=1` checks that `RESUME=1` skips finished steps
+#### Fixed
+- `build_user` is no longer appended to `/etc/kpkg/kpkg.conf` twice when the setup runs again
+- the stage 3 archive check requires `etc/passwd`, `etc/group`, `etc/shadow` and `etc/ld.so.conf`
+
 ### 🐚 Kryntal
 #### Changed
 - `root` and users created by the installer get `kryntal` as the login shell when it is installed

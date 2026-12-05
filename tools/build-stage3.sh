@@ -176,7 +176,7 @@ miss=0
 for f in sbin/init sbin/openrc-init etc/os-release etc/init.d/syslog-ng etc/runlevels/default/syslog-ng \
          etc/syslog-ng/syslog-ng.conf usr/bin/kpkg usr/bin/fastfetch etc/xdg/fastfetch/config.jsonc etc/kpkg/kpkg.conf etc/kpkg/config.kpkg etc/kpkg/kryonux.pub etc/kpkg/recipes.pub \
          usr/sbin/kryonux-users usr/sbin/kryonux-adduser usr/sbin/kryonux-fix \
-         etc/login.defs etc/doas.conf; do
+         etc/login.defs etc/doas.conf etc/passwd etc/group etc/shadow etc/ld.so.conf; do
   grep -qxE "(\./)?(usr/)?$f" "$LIST" || { printf 'the archive has no %s\n' "$f" >&2; miss=1; }
 done
 [ "$miss" = 0 ] || die "the archive is incomplete"
