@@ -8,6 +8,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 🐚 Kryntal
 #### Changed
+- `root` and users created by the installer get `kryntal` as the login shell when it is installed
 - stage 3 builds and installs `kryntal` to `/usr/bin`, lists it in `/etc/shells` and makes it the default login shell for new users; `/bin/sh` and `/bin/bash` stay untouched and the build falls back to bash when kryntal does not build
 
 ### 📦 kpkg

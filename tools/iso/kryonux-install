@@ -490,10 +490,11 @@ if inroot getent passwd "$USERN" >/dev/null 2>&1; then
   UH=$(inroot getent passwd "$USERN" | cut -d: -f6)
   [ -d "$T$UH" ] || { inroot install -d -m 0700 -o "$USERN" -g "$(inroot id -gn "$USERN")" "$UH"; cp -a "$T"/etc/skel/. "$T$UH"/ 2>/dev/null || true; inroot chown -R "$USERN:$(inroot id -gn "$USERN")" "$UH"; }
 else
-  inroot useradd -m -G wheel,users,video,audio,netdev -s /bin/bash "$USERN"
+  inroot useradd -m -G wheel,users,video,audio,netdev -s "$(inroot test -x /usr/bin/kryntal && echo /usr/bin/kryntal || echo /bin/bash)" "$USERN"
 fi
 printf '%s:%s\n' "$USERN" "$KRYONUX_PASS" | inroot chpasswd
 printf 'root:%s\n' "$KRYONUX_ROOTPASS" | inroot chpasswd
+inroot test -x /usr/bin/kryntal && inroot usermod -s /usr/bin/kryntal root
 say "keyboard, language, time zone"
 install -d "$T/etc/conf.d" "$T/etc/runlevels/boot" "$T/etc/profile.d"
 printf 'keymap="%s"\n' "$KMAP" > "$T/etc/conf.d/keymaps"

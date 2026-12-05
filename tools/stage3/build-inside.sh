@@ -297,6 +297,7 @@ install_kryntal() {
   else
     echo 'SHELL=/usr/bin/kryntal' >> /etc/default/useradd
   fi
+  usermod -s /usr/bin/kryntal root >/dev/null 2>&1 || true
   say "kryntal is the default login shell, /bin/sh and /bin/bash stay untouched"
 }
 
