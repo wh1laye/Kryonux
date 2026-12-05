@@ -337,15 +337,16 @@ install_kryntal() {
     return 0
   fi
   touch /etc/shells
-  grep -qxF /usr/bin/kryntal /etc/shells || echo /usr/bin/kryntal >> /etc/shells
+  [ -x /usr/bin/kryntal-login ] || { say "warning: kryntal-login is missing, the default shell stays bash"; return 0; }
+  for s in /bin/sh /usr/bin/kryntal /usr/bin/kryntal-login; do grep -qxF "$s" /etc/shells || echo "$s" >> /etc/shells; done
   install -d /etc/default
   if grep -q '^SHELL=' /etc/default/useradd 2>/dev/null; then
-    sed -i 's|^SHELL=.*|SHELL=/usr/bin/kryntal|' /etc/default/useradd
+    sed -i 's|^SHELL=.*|SHELL=/usr/bin/kryntal-login|' /etc/default/useradd
   else
-    echo 'SHELL=/usr/bin/kryntal' >> /etc/default/useradd
+    echo 'SHELL=/usr/bin/kryntal-login' >> /etc/default/useradd
   fi
-  usermod -s /usr/bin/kryntal root >/dev/null 2>&1 || true
-  say "kryntal is the default login shell, /bin/sh and /bin/bash stay untouched"
+  usermod -s /bin/sh root >/dev/null 2>&1 || true
+  say "kryntal-login (kryntal with a /bin/sh fallback) is the default shell of new users, root keeps /bin/sh"
 }
 
 layout() {

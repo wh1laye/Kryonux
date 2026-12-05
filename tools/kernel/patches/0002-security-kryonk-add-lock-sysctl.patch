@@ -1,7 +1,7 @@
 From: The Kryonux Project
 Subject: [PATCH] security: kryonk: add the kernel.kryonk.lock sysctl
 
-Adds a one-way sysctl. Writing 1 re-asserts the guard defaults. The value cannot be changed afterwards.
+Adds a one-way sysctl. Writing 1 re-asserts the guard defaults under a mutex. Once locked, every write fails with EPERM, also when several writers race.
 ---
 diff --git a/security/kryonk/Makefile b/security/kryonk/Makefile
 --- a/security/kryonk/Makefile
@@ -12,10 +12,11 @@ diff --git a/security/kryonk/Makefile b/security/kryonk/Makefile
 diff --git a/security/kryonk/kryonk_lock.c b/security/kryonk/kryonk_lock.c
 --- a/security/kryonk/kryonk_lock.c
 +++ b/security/kryonk/kryonk_lock.c
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,65 @@
 +#include <linux/errno.h>
 +#include <linux/init.h>
 +#include <linux/kernel.h>
++#include <linux/mutex.h>
 +#include <linux/printk.h>
 +#include <linux/sysctl.h>
 +
@@ -24,21 +25,37 @@ diff --git a/security/kryonk/kryonk_lock.c b/security/kryonk/kryonk_lock.c
 +extern int panic_on_oops;
 +
 +int kryonk_locked;
++static DEFINE_MUTEX(kryonk_lock_mutex);
 +
 +static int kryonk_lock_handler(const struct ctl_table *table, int write,
 +			       void *buffer, size_t *lenp, loff_t *ppos)
 +{
-+	int ret;
++	struct ctl_table t = *table;
++	int val, ret;
 +
-+	if (write && kryonk_locked)
-+		return -EPERM;
-+	ret = proc_dointvec_minmax(table, write, buffer, lenp, ppos);
-+	if (write && !ret && kryonk_locked) {
++	if (!write) {
++		val = READ_ONCE(kryonk_locked);
++		t.data = &val;
++		return proc_dointvec_minmax(&t, write, buffer, lenp, ppos);
++	}
++
++	val = 0;
++	t.data = &val;
++	ret = proc_dointvec_minmax(&t, write, buffer, lenp, ppos);
++	if (ret)
++		return ret;
++
++	mutex_lock(&kryonk_lock_mutex);
++	if (kryonk_locked) {
++		ret = -EPERM;
++	} else if (val) {
 +		kptr_restrict = 2;
 +		dmesg_restrict = 1;
 +		panic_on_oops = 1;
++		WRITE_ONCE(kryonk_locked, 1);
 +		pr_info("kryonk: locked\n");
 +	}
++	mutex_unlock(&kryonk_lock_mutex);
 +	return ret;
 +}
 +

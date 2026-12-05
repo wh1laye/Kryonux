@@ -136,7 +136,7 @@ grep -q '^SHELL=' "$R/etc/default/useradd" || echo 'SHELL=/bin/bash' >> "$R/etc/
 
 say "shells"
 touch "$R/etc/shells"
-for s in /bin/sh /bin/bash /usr/bin/bash /usr/bin/kryntal; do grep -qxF "$s" "$R/etc/shells" || echo "$s" >> "$R/etc/shells"; done
+for s in /bin/sh /bin/bash /usr/bin/bash /usr/bin/kryntal /usr/bin/kryntal-login; do grep -qxF "$s" "$R/etc/shells" || echo "$s" >> "$R/etc/shells"; done
 
 say "PATH для всех"
 install -d "$R/etc/profile.d"

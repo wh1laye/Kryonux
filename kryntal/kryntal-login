@@ -1,0 +1,27 @@
+#!/bin/sh
+# kryntal-login: login shell wrapper. Starts kryntal when it works and falls back to /bin/sh otherwise.
+# Skip kryntal on purpose: KRYNTAL_FORCE_SH=1, ~/.kryntal-disable or /etc/kryntal-disable.
+PATH=/usr/local/bin:/usr/bin:/bin
+K=${KRYNTAL_BIN:-}
+if [ -z "$K" ]; then
+	d=$(dirname -- "$0" 2>/dev/null)
+	if [ -x "$d/kryntal" ]; then K=$d/kryntal; else K=/usr/bin/kryntal; fi
+fi
+SH=${KRYNTAL_FALLBACK_SH:-/bin/sh}
+use=1
+[ -z "${KRYNTAL_FORCE_SH:-}" ] || use=0
+[ ! -e /etc/kryntal-disable ] || use=0
+[ -z "${HOME:-}" ] || [ ! -e "$HOME/.kryntal-disable" ] || use=0
+[ -x "$K" ] || use=0
+if [ "$use" = 1 ]; then
+	if command -v timeout >/dev/null 2>&1; then
+		timeout 5 "$K" -c true >/dev/null 2>&1 || use=0
+	else
+		"$K" -c true >/dev/null 2>&1 || use=0
+	fi
+fi
+if [ "$use" = 1 ]; then
+	exec "$K" "$@"
+fi
+[ "${KRYNTAL_FORCE_SH:-}" = 1 ] || printf 'kryntal-login: kryntal is unavailable, starting %s\n' "$SH" >&2
+exec "$SH" "$@"

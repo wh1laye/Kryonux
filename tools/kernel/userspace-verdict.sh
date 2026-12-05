@@ -18,6 +18,10 @@ fi
 if [ -n "$CVER" ]; then
   grep -aqF "KRYONK-PROC: kryonk $CVER release" "$T" || err "/proc/kryonk не показывает kryonk $CVER"
 fi
+grep -aqE '(^|[^a-z])(BUG: |Oops: |Call Trace:)' "$T" && err "в логе oops, BUG или Call Trace"
+grep -aqx 'KRYONK-GUARD: kptr=2 dmesg=1 oops=1' "$T" || err "защита guard не выставила kptr_restrict=2, dmesg_restrict=1, panic_on_oops=1"
+grep -aqx 'KRYONK-LOCKTEST: ok' "$T" || err "sysctl kernel.kryonk.lock не стал односторонним"
+grep -aqx 'KRYONK-LOCKED: 1' "$T" || err "/proc/kryonk не показывает locked: 1"
 grep -aqx 'KRYONK-LOCKDOWN: none' "$T" && err "lockdown недоступен в ядре"
 grep -a '^KRYONK-' "$T" | grep -aE 'BORE|LSM|LOCKDOWN|PROC' | sed 's/^/    /'
 exit $f

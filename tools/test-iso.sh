@@ -53,6 +53,35 @@ check "live image gets kryonux-rescue" "grep -q 'kryonux-rescue' '$HERE/iso/mkis
 check "live init starts the rescue menu on kryonux.rescue" "grep -q 'kryonux.rescue' '$HERE/iso/init'"
 check "installer reads the squashfs from the ISO" "grep -q 'rootfs.squashfs' '$INS'"
 
+MI=$HERE/iso/mkiso-inside.sh
+INIT=$HERE/iso/init
+check "ISO has kryonux/rootfs.squashfs like the installer and init expect" "grep -q 'kryonux/rootfs.squashfs' '$MI' && grep -q 'kryonux/rootfs.squashfs' '$INIT'"
+check "ISO has boot/vmlinuz and boot/initramfs.img" "grep -q 'boot/vmlinuz' '$MI' && grep -q 'boot/initramfs.img' '$MI'"
+check "ISO builds an initramfs with the live init" "grep -q 'initramfs_build' '$MI' && grep -q 'cpio' '$MI'"
+check "ISO is BIOS and UEFI bootable" "grep -q 'limine-bios-cd.bin' '$MI' && grep -q 'limine-uefi-cd.bin' '$MI' && grep -q 'bios-install' '$MI'"
+check "ISO writes sha256 of rootfs.squashfs for kryonux.verify" "grep -q 'rootfs.squashfs.sha256' '$MI'"
+check "installer reads vmlinuz from the ISO boot directory" "grep -q 'BS=\${KRYONUX_BOOTSRC:-/media/cdrom/boot}' '$INS'"
+check "installer partitions uefi as gpt and bios as dos" "grep -q 'label: gpt' '$INS' && grep -q 'label: dos' '$INS'"
+check "installer installs limine for uefi and bios" "grep -q 'BOOTX64.EFI' '$INS' && grep -q 'limine bios-install' '$INS'"
+check "installer checks a bios boot partition on gpt" "grep -q '21686148-6449-6E6F-744E-656564454649' '$INS'"
+check "installer boots without initramfs unless luks" "grep -q 'root=PARTUUID' '$INS' && grep -q 'rd.luks.uuid' '$INS' && grep -q 'module_path: boot():/initramfs.img' '$INS' && grep -q 'rm -f \"\$T/boot/initramfs.img\"' '$INS'"
+check "installer uses luks2 and dracut crypt" "grep -q 'luksFormat --type luks2' '$INS' && grep -q -- '--add crypt' '$INS'"
+check "installer picks the kryonk kernel for dracut" "grep -q 'grep kryonk | head -n1)' '$INS' && grep -q 'dracut --force' '$INS'"
+check "installer has a /bin/sh fallback next to kryntal" "grep -q 'LOGINSH=/bin/sh' '$INS' && grep -q 'LOGINSH=/usr/bin/kryntal' '$INS' && grep -q 'kryntal -c true' '$INS'"
+check "installer registers shells in /etc/shells" "grep -q '/etc/shells' '$INS'"
+check "installer user and root use LOGINSH" "grep -q 'useradd .* -s \"\$LOGINSH\"' '$INS' && grep -q 'usermod -s /bin/sh root' '$INS' && grep -q 'kryntal-login' '$INS'"
+check "installer is rerunnable: stale mount and mapper cleanup" "grep -q 'kryonux-install-incomplete' '$INS' && grep -q 'cryptsetup close kryonuxcrypt' '$INS' && grep -q 'rm -f \"\$T/\$MARK\"' '$INS'"
+check "installer wipes before formatting and keeps backups of limine files" "grep -q 'wipefs -a' '$INS' && grep -q 'limine.conf.bak' '$INS' && grep -q 'BOOTX64.EFI.bak' '$INS'"
+check "installer enables dhcpcd and nftables" "grep -q 'dhcpcd nftables' '$INS'"
+check "installer prepares kpkg directories and checks kpkg files" "grep -q 'var/db/kpkg/installed' '$INS' && grep -q 'var/cache/kpkg/distfiles' '$INS' && grep -q 'var/tmp/kpkg-build' '$INS' && grep -q 'etc/kpkg/\$f' '$INS' && grep -q 'usr/bin/kpkg' '$INS'"
+check "installer writes a resolver for kpkg sync" "grep -q 'nameserver 1.1.1.1' '$INS'"
+check "installer verifies users, passwords and bootloader at the end" "grep -q 'bootloader was not written' '$INS' && grep -q 'root password was not set' '$INS'"
+check "rescue writes luks entries with initramfs" "grep -q 'rd.luks.uuid' '$RES' && grep -q 'module_path: boot():/initramfs.img' '$RES'"
+check "installer and rescue share the limine entry layout" "grep -q 'path: boot():/vmlinuz' '$INS' && grep -q 'path: boot():/vmlinuz' '$RES'"
+check "installer, rescue and mkiso pass shellcheck when available" "! command -v shellcheck >/dev/null || shellcheck -x -S error '$INS' '$RES' '$MK' '$MI' '$INIT'"
+check "rescue can reset broken login shells" "grep -q 'act_shells' '$RES' && grep -q 'usermod -s /bin/sh' '$RES'"
+check "installer --help works" "bash '$INS' --help"
+
 for p in toolchain/gcc toolchain/binutils system/glibc system/linux-headers init/openrc boot/limine system/kmod system/eudev system/util-linux fs/e2fsprogs fs/dosfstools fs/btrfs-progs network/dhcpcd network/openssh network/nftables admin/doas tools/minisign tools/fastfetch tools/squashfs-tools tools/libisoburn fs/cryptsetup libs/zstd tools/cpio; do
   check "stage3 list has $p" "grep -qx '$p' '$LIST'"
 done

@@ -43,7 +43,7 @@ def main(argv):
     with open(argv[3], "rb") as f:
         init = f.read()
     with open(argv[1], "wb") as raw:
-        with gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as z:
+        with gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as z:
             z.write(build(busybox, init))
     return 0
 

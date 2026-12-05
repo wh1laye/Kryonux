@@ -113,6 +113,7 @@ if [ -z "$destdir" ]; then
 fi
 
 printf 'Installed: %s\n' "$bin"
+[ -x "$destdir$prefix/bin/kryntal-login" ] || die "kryntal-login was not installed"
 printf 'Themes:    %s%s/share/kryntal/themes\n' "$destdir" "$prefix"
 printf 'Config:    mkdir -p ~/.config/kryntal && cp %s%s/share/kryntal/config.example ~/.config/kryntal/config\n' "$destdir" "$prefix"
 case :${PATH:-}: in

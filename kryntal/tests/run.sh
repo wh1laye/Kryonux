@@ -2442,6 +2442,123 @@ printf 'yes | head -n 1\nyes | true\necho after\n' > "$ST/flows/pipeflow.flow"
 out=$(sb -c 'flow run pipeflow' 2>&1)
 has "a flow with SIGPIPE pipelines completes" "$out" "Flow completed: pipeflow, steps: 3/3"
 
+WR=$(cd "$(dirname "$0")/.." && pwd)/kryntal-login
+if [ -x "$WR" ]; then
+	d=$(dirname "$ABSBIN")
+	out=$(KRYNTAL_BIN="$ABSBIN" "$WR" -c 'echo via=kryntal; echo $KRYNTAL_VERSION' 2>&1)
+	has "kryntal-login starts kryntal when it works" "$out" "via=kryntal"
+	printf '#!/bin/sh\nexit 7\n' > "$ST/badk"; chmod +x "$ST/badk"
+	out=$(KRYNTAL_BIN="$ST/badk" "$WR" -c 'echo fallback-ok' 2>&1)
+	has "kryntal-login falls back to /bin/sh when kryntal fails" "$out" "fallback-ok"
+	has "kryntal-login warns about the fallback" "$out" "kryntal-login: kryntal is unavailable"
+	out=$(KRYNTAL_BIN="$ST/nonexistent" "$WR" -c 'echo missing-ok' 2>&1)
+	has "kryntal-login falls back when kryntal is missing" "$out" "missing-ok"
+	printf '#!/bin/sh\nsleep 30\n' > "$ST/hangk"; chmod +x "$ST/hangk"
+	if command -v timeout >/dev/null 2>&1; then
+		out=$(KRYNTAL_BIN="$ST/hangk" "$WR" -c 'echo hang-ok' 2>&1)
+		has "kryntal-login falls back when kryntal hangs" "$out" "hang-ok"
+	fi
+	out=$(KRYNTAL_FORCE_SH=1 KRYNTAL_BIN="$ABSBIN" "$WR" -c 'echo forced-$0' 2>&1)
+	lacks "KRYNTAL_FORCE_SH=1 skips kryntal" "$out" "kryntal-login:"
+	mkdir -p "$ST/h"; : > "$ST/h/.kryntal-disable"
+	out=$(HOME="$ST/h" KRYNTAL_BIN="$ABSBIN" "$WR" -c 'echo disabled-ok' 2>&1)
+	has "~/.kryntal-disable switches to /bin/sh" "$out" "disabled-ok"
+	out=$(env -i KRYNTAL_BIN="$ABSBIN" "$WR" -c 'echo envi-ok' 2>&1)
+	has "kryntal-login works with an empty environment" "$out" "envi-ok"
+	out=$(KRYNTAL_BIN="$ABSBIN" "$WR" -c 'exit 5' 2>&1; echo rc=$?)
+	has "kryntal-login passes the exit status" "$out" "rc=5"
+	out=$(printf 'echo piped-login\n' | KRYNTAL_BIN="$ABSBIN" "$WR" 2>&1)
+	has "kryntal-login reads commands from stdin" "$out" "piped-login"
+fi
+
+if command -v python3 >/dev/null 2>&1; then
+	TD=$(cd "$(dirname "$0")" && pwd)
+	for tm in xterm-256color linux vt100 ""; do
+		out=$(env TERM="$tm" KRYNTAL_CONFIG="$ST/cfg" KRYNTAL_HISTORY="$ST/hist" python3 "$TD/ptydrive.py" "$ABSBIN" 'echo term-ok\r' 'false\r' 'echo rc=$?\r' '\004' 2>&1)
+		has "interactive session works with TERM='$tm'" "$out" "rc=1"
+		has "interactive output arrives with TERM='$tm'" "$out" "term-ok"
+	done
+	out=$(env PTY_COLS=20 PTY_ROWS=5 KRYNTAL_CONFIG="$ST/cfg" KRYNTAL_HISTORY="$ST/hist" python3 "$TD/ptydrive.py" "$ABSBIN" 'echo narrow-ok\r' '\004' 2>&1)
+	has "a very narrow terminal works" "$out" "narrow-ok"
+	out=$(env PTY_COLS=300 PTY_ROWS=100 KRYNTAL_CONFIG="$ST/cfg" KRYNTAL_HISTORY="$ST/hist" python3 "$TD/ptydrive.py" "$ABSBIN" 'echo wide-ok\r' '\004' 2>&1)
+	has "a very wide terminal works" "$out" "wide-ok"
+	out=$(env KRYNTAL_CONFIG="$ST/cfg" KRYNTAL_HISTORY="$ST/hist" python3 "$TD/ptydrive.py" "$ABSBIN" 'cat\r' 'hello-cat\r' '\004' 'echo after-cat\r' '\004' 2>&1)
+	has "an interactive program (cat) reads from the terminal" "$out" "hello-cat"
+	has "the shell continues after an interactive program ends" "$out" "after-cat"
+	out=$(env KRYNTAL_CONFIG="$ST/cfg" KRYNTAL_HISTORY="$ST/hist" python3 "$TD/ptydrive.py" "$ABSBIN" 'sleep 30\r' '\003' 'echo alive-after-int rc=$?\r' '\004' 2>&1)
+	has "Ctrl+C stops a foreground command and the shell lives" "$out" "alive-after-int rc=130"
+	out=$(env KRYNTAL_CONFIG="$ST/cfg" KRYNTAL_HISTORY="$ST/hist" python3 "$TD/ptydrive.py" "$ABSBIN" 'sleep 30 | cat\r' '\003' 'echo pipe-int rc=$?\r' '\004' 2>&1)
+	has "Ctrl+C stops a pipeline and the shell lives" "$out" "pipe-int rc=130"
+	out=$(env KRYNTAL_CONFIG="$ST/cfg" KRYNTAL_HISTORY="$ST/hist" python3 "$TD/ptydrive.py" "$ABSBIN" 'echo partial\003' 'echo after-line-int\r' '\004' 2>&1)
+	has "Ctrl+C on an edited line keeps the shell alive" "$out" "after-line-int"
+	out=$(env KRYNTAL_CONFIG="$ST/cfg" KRYNTAL_HISTORY="$ST/hist" python3 "$TD/ptydrive.py" "$ABSBIN" 'kill -TERM $$\r' 'echo x\r' 2>&1; echo rc=$?)
+	has "SIGTERM to an interactive shell ends it" "$out" "rc="
+	out=$(env KRYNTAL_CONFIG="$ST/cfg" KRYNTAL_HISTORY="$ST/hist" python3 "$TD/ptydrive.py" "$ABSBIN" 'yes | head -n 2 > /dev/null\r' 'yes | true; echo pipe-rc=$?\r' '\004' 2>&1)
+	has "SIGPIPE in an interactive pipeline ends normally" "$out" "pipe-rc=0"
+	out=$(env KRYNTAL_CONFIG="$ST/cfg" KRYNTAL_HISTORY="$ST/hist" python3 "$TD/ptydrive.py" "$ABSBIN" 'echo redir-out > '"$ST"'/r.txt\r' 'cat < '"$ST"'/r.txt\r' 'echo err 2>&1 >/dev/null | cat\r' '\004' 2>&1)
+	has "redirects work in an interactive session" "$out" "redir-out"
+	out=$(python3 - "$ABSBIN" "$ST" <<'PYW'
+import fcntl, os, pty, select, signal, struct, sys, termios, time
+prog, st = sys.argv[1], sys.argv[2]
+pid, fd = pty.fork()
+if pid == 0:
+    os.environ.update(KRYNTAL_CONFIG=st + "/cfg", KRYNTAL_HISTORY=st + "/hist", TERM="xterm-256color")
+    os.execv(prog, [prog])
+def rd(t):
+    buf = b""
+    end = time.time() + t
+    while time.time() < end:
+        r, _, _ = select.select([fd], [], [], 0.1)
+        if r:
+            try:
+                d = os.read(fd, 65536)
+            except OSError:
+                break
+            if not d:
+                break
+            buf += d
+    return buf
+out = rd(1)
+fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 40, 0, 0))
+os.kill(pid, signal.SIGWINCH)
+out += rd(0.5)
+os.write(fd, b"stty size\r")
+out += rd(1)
+os.write(fd, b"sleep 1\r")
+time.sleep(0.2)
+fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 120, 0, 0))
+os.killpg(os.getpgid(pid), signal.SIGWINCH)
+out += rd(1.5)
+os.write(fd, b"stty size\r")
+out += rd(1)
+os.write(fd, b"echo winch-alive\r")
+out += rd(1)
+os.write(fd, b"\004")
+out += rd(1)
+try:
+    os.waitpid(pid, os.WNOHANG)
+except OSError:
+    pass
+sys.stdout.write(out.decode("utf-8", "replace"))
+PYW
+)
+	has "SIGWINCH at the prompt keeps the shell alive" "$out" "30 40"
+	has "SIGWINCH during a command is passed on the new size" "$out" "50 120"
+	has "the shell works after SIGWINCH" "$out" "winch-alive"
+	L=$(i=0; while [ $i -lt 300 ]; do printf 'echo n%d\\r ' "$i"; i=$((i + 1)); done)
+	# shellcheck disable=SC2086
+	out=$(eval "env KRYNTAL_CONFIG='$ST/cfg' KRYNTAL_HISTORY='$ST/hist' python3 '$TD/ptydrive.py' '$ABSBIN' $(printf '%s' "$L" | sed "s/echo n\([0-9]*\)\\\\r/'echo n\1\\\\r'/g") '\\004'" 2>&1)
+	has "a long session with 300 commands completes" "$out" "n299"
+fi
+
+printf 'false\necho second\n' > "$ST/flows/failflow.flow"
+out=$(sb -c 'flow run failflow; echo flow-rc=$?; echo shell-alive' 2>&1)
+has "a failing flow leaves the shell alive" "$out" "shell-alive"
+has "a failing flow reports a failure" "$out" "flow-rc="
+lacks "a failing flow stops before the next step" "$out" "second"
+out=$(printf 'false\nretry -n\necho still-here\n' | sb 2>&1)
+has "recovery after an error keeps the session alive" "$out" "still-here"
+
 rm -rf "$ST"
 
 printf '%s: %s tests, %s failed\n' "$0" "$N" "$FAILS"

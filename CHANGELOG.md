@@ -6,6 +6,46 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### 🧠 kryonk
+#### Fixed
+- `kernel.kryonk.lock`: the check and the write were not atomic, so two racing writers could unlock a locked sysctl; the handler now parses into a local value and decides under a mutex, every write after the lock fails with `EPERM`, reads and writes of the state use `READ_ONCE`/`WRITE_ONCE` (`/proc/kryonk` too)
+- `build-kryonk.sh` removes `security/kryonk` before applying the series: a reused source tree got the new-file hunks appended a second time and failed to build
+- `mkcpio.py` no longer embeds the output file name in the gzip header, so the test initramfs is reproducible
+- the README no longer claims that `/proc/kryonk` shows the module loading state
+
+#### Added
+- `kryonux-kernel install|rollback|status` (on the ISO and in the installed system): keeps the previous kernel and initramfs as `vmlinuz.old`/`initramfs.img.old`, adds a `previous kernel` Limine entry, checks the boot image header and copies, keeps the failed kernel as `vmlinuz.bad`, and refreshes the UKI and the Secure Boot hashes after install and rollback
+- `kryonk-extra.config` and the optional lists in `kryonk-config.sh`: Bluetooth profiles and vendor support, `USB_UAS`, `MMC_BLOCK`, `I2C_HID`, Intel LPSS, `INTEL_IDLE`, battery and AC, thermal, RAPL, suspend, `DRM_XE`, virtual GPUs, more Ethernet and USB network drivers, UCSI and multitouch
+- the userspace boot check reports the guard values and tests that the lock is one-way; `userspace-verdict.sh` also rejects `Oops`, `BUG` and `Call Trace`
+
+### 🧪 repository
+#### Added
+- `tools/test-kernel-patches.sh` runs offline on a kernel skeleton: applies and reverses the series, re-applies it to a reused tree, checks the lock for races, balanced mutex use and `single_release`, checks the config for hardware, power, Secure Boot, LUKS2 and TPM2 options and for contradictions between fragments, and tests `kryonux-kernel` (update, rollback, refusals, UKI and Secure Boot refresh); the kernel.org download and PGP checks run when the network is reachable
+- `tools/test-kernel-userspace.sh` covers the guard, lock and oops checks of the verdict, reproducible and large initramfs images and a missing busybox
+
+### 🐚 Kryntal
+#### Added
+- `kryntal-login`: login shell wrapper that starts `kryntal` only when `kryntal -c true` works (5 s limit) and otherwise runs `/bin/sh`; `KRYNTAL_FORCE_SH=1`, `~/.kryntal-disable` and `/etc/kryntal-disable` skip `kryntal` on purpose; `make install` and `install.sh` install it
+- `make check` covers the wrapper (fallback on failure, missing binary, hang, empty environment, exit status), `TERM` values `xterm-256color`, `linux`, `vt100` and empty, narrow and wide terminals, interactive programs, `Ctrl+C` in commands, pipelines and edited lines, `SIGTERM`, `SIGPIPE`, redirects, `SIGWINCH` at the prompt and during a command, a 300-command session, a failing flow and recovery
+
+#### Changed
+- `root` keeps `/bin/sh`; new users and the installer user get `kryntal-login` as the login shell (`/etc/default/useradd`, `/etc/shells`); stage 3 and `kryonux-install` fall back to `/bin/sh` when `kryntal` does not start
+- `kryonux-rescue` has a menu item that resets broken login shells to `/bin/sh` and the chroot opens `/bin/sh`
+
+### 💿 ISO
+#### Fixed
+- `mkiso-inside.sh` builds the layout the installer, `init` and the workflow expect: `kryonux/rootfs.squashfs` (with `.sha256`), `boot/vmlinuz` and a new `boot/initramfs.img` (cpio of the live `init` and its tools); Limine entries use `boot():/boot/...` paths and the ISO stays BIOS and UEFI bootable
+- `kryonux-install` cleans up a mount and an open `kryonuxcrypt` left by an interrupted install (marker `.kryonux-install-incomplete`), so a repeated run works
+- login shell is `kryntal` only when it starts (`kryntal -c true`) and is listed in `/etc/shells`; otherwise `/bin/sh` is used for the user and root
+- LUKS: dracut uses the `kryonk` kernel version; a stale `initramfs.img` is removed for non-LUKS installs
+- a manual BIOS install on GPT checks the BIOS boot partition before anything is formatted
+- the installed system has `dhcpcd` and `nftables` enabled, the `kpkg` directories (`/var/db/kpkg`, `/var/lib/kpkg`, cache, build directory owned by `kpkg-build`), a non-empty `resolv.conf`, and the installer checks `kpkg` and its keys, so `kpkg sync` and `kpkg upgrade` work right after the first boot
+- `kryonux-rescue` writes `rd.luks.uuid` and the initramfs module for encrypted roots
+
+### 🧪 repository
+#### Added
+- `tools/test-iso.sh` has 25 more checks: ISO layout, BIOS/UEFI boot, installer partitioning, Limine, LUKS2, shell fallback, rerun safety, network and `kpkg` readiness, rescue
+
 ### 🧱 stage 3
 #### Added
 - `tools/test-stage3-gate.sh` runs `base_layout` and `kryonux-users.sh` twice in a seed chroot (root only), compares the state after both runs, and checks `pwck -r`, `grpck -r`, the `kpkg-build` account, `ldconfig` and `/lib64`

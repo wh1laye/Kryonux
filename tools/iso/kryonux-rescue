@@ -187,7 +187,13 @@ gen_limine_conf() {
   [ -n "$ru" ] || return 1
   opts="root=${pu:+PARTUUID=$pu}"
   [ -n "$pu" ] || opts="root=UUID=$ru"
-  if [ -n "$MAPPER" ]; then warn "encrypted root: add rd.luks.uuid by hand, the generated entry is a starting point"; fi
+  local mod= lp lu
+  if [ -n "$MAPPER" ]; then
+    lp=$(lsblk -nrpo PKNAME "$ROOTDEV" 2>/dev/null | head -n1)
+    lu=$([ -n "$lp" ] && blkid -s UUID -o value "$lp")
+    if [ -n "$lu" ]; then opts="rd.luks.uuid=$lu root=UUID=$ru"; else warn "encrypted root: cannot find the luks uuid, add rd.luks.uuid by hand"; fi
+    if [ -s "$R$ESPMP/initramfs.img" ]; then mod="    module_path: boot():/initramfs.img"; else warn "no $ESPMP/initramfs.img, rebuild it with dracut in the chroot"; fi
+  fi
   if findmnt -n -o OPTIONS "$R" | grep -q 'subvol=/@\(,\|$\)'; then opts="$opts rootflags=subvol=@"; fi
   ver=$(sed -n 's/^VERSION_ID=\(.*\)/\1/p' "$R/etc/os-release" 2>/dev/null | tr -d '"')
   mkdir -p "$(dirname "$conf")"
@@ -197,12 +203,14 @@ timeout: 3
 /Kryonux ${ver:-rescue}
     protocol: linux
     path: boot():/vmlinuz
-    cmdline: $opts rootfstype=$fst rw quiet
+${mod:+$mod
+}    cmdline: $opts rootfstype=$fst rw quiet
 
 /Kryonux ${ver:-rescue} (verbose)
     protocol: linux
     path: boot():/vmlinuz
-    cmdline: $opts rootfstype=$fst rw
+${mod:+$mod
+}    cmdline: $opts rootfstype=$fst rw
 EOC
 }
 
@@ -243,9 +251,21 @@ act_limine() {
   [ -s "$conf" ] && [ -s "$R$ESPMP/vmlinuz" ] && say "boot files look fine" || warn "boot files are still incomplete"
 }
 
+act_shells() {
+  local u sh n=0
+  while IFS=: read -r u _ uid _ _ _ sh; do
+    if [ "$uid" = 0 ] || { [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ]; }; then
+      if [ -n "$sh" ] && [ -x "$R$sh" ] && grep -qx "$sh" "$R/etc/shells" 2>/dev/null; then continue; fi
+      incr usermod -s /bin/sh "$u" && n=$((n + 1)) && say "login shell of $u is now /bin/sh"
+    fi
+  done < "$R/etc/passwd"
+  [ -x "$R/usr/bin/kryntal-login" ] && ! incr /usr/bin/kryntal-login -c true >/dev/null 2>&1 && warn "kryntal-login falls back to /bin/sh, kryntal does not start"
+  say "login shells checked, $n changed"
+}
+
 act_chroot() {
   say "entering the system, type exit to come back"
-  incr /bin/bash -l 2>/dev/null || incr /bin/sh
+  incr /bin/sh -l 2>/dev/null || incr /bin/sh
 }
 
 if [ "${1:-}" = --help ] || [ "${1:-}" = -h ]; then usage; exit 0; fi
@@ -284,6 +304,7 @@ while true; do
   2) repair the system             (kpkg doctor --fix)
   3) reinstall / repair Limine
   4) open a shell in the system    (chroot)
+  5) reset broken login shells to /bin/sh
   q) unmount and leave
 EOM
   printf 'choice: '
@@ -293,6 +314,7 @@ EOM
     2) act_doctor ;;
     3) act_limine ;;
     4) act_chroot ;;
+    5) act_shells ;;
     q|Q) break ;;
     *) echo "unknown choice" ;;
   esac

@@ -75,6 +75,8 @@ fi
 [ -f "$SRCDIR/Makefile" ] || die "no kernel Makefile in $SRCDIR"
 cd "$SRCDIR"
 ours=0
+# a reused source tree must not get the series twice: new-file hunks would append a second copy
+rm -rf security/kryonk
 if [ -f "$HERE/patches/series" ]; then
   while read -r name; do
     if [ "$KRYONK_LEVEL" = safe ] && [ "$ours" -ge 1 ]; then break; fi

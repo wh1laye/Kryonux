@@ -1,0 +1,98 @@
+#!/bin/bash
+# kryonux-kernel: install a new kryonk kernel with a way back (previous kernel stays bootable).
+set -euo pipefail
+export PATH=$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+B=${KRYONUX_BOOT:-/boot}
+SBDIR=${KRYONUX_SBDIR:-/etc/kryonux/secureboot}
+CONF=$B/limine/limine.conf
+say() { printf '==> %s\n' "$*"; }
+die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+usage() {
+  cat <<'EOU'
+kryonux-kernel: update and roll back the kryonk kernel
+  install VMLINUZ [INITRAMFS]  copy the new kernel to /boot, keep the current one as vmlinuz.old
+  rollback                     boot files return to the previous kernel (vmlinuz.old), the failed one is kept as vmlinuz.bad
+  status                       show the kernel files and hashes
+the limine menu always has a "previous kernel" entry; after install and rollback the secure boot hashes,
+the UKI and the initramfs for luks are refreshed when they are in use
+EOU
+}
+
+sum() { sha256sum "$1" | cut -d' ' -f1; }
+
+put() { # put SRC DEST: copy through a temporary file, verify, rename
+  local src=$1 dst=$2 tmp
+  tmp=$dst.new
+  rm -f "$tmp"
+  cp "$src" "$tmp"
+  sync "$tmp" 2>/dev/null || sync
+  [ "$(sum "$src")" = "$(sum "$tmp")" ] || { rm -f "$tmp"; die "copy of $src to $dst is damaged"; }
+  mv -f "$tmp" "$dst"
+}
+
+keep_old() { # keep_old NAME: the current file becomes NAME.old
+  local n=$1
+  [ -s "$B/$n" ] || return 0
+  put "$B/$n" "$B/$n.old"
+}
+
+ensure_entry() {
+  [ -f "$CONF" ] || return 0
+  grep -q '^/.*(previous kernel)' "$CONF" && return 0
+  local cmd mod=
+  cmd=$(awk '/^[[:space:]]+cmdline:/ { sub(/^[[:space:]]*cmdline:[[:space:]]*/, ""); print; exit }' "$CONF")
+  [ -n "$cmd" ] || { echo "warning: no cmdline in $CONF, add the previous kernel entry by hand" >&2; return 0; }
+  [ -s "$B/initramfs.img.old" ] && mod="    module_path: boot():/initramfs.img.old"
+  { printf '\n/Kryonux (previous kernel)\n    protocol: linux\n    path: boot():/vmlinuz.old\n'
+    [ -z "$mod" ] || printf '%s\n' "$mod"
+    printf '    cmdline: %s\n' "$cmd"; } >> "$CONF"
+}
+
+refresh() {
+  if [ -f "$B/EFI/Linux/kryonux.efi" ] && command -v kryonux-uki >/dev/null; then kryonux-uki build; fi
+  if [ -f "$SBDIR/db.key" ] && command -v kryonux-secureboot >/dev/null; then kryonux-secureboot sign; fi
+  sync
+}
+
+do_install() {
+  local k=${1:-} i=${2:-}
+  [ -n "$k" ] && [ -s "$k" ] || die "usage: kryonux-kernel install VMLINUZ [INITRAMFS]"
+  [ -z "$i" ] || [ -s "$i" ] || die "no such initramfs: $i"
+  [ -d "$B" ] || die "$B does not exist"
+  if command -v mountpoint >/dev/null && [ "$B" = /boot ]; then mountpoint -q /boot || die "/boot is not mounted"; fi
+  if [ "$(od -An -tx1 -j514 -N4 "$k" | tr -d ' ')" != 48647253 ]; then die "$k is not a Linux boot image (no HdrS header)"; fi
+  keep_old vmlinuz
+  keep_old initramfs.img
+  put "$k" "$B/vmlinuz"
+  if [ -n "$i" ]; then put "$i" "$B/initramfs.img"; fi
+  ensure_entry
+  refresh
+  say "kernel installed, previous kernel kept as vmlinuz.old"
+}
+
+do_rollback() {
+  [ -s "$B/vmlinuz.old" ] || die "no previous kernel ($B/vmlinuz.old)"
+  put "$B/vmlinuz" "$B/vmlinuz.bad" 2>/dev/null || true
+  put "$B/vmlinuz.old" "$B/vmlinuz"
+  if [ -s "$B/initramfs.img.old" ]; then
+    put "$B/initramfs.img" "$B/initramfs.img.bad" 2>/dev/null || true
+    put "$B/initramfs.img.old" "$B/initramfs.img"
+  fi
+  refresh
+  say "rolled back to the previous kernel, the failed one is $B/vmlinuz.bad"
+}
+
+do_status() {
+  local f
+  for f in vmlinuz vmlinuz.old vmlinuz.bad initramfs.img initramfs.img.old; do
+    if [ -s "$B/$f" ]; then printf '%-18s %s\n' "$f" "$(sum "$B/$f" | cut -c1-16)"; else printf '%-18s -\n' "$f"; fi
+  done
+}
+
+case "${1:-}" in
+  install) shift; [ "$(id -u)" = 0 ] || [ -n "${KRYONUX_BOOT:-}" ] || die "root is required"; do_install "$@" ;;
+  rollback) [ "$(id -u)" = 0 ] || [ -n "${KRYONUX_BOOT:-}" ] || die "root is required"; do_rollback ;;
+  status) do_status ;;
+  *) usage ;;
+esac

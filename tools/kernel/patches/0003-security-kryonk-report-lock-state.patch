@@ -18,7 +18,7 @@ diff --git a/security/kryonk/kryonk.c b/security/kryonk/kryonk.c
  	seq_printf(m, "kptr_restrict: %d\n", kptr_restrict);
  	seq_printf(m, "dmesg_restrict: %d\n", dmesg_restrict);
  	seq_printf(m, "panic_on_oops: %d\n", panic_on_oops);
-+	seq_printf(m, "locked: %d\n", kryonk_locked);
++	seq_printf(m, "locked: %d\n", READ_ONCE(kryonk_locked));
  	return 0;
  }
  

@@ -27,11 +27,13 @@ check: kryntal
 
 install: kryntal
 	install -Dm755 kryntal $(DESTDIR)$(PREFIX)/bin/kryntal
+	install -Dm755 kryntal-login $(DESTDIR)$(PREFIX)/bin/kryntal-login
 	install -Dm644 config.example $(DESTDIR)$(PREFIX)/share/kryntal/config.example
 	for t in $(THEMES); do install -Dm644 $$t $(DESTDIR)$(PREFIX)/share/kryntal/themes/$$(basename $$t); done
 
 uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/bin/kryntal
+	rm -f $(DESTDIR)$(PREFIX)/bin/kryntal-login
 	rm -f $(DESTDIR)$(PREFIX)/share/kryntal/config.example
 	for t in $(THEMES); do rm -f $(DESTDIR)$(PREFIX)/share/kryntal/themes/$$(basename $$t); done
 	-rmdir $(DESTDIR)$(PREFIX)/share/kryntal/themes

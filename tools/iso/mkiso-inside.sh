@@ -20,7 +20,7 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 [ -f "$ISOSRC/$CK-modules.tar.zst" ] || die "no modules: $CK-modules.tar.zst"
 [ -f "$ISOSRC/$CK-config" ] || die "no kernel config: $CK-config"
 [ -f "$ISOFILES/init" ] || die "no init"
-for c in zstd tar mksquashfs xorriso awk grep; do
+for c in zstd tar mksquashfs xorriso awk grep cpio ldd; do
   command -v "$c" >/dev/null || die "missing command: $c"
 done
 
@@ -64,46 +64,68 @@ squashfs_build() {
   mkdir -p /run/live
   mksquashfs / /run/live/filesystem.squashfs -comp zstd -Xcompression-level 19 -noappend -wildcards -e \
     var/tmp/isosrc var/tmp/isofiles var/tmp/isoout var/cache/kpkg var/tmp/kpkg-build \
-    var/log var/run var/lock run/live tmp
+    var/log var/run var/lock run/live tmp var/tmp/initramfs-root
+}
+
+initramfs_build() {
+  local r=/var/tmp/initramfs-root b lib
+  rm -rf "$r"
+  mkdir -p "$r"/bin "$r"/lib64 "$r"/proc "$r"/sys "$r"/dev "$r"/run "$r"/mnt/iso "$r"/mnt/sq "$r"/mnt/rw "$r"/mnt/new
+  for b in bash mount umount blkid sleep switch_root cat mkdir sha256sum find grep; do
+    command -v "$b" >/dev/null || die "no $b for the initramfs"
+    cp -L "$(command -v "$b")" "$r/bin/$b"
+    ldd "$(command -v "$b")" 2>/dev/null | awk '/=> \//{print $3} /^\t?\/lib/{print $1}' | while read -r lib; do
+      [ -f "$lib" ] && install -D -m755 "$(readlink -f "$lib")" "$r$lib"
+    done
+  done
+  ln -sf bash "$r/bin/sh"
+  install -m755 "$ISOFILES/init" "$r/init"
+  ( cd "$r" && find . | cpio -o -H newc --quiet | zstd -19 -q -c ) > "$ISOOUT/boot/initramfs.img" || die "initramfs was not created"
+  [ -s "$ISOOUT/boot/initramfs.img" ] || die "initramfs is empty"
+  rm -rf "$r"
 }
 
 iso_build() {
-  mkdir -p "$ISOOUT/efi/boot"
-  cp "$ISOSRC/$CK-vmlinuz" "$ISOOUT/vmlinuz"
-  cp /run/live/filesystem.squashfs "$ISOOUT/filesystem.squashfs"
-  cp "$ISOFILES/init" "$ISOOUT/init"
+  mkdir -p "$ISOOUT/efi/boot" "$ISOOUT/boot" "$ISOOUT/kryonux"
+  cp "$ISOSRC/$CK-vmlinuz" "$ISOOUT/boot/vmlinuz"
+  cp /run/live/filesystem.squashfs "$ISOOUT/kryonux/rootfs.squashfs"
+  ( cd "$ISOOUT/kryonux" && sha256sum rootfs.squashfs > rootfs.squashfs.sha256 )
+  initramfs_build
   cat > "$ISOOUT/limine.conf" <<CONF
 timeout: 5
 default_entry: 1
 
 /Kryonux Live
     protocol: linux
-    kernel_path: boot:///vmlinuz
+    path: boot():/boot/vmlinuz
     cmdline: $CMDLINE
-    module_path: boot:///filesystem.squashfs
+    module_path: boot():/boot/initramfs.img
 
 /Kryonux Rescue / Recovery Mode
     protocol: linux
-    kernel_path: boot:///vmlinuz
+    path: boot():/boot/vmlinuz
     cmdline: $CMDLINE kryonux.rescue
-    module_path: boot:///filesystem.squashfs
+    module_path: boot():/boot/initramfs.img
 CONF
   for f in limine-bios-cd.bin limine-uefi-cd.bin limine-bios.sys BOOTX64.EFI; do
     [ -f "$ISOFILES/limine/$f" ] || die "no limine file: $f"
   done
+  cp "$ISOFILES/limine/limine-bios.sys" "$ISOOUT/"
   cp "$ISOFILES/limine/limine-bios-cd.bin" "$ISOOUT/"
   cp "$ISOFILES/limine/limine-uefi-cd.bin" "$ISOOUT/efi/boot/"
   cp "$ISOFILES/limine/BOOTX64.EFI" "$ISOOUT/efi/boot/bootx64.efi"
   xorriso -as mkisofs -o "$ISOOUT/$NAME" \
-    -isohybrid-mbr "$ISOFILES/limine/limine-bios.sys" \
     -c boot.cat -b limine-bios-cd.bin -no-emul-boot -boot-load-size 4 -boot-info-table \
     -eltorito-alt-boot -e efi/boot/limine-uefi-cd.bin -no-emul-boot \
     -isohybrid-gpt-basdat -V KRYONUX_LIVE "$ISOOUT"
+  if command -v limine >/dev/null; then limine bios-install "$ISOOUT/$NAME" >/dev/null 2>&1 || true; fi
 }
 
 rescue_install() {
   [ -f "$ISOFILES/kryonux-rescue" ] || die "no kryonux-rescue"
   install -Dm755 "$ISOFILES/kryonux-rescue" /usr/sbin/kryonux-rescue
+  [ -f "$ISOFILES/kryonux-kernel" ] || die "no kryonux-kernel"
+  install -Dm755 "$ISOFILES/kryonux-kernel" /usr/sbin/kryonux-kernel
 }
 
 kernel_hardening

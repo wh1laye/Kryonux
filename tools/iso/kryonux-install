@@ -76,7 +76,20 @@ done
 [ -f "$SQ" ] || die "no $SQ, boot from the kryonux live iso"
 [ -f "$BS/vmlinuz" ] || die "no $BS/vmlinuz"
 for f in limine-bios.sys BOOTX64.EFI BOOTIA32.EFI; do [ -f "$LS/$f" ] || die "no $LS/$f"; done
-if findmnt -rn "$T" >/dev/null 2>&1; then die "$T is already mounted"; fi
+MARK=.kryonux-install-incomplete
+if findmnt -rn "$T" >/dev/null 2>&1; then
+  if [ -e "$T/$MARK" ]; then
+    say "an interrupted install was found in $T, cleaning up"
+    umount -R "$T" 2>/dev/null || umount -R -l "$T" 2>/dev/null || die "cannot unmount $T from the interrupted install"
+  else
+    die "$T is already mounted"
+  fi
+fi
+if [ -e /dev/mapper/kryonuxcrypt ]; then
+  command -v cryptsetup >/dev/null || die "/dev/mapper/kryonuxcrypt is open and cryptsetup is missing"
+  say "closing the encrypted volume left by an interrupted install"
+  cryptsetup close kryonuxcrypt 2>/dev/null || die "cannot close /dev/mapper/kryonuxcrypt, unmount it first"
+fi
 
 ask() {
   local var=$1 prompt=$2 def=${3:-} val
@@ -333,6 +346,10 @@ printf '%s' "$TZN" | grep -Eq '^[A-Za-z0-9_+/-]{1,64}$' || die "invalid time zon
 case $TZN in *..*|/*) die "invalid time zone" ;; esac
 [ -f "/usr/share/zoneinfo/$TZN" ] || die "unknown time zone $TZN, see /usr/share/zoneinfo"
 
+if [ "$MODE" = manual ] && [ "$FW" = bios ] && [ "$(blkid -p -o value -s PTTYPE "$DISK" 2>/dev/null)" = gpt ]; then
+  sfdisk -d "$DISK" 2>/dev/null | grep -qi 'type=21686148-6449-6E6F-744E-656564454649' || die "bios boot on gpt needs a bios boot partition (type bios boot, 1M) on $DISK, create it or use an msdos table"
+fi
+
 if [ "${KRYONUX_YES:-0}" != 1 ]; then
   echo
   if [ "$MODE" = auto ]; then
@@ -390,6 +407,7 @@ say "mounting into $T"
 mkdir -p "$T"
 mount -o "$ROPTS" "$ROOTDEV" "$T"
 MOUNTED=1
+: > "$T/$MARK"
 
 say "unpacking the system from the iso (main step)"
 unsquashfs -f -d "$T" "$SQ"
@@ -438,6 +456,7 @@ else
   limine bios-install "$DISK" >/dev/null || die "limine bios-install failed on $DISK, for gpt create a bios boot partition"
 fi
 
+install -m755 /usr/sbin/kryonux-kernel "$T/usr/sbin/kryonux-kernel" 2>/dev/null || echo "warning: kryonux-kernel is not on this iso"
 say "fstab and hostname"
 cat > "$T/etc/fstab" <<EOF
 UUID=$RU / $FS $ROPTS 0 $([ "$FS" = ext4 ] && echo 1 || echo 0)
@@ -457,12 +476,26 @@ mount --rbind /dev "$T/dev"; mount --make-rslave "$T/dev"
 mount -t proc proc "$T/proc"
 mount --rbind /sys "$T/sys"; mount --make-rslave "$T/sys"
 mount -t tmpfs tmpfs "$T/run"
-cat /etc/resolv.conf > "$T/etc/resolv.conf" 2>/dev/null || echo 'nameserver 1.1.1.1' > "$T/etc/resolv.conf"
+rm -f "$T/etc/resolv.conf"
+cat /etc/resolv.conf > "$T/etc/resolv.conf" 2>/dev/null || true
+grep -q '^nameserver' "$T/etc/resolv.conf" || echo 'nameserver 1.1.1.1' > "$T/etc/resolv.conf"
 inroot() { chroot "$T" /usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root TERM="${TERM:-linux}" LANG=C.UTF-8 "$@"; }
+
+if [ "$LUKS" = 0 ]; then rm -f "$T/boot/initramfs.img"; fi
+inroot test -x /bin/sh || die "no /bin/sh in the image, the image is damaged"
+touch "$T/etc/shells"
+grep -qx /bin/sh "$T/etc/shells" || echo /bin/sh >> "$T/etc/shells"
+LOGINSH=/bin/sh
+if inroot test -x /usr/bin/kryntal-login && inroot test -x /usr/bin/kryntal && inroot /usr/bin/kryntal -c true >/dev/null 2>&1; then
+  for s in /usr/bin/kryntal /usr/bin/kryntal-login; do grep -qx "$s" "$T/etc/shells" || echo "$s" >> "$T/etc/shells"; done
+  LOGINSH=/usr/bin/kryntal-login
+else
+  echo "warning: kryntal is missing or does not start, the login shell is /bin/sh"
+fi
 
 if [ "$LUKS" = 1 ]; then
   say "initramfs with luks (dracut)"
-  KREL=$(ls "$T/lib/modules" | head -n1)
+  KREL=$(ls "$T/lib/modules" | grep kryonk | head -n1)
   [ -n "$KREL" ] || die "no kernel modules in $T/lib/modules"
   inroot dracut --force --no-hostonly --kver "$KREL" --add crypt --compress zstd /boot/initramfs.img
   [ -s "$T/boot/initramfs.img" ] || die "initramfs was not created"
@@ -486,15 +519,24 @@ if inroot id kryonux >/dev/null 2>&1; then inroot userdel -r kryonux >/dev/null 
 for g in wheel users video audio netdev; do inroot getent group "$g" >/dev/null || inroot groupadd "$g"; done
 if inroot getent passwd "$USERN" >/dev/null 2>&1; then
   say "user $USERN is already in the image: $(grep "^$USERN:" "$T/etc/passwd" | head -n1)"
-  inroot usermod -s "$(inroot test -x /usr/bin/kryntal && echo /usr/bin/kryntal || echo /bin/bash)" -aG wheel,users,video,audio,netdev "$USERN"
+  inroot usermod -s "$LOGINSH" -aG wheel,users,video,audio,netdev "$USERN"
   UH=$(inroot getent passwd "$USERN" | cut -d: -f6)
   [ -d "$T$UH" ] || { inroot install -d -m 0700 -o "$USERN" -g "$(inroot id -gn "$USERN")" "$UH"; cp -a "$T"/etc/skel/. "$T$UH"/ 2>/dev/null || true; inroot chown -R "$USERN:$(inroot id -gn "$USERN")" "$UH"; }
 else
-  inroot useradd -m -G wheel,users,video,audio,netdev -s "$(inroot test -x /usr/bin/kryntal && echo /usr/bin/kryntal || echo /bin/bash)" "$USERN"
+  inroot useradd -m -G wheel,users,video,audio,netdev -s "$LOGINSH" "$USERN"
 fi
 printf '%s:%s\n' "$USERN" "$KRYONUX_PASS" | inroot chpasswd
 printf 'root:%s\n' "$KRYONUX_ROOTPASS" | inroot chpasswd
-inroot test -x /usr/bin/kryntal && inroot usermod -s /usr/bin/kryntal root
+inroot usermod -s /bin/sh root
+say "network and kpkg"
+for svc in dhcpcd nftables; do
+  if [ -e "$T/etc/init.d/$svc" ]; then ln -sf "/etc/init.d/$svc" "$T/etc/runlevels/default/$svc"; else echo "warning: no $svc init script in the system"; fi
+done
+install -d -m 0755 "$T/etc/kpkg" "$T/var/db/kpkg/installed" "$T/var/db/repos" "$T/var/lib/kpkg" "$T/var/cache/kpkg/distfiles" "$T/var/tmp/kpkg-build" "$T/var/log"
+if inroot id kpkg-build >/dev/null 2>&1; then inroot chown kpkg-build:kpkg-build /var/tmp/kpkg-build 2>/dev/null || inroot chown kpkg-build /var/tmp/kpkg-build || true; fi
+for f in kpkg.conf kryonux.pub recipes.pub; do [ -s "$T/etc/kpkg/$f" ] || die "kpkg is not ready: no /etc/kpkg/$f in the image"; done
+inroot test -x /usr/bin/kpkg || die "kpkg is not ready: no /usr/bin/kpkg in the image"
+if ! ls "$T"/etc/ssl/certs/*.crt "$T"/etc/ssl/certs/*.pem "$T"/etc/ssl/cert.pem >/dev/null 2>&1; then echo "warning: no CA certificates in /etc/ssl, kpkg sync over https can fail"; fi
 say "keyboard, language, time zone"
 install -d "$T/etc/conf.d" "$T/etc/runlevels/boot" "$T/etc/profile.d"
 printf 'keymap="%s"\n' "$KMAP" > "$T/etc/conf.d/keymaps"
@@ -529,6 +571,7 @@ grep -q "^$USERN:" "$T/etc/passwd" || die "user $USERN was not created"
 ! grep -q '^kryonux:' "$T/etc/passwd" || die "live user was not removed"
 [ -s "$T/boot/limine/limine.conf" ] && [ -s "$T/boot/vmlinuz" ] || die "bootloader was not written"
 
+rm -f "$T/$MARK"
 say "done: kryonux installed (root $ROOTPART, boot $BOOTDEV, $FW, $FS$([ "$LUKS" = 1 ] && echo ', luks2'))"
 say "kernel: $(ls "$T/lib/modules" | grep kryonk | head -n1)"
 say "keyboard: $KEYMAP${SWITCH:+ (switch: $SWITCH)}, language: $LOC, time zone: $TZN"
