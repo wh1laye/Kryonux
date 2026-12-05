@@ -756,6 +756,22 @@ static int space_ok(const char *path, unsigned long long need)
 	fprintf(stderr, "kpkg: not enough free space on %s: %llu MiB free, %llu MiB needed\n", path, avail >> 20, (need + (1ULL << 20) - 1) >> 20);
 	return 0;
 }
+static int merge_usr(struct build_ctx *c)
+{
+	char *a[6];
+
+	a[0] = "sh";
+	a[1] = "-c";
+	a[2] = "for d in bin sbin lib lib64; do "
+	       "if [ -d \"$1/$d\" ] && [ ! -L \"$1/$d\" ] && [ -L \"/$d\" ]; then "
+	       "mkdir -p \"$1/usr/$d\" && cp -a \"$1/$d/.\" \"$1/usr/$d/\" && rm -rf \"$1/$d\" || exit 1; "
+	       "fi; done";
+	a[3] = "sh";
+	a[4] = c->image;
+	a[5] = NULL;
+	return run(a) == 0;
+}
+
 int check_free_space(unsigned long long root_need, unsigned long long tmp_need)
 {
 	return space_ok("/", root_need + MIN_FREE_ROOT) && space_ok(is_dir("/var/tmp") ? "/var/tmp" : workdir, tmp_need);
@@ -989,6 +1005,10 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 	if (run_named_phase(&c, "src_compile") != 0) goto fail;
 	if (run_maintainer(&c, "pkg_preinst", c.image) != 0) goto fail;
 	if (!install_image(&c)) goto fail;
+	if (!merge_usr(&c)) {
+		fputs("kpkg: cannot merge the staged /bin, /sbin and /lib into /usr\n", stderr);
+		goto fail;
+	}
 	if (!scan_tree(c.image, "", &files, &nf, &dirs, &nd)) {
 		fprintf(stderr, "kpkg: cannot scan the staged image %s\n", c.image);
 		goto fail;

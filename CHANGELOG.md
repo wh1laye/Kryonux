@@ -13,6 +13,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 📦 kpkg
 #### Fixed
+- a staged image with real `/bin`, `/sbin`, `/lib` or `/lib64` directories is merged into `/usr` before it is copied when the system root uses symlinks for them, so installs no longer fail with `cannot overwrite non-directory`
 - installing a package over a running binary no longer fails with `Text file busy` (`cp -a --remove-destination`), which stopped `system/coreutils`
 
 ### 🐚 Kryntal
