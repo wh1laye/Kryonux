@@ -1029,7 +1029,7 @@ int pkg_build_install(const char *cat, const char *name, const char *ver, int ex
 		crit_end();
 		goto fail;
 	}
-	a[0] = "cp"; a[1] = "-a"; a[2] = srcarg; a[3] = "/"; a[4] = NULL;
+	a[0] = "cp"; a[1] = "-a"; a[2] = "--remove-destination"; a[3] = srcarg; a[4] = "/"; a[5] = NULL;
 	if (run(a) != 0) {
 		fputs("kpkg: cannot copy the staged image into /, restoring the previous files\n", stderr);
 		abort_txn(&j, 1);

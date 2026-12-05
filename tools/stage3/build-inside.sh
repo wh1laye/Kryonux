@@ -9,6 +9,7 @@ say() { printf '==> %s\n' "$*"; }
 F=/var/tmp/s3files
 ST=/var/tmp/s3stamp
 PKG=/var/tmp/kpkg-src
+KRY=/var/tmp/kryntal-src
 L=/var/tmp/s3log
 REPORT=/var/tmp/kryonux-report.txt
 PACKAGE_LIST=${STAGE3_PACKAGE_LIST:-$F/kryonux-packages.list}
@@ -281,6 +282,24 @@ install_extra() {
   return 0
 }
 
+install_kryntal() {
+  [ -f "$KRY/Makefile" ] || { say "warning: kryntal sources are missing, the default shell stays bash"; return 0; }
+  make -C "$KRY" clean >/dev/null 2>&1 || true
+  if ! make -C "$KRY" PREFIX=/usr kryntal >/dev/null 2>&1 || ! "$KRY/install.sh" --prefix /usr >/dev/null 2>&1 || ! /usr/bin/kryntal --version >/dev/null 2>&1; then
+    say "warning: kryntal did not build, the default shell stays bash"
+    return 0
+  fi
+  touch /etc/shells
+  grep -qxF /usr/bin/kryntal /etc/shells || echo /usr/bin/kryntal >> /etc/shells
+  install -d /etc/default
+  if grep -q '^SHELL=' /etc/default/useradd 2>/dev/null; then
+    sed -i 's|^SHELL=.*|SHELL=/usr/bin/kryntal|' /etc/default/useradd
+  else
+    echo 'SHELL=/usr/bin/kryntal' >> /etc/default/useradd
+  fi
+  say "kryntal is the default login shell, /bin/sh and /bin/bash stay untouched"
+}
+
 layout() {
   install -d /usr/share/kryonux
   [ -f "$F/logo.txt" ] && install -m644 "$F/logo.txt" /usr/share/kryonux/logo.txt
@@ -379,6 +398,7 @@ step kryonux-package-set install_set || exit 1
 step kryonux-extra-packages install_extra || exit 1
 step kryonux-seed-cleanup seed_cleanup || exit 1
 step kryonux-layout layout || exit 1
+step kryonux-kryntal install_kryntal || exit 1
 clean
 
 if [ -s "$REPORT" ]; then

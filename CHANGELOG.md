@@ -7,6 +7,14 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐚 Kryntal
+#### Changed
+- stage 3 builds and installs `kryntal` to `/usr/bin`, lists it in `/etc/shells` and makes it the default login shell for new users; `/bin/sh` and `/bin/bash` stay untouched and the build falls back to bash when kryntal does not build
+
+### 📦 kpkg
+#### Fixed
+- installing a package over a running binary no longer fails with `Text file busy` (`cp -a --remove-destination`), which stopped `system/coreutils`
+
+### 🐚 Kryntal
 #### Fixed
 - `make check` no longer fails the 59 PTY tests in CI: `tests/run.sh` sets `TERM` when it is unset or `dumb`, pins a Git identity and ignores the global Git config; the workflow runs the suite with `dash`, `LC_ALL=C` and prints every `FAIL` line
 - `install.sh` and `uninstall.sh` pass `shellcheck` (SC1007)

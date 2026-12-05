@@ -113,6 +113,8 @@ if [ -n "${STAGE3_PACKAGE_LIST:-}" ]; then
   say "package list: $LIST_SRC"
 fi
 cp -R "$REPO"/kpkg/. "$ROOT/var/tmp/kpkg-src/"
+mkdir -p "$ROOT/var/tmp/kryntal-src"
+cp -R "$REPO"/kryntal/. "$ROOT/var/tmp/kryntal-src/"
 if [ -n "$RECIPES_TARBALL" ]; then
   [ -s "$RECIPES_TARBALL" ] && [ -s "$RECIPES_TARBALL.minisig" ] || die "RECIPES_TARBALL needs the file and its .minisig"
   command -v minisign >/dev/null || die "minisign is missing"
@@ -164,7 +166,7 @@ rm -f "$ROOT/var/tmp/kryonux-report.txt"
 say "packing: $OUT/$NAME"
 tar -C "$ROOT" --numeric-owner --xattrs --xattrs-include='*' \
   --exclude=./var/tmp/s3stamp --exclude=./var/tmp/s3log \
-  --exclude=./var/tmp/kpkg-build/* --exclude=./var/tmp/kpkg-src/* \
+  --exclude=./var/tmp/kpkg-build/* --exclude=./var/tmp/kpkg-src/* --exclude=./var/tmp/kryntal-src/* \
   --exclude=./var/tmp/recipes.tar.gz --exclude=./var/tmp/recipes.tar.gz.minisig --exclude=./var/cache/kpkg/distfiles/* -cpf - . | xz -T0 -9 > "$OUT/$NAME"
 
 say "checking the archive"
