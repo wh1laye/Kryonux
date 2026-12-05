@@ -18,6 +18,14 @@ The first stage 3 has no previous base: without `BASE` (or `BASE_TAG` and `BASE_
 
 `kernel/build-kryonk.sh` builds `kryonk` from pinned upstream sources. The pin and checksums are stored in `kernel/kernel-pin.txt`.
 
+## 📊 Benchmarks and binary host
+
+`benchmark.sh` measures the base set install time, a package build time, peak RAM and the live ISO boot time in QEMU, and prints a Markdown table; metrics it cannot measure on the host are printed as `n/a`. `binhost-sign.sh DIR` signs a `kpkg` binary package cache with `minisign` for use as `binhost`.
+
+```sh
+sudo bash tools/benchmark.sh --base --build toolchain/make --iso kryonux-live-amd64-0.0.1.iso --runs 3
+```
+
 ## 🧪 Tests
 
 The `test-*.sh` scripts cover `kpkg` (`test-kpkg.sh` also runs `kpkg-stress-test.sh`, eight destructive scenarios in a private mount namespace, as root), the firewall, hardening, snapshots, forum policies and update signing. `test-site.js` checks the website.

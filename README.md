@@ -6,7 +6,7 @@
 
 # 💎 Kryonux
 
-**A fast, security-hardened Linux distribution built on an LFS-style base.**
+**A security-hardened Linux distribution built on an LFS-style base.**
 
 ![version](https://img.shields.io/badge/version-v0.0.1-5fb4ff?style=flat-square)
 ![license](https://img.shields.io/badge/license-GPLv3-blue?style=flat-square)
@@ -165,6 +165,7 @@ The recipe tree has its own checks in [kpkg-recipes](https://github.com/wh1laye/
 | Disks | SATA, NVMe, virtio, USB storage; `ext4` and `btrfs` |
 | Network | wired DHCP, Wi-Fi through `iwctl` |
 | Tested | Ryzen 7 5700X, Radeon RX 9060 XT, SATA: works |
+| Everything else | `Untested` or `Known Issues`, see the [compatibility matrix](https://wh1laye.github.io/Kryonux/hardware/) |
 
 Add your hardware on the [hardware page](https://wh1laye.github.io/Kryonux/hardware/).
 

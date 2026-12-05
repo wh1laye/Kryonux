@@ -7,6 +7,26 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 💿 ISO
+#### Fixed
+- `.github/workflows/iso.yml` now runs `tools/test-iso-e2e.sh` (smoke, ext4 chain, btrfs chain) and publishes only after the publication gate passes, as `tools/test-iso.sh` requires
+
+### 🔧 kpkg
+#### Added
+- remote `BINHOST`: `binhost` and `binhost_key` in `kpkg.conf`; a binary package is downloaded only over `https`, and installed only when the `.minisig` signatures of the package and its metadata verify, the metadata says `arch=x86_64` on an `x86_64` host, and the cache key and SHA256 match; otherwise `kpkg` builds from source
+- binary package metadata records `arch`; `tools/binhost-sign.sh` signs a cache directory for publication
+- `tools/test-kpkg.sh`: signed package used, bad signature, missing package, empty host, wrong architecture, unsigned metadata, opt-out and rejected `http://` URLs
+
+### 🛠️ tools
+#### Added
+- `tools/benchmark.sh`: reproducible measurements of base set install time, package build time, peak RAM and live ISO boot time in QEMU, printed as a Markdown table; unmeasurable metrics are printed as `n/a`
+
+### 📚 docs
+#### Added
+- hardware compatibility matrix (CPU, GPU, Wi-Fi, Ethernet, NVMe, SATA, UEFI and more) with `Tested`, `Untested` and `Known Issues` statuses on the hardware page and in `README.md`
+#### Changed
+- removed unconfirmed speed claims ("fast", "fast install", boot and runtime "speed") from the website and README until real measurements exist
+
+### 💿 ISO
 #### Added
 - `tools/iso/kryonux-e2e` harness (service `kryonux-smoke` in the live image, plan disk labelled `E2EPLAN`) and `tools/test-iso-e2e.sh`: UEFI live boot, install on ext4 and btrfs, boot of the installed system with `kpkg sync` and `kpkg upgrade`, boot of the Kryonux Rescue / Recovery Mode entry with `kpkg rollback` and `kpkg doctor --fix`, without manual steps
 - `kryonux-rescue --auto` runs `kpkg rollback -y` (btrfs) and `kpkg doctor --fix` unattended; `kryonux-install` supports `KRYONUX_POST_HOOK`

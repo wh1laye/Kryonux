@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kryonux: быстрый и усиленный Linux</title>
+<title>Kryonux: усиленный Linux</title>
 <link rel="canonical" href="https://wh1laye.github.io/Kryonux/">
-<meta name="description" content="Kryonux: быстрый и усиленный Linux на базе LFS. Live ISO с установщиком, OpenRC, ядро kryonk на основе kernel.org, Limine, пакеты из исходников.">
+<meta name="description" content="Kryonux: усиленный Linux на базе LFS. Live ISO с установщиком, OpenRC, ядро kryonk на основе kernel.org, Limine, пакеты из исходников.">
 <meta property="og:title" content="Kryonux">
-<meta property="og:description" content="Kryonux: быстрый и усиленный Linux на базе LFS. Live ISO с установщиком, OpenRC, ядро kryonk на основе kernel.org, Limine, пакеты из исходников.">
+<meta property="og:description" content="Kryonux: усиленный Linux на базе LFS. Live ISO с установщиком, OpenRC, ядро kryonk на основе kernel.org, Limine, пакеты из исходников.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://wh1laye.github.io/Kryonux/og.png">
 <meta property="og:image:width" content="1200">
@@ -35,7 +35,7 @@
 <script src="typo.js?v=2"></script>
 <script src="i18n-iso.js?v=1"></script>
 <script src="gate.js?v=5"></script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Kryonux", "alternateName": "kryonux", "applicationCategory": "OperatingSystem", "operatingSystem": "Linux x86_64", "description": "Kryonux: быстрый и усиленный Linux на базе LFS. Live ISO с установщиком, OpenRC, ядро kryonk на основе kernel.org, Limine, пакеты из исходников.", "url": "https://wh1laye.github.io/Kryonux/", "image": "https://wh1laye.github.io/Kryonux/og.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "author": {"@type": "Organization", "name": "The Kryonux Project", "url": "https://github.com/wh1laye"}, "codeRepository": "https://github.com/wh1laye/Kryonux"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Kryonux", "alternateName": "kryonux", "applicationCategory": "OperatingSystem", "operatingSystem": "Linux x86_64", "description": "Kryonux: усиленный Linux на базе LFS. Live ISO с установщиком, OpenRC, ядро kryonk на основе kernel.org, Limine, пакеты из исходников.", "url": "https://wh1laye.github.io/Kryonux/", "image": "https://wh1laye.github.io/Kryonux/og.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "author": {"@type": "Organization", "name": "The Kryonux Project", "url": "https://github.com/wh1laye"}, "codeRepository": "https://github.com/wh1laye/Kryonux"}</script>
 </head>
 <body>
 <header class="top">
@@ -47,7 +47,7 @@
 <div class="hero">
 <div>
 <a class="kick" href="releases/"><i></i><span id="kv">v0.0.1</span></a>
-<h1>Быстрый и усиленный <em>Linux</em>, который ставится одной командой</h1>
+<h1>Усиленный <em>Linux</em>, который ставится одной командой</h1>
 <p class="lead">Загружаешься с live iso, запускаешь установщик, через несколько минут в /mnt/kryonux уже готовая система. OpenRC, ядро kryonk, фаервол включён с первой загрузки.</p>
 <div class="cta"><a class="btn p" id="dl" href="releases/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Скачать live iso</span></a><a class="btn" href="handbook/">Читать справочник</a></div>
 <p class="mu small" id="dlinfo">x86_64, uefi и bios, ext4 и btrfs</p>
@@ -69,7 +69,7 @@
 <section id="feats">
 <h2 class="rv">Из чего состоит</h2>
 <p class="sh rv">Каждый компонент выбран за простоту и предсказуемость, а не за количество галочек.</p>
-<div class="bento"><div class="card rv big"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></i><h3>Быстрая установка</h3><p>Система распаковывается прямо из iso, без скачивания и компиляции. Режим auto сам размечает выбранный диск, режим manual трогает только разделы root и boot.</p><div class="tg"><span>kryonux-install</span><span>ext4</span><span>btrfs</span><span>luks2</span><span>uefi</span><span>bios</span></div></div><div class="card rv"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></i><h3>Усиленная база</h3><p>KSPP-опции ядра, подпись модулей, nftables с drop, обычный пользователь в wheel с doas.</p><div class="tg"><span>KSPP</span><span>nftables</span><span>doas</span></div></div><div class="card rv"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></i><h3>Ядро kryonk</h3><p>Драйверы дисков и файловых систем встроены: без шифрования система загружается без initramfs.</p></div><div class="card rv"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></i><h3>OpenRC</h3><p>Простая система служб без systemd, службы стартуют параллельно.</p></div><div class="card rv"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><h3>Limine</h3><p>Быстрый загрузчик с одним файлом конфига, для uefi и bios.</p></div><div class="card rv"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg></i><h3>kpkg</h3><p>Пакеты из исходников, свои рецепты, снимки btrfs перед обновлением.</p></div><div class="card rv wide"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg></i><h3>Secure boot и tpm2</h3><p>Свои ключи secure boot, подписанный uki, разблокировка luks через tpm2 с запасным паролем. На реальном железе скрипты пока не проверены.</p><div class="tg"><span>kryonux-secureboot</span><span>kryonux-uki</span><span>kryonux-tpm2</span></div></div></div>
+<div class="bento"><div class="card rv big"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></i><h3>Установка из ISO</h3><p>Система распаковывается прямо из iso, без скачивания и компиляции. Режим auto сам размечает выбранный диск, режим manual трогает только разделы root и boot.</p><div class="tg"><span>kryonux-install</span><span>ext4</span><span>btrfs</span><span>luks2</span><span>uefi</span><span>bios</span></div></div><div class="card rv"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></i><h3>Усиленная база</h3><p>KSPP-опции ядра, подпись модулей, nftables с drop, обычный пользователь в wheel с doas.</p><div class="tg"><span>KSPP</span><span>nftables</span><span>doas</span></div></div><div class="card rv"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></i><h3>Ядро kryonk</h3><p>Драйверы дисков и файловых систем встроены: без шифрования система загружается без initramfs.</p></div><div class="card rv"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></i><h3>OpenRC</h3><p>Простая система служб без systemd, службы стартуют параллельно.</p></div><div class="card rv"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><h3>Limine</h3><p>Загрузчик с одним файлом конфига, для uefi и bios.</p></div><div class="card rv"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg></i><h3>kpkg</h3><p>Пакеты из исходников, свои рецепты, снимки btrfs перед обновлением.</p></div><div class="card rv wide"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg></i><h3>Secure boot и tpm2</h3><p>Свои ключи secure boot, подписанный uki, разблокировка luks через tpm2 с запасным паролем. На реальном железе скрипты пока не проверены.</p><div class="tg"><span>kryonux-secureboot</span><span>kryonux-uki</span><span>kryonux-tpm2</span></div></div></div>
 </section>
 <section id="install">
 <h2 class="rv">Установка в три шага</h2>

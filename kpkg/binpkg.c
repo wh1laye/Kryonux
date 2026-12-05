@@ -1,7 +1,9 @@
 #include "kpkg.h"
+#include <sys/utsname.h>
 char binpkgdir[256] = "/var/cache/kpkg/binpkgs";
 int cfg_binpkgs = 0; int opt_nobinpkg;
 char cfg_extra_build_flags[512];
+char cfg_binhost[512]; char cfg_binhost_key[256] = BINHOST_PUBKEY;
 static int sha_cmd(const char *script, const char *arg, char *out)
 {
 	char buf[BUF], *a[6];
@@ -48,11 +50,114 @@ static int tar_verify(const char *tar, const char *meta, const char *key)
 	if (key && strcmp(k, key)) return 0;
 	return file_sha(tar, got) && !strcmp(got, s);
 }
+int binhost_url_ok(const char *u)
+{
+	size_t l = strlen(u);
+	if (l < 12 || l > 400 || strncmp(u, "https://", 8)) return 0;
+	return strspn(u, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._~:/%@+-") == l && !strstr(u, "..");
+}
+static int host_arch(char *out, size_t n)
+{
+	struct utsname u;
+	if (uname(&u) != 0) return 0;
+	snprintf(out, n, "%.*s", (int)n - 1, u.machine);
+	return 1;
+}
+static int meta_field(const char *meta, const char *field, char *out, size_t n)
+{
+	FILE *f = fopen(meta, "r");
+	char line[256];
+	size_t fl = strlen(field);
+	int ok = 0;
+	if (!f) return 0;
+	while (fgets(line, sizeof line, f)) {
+		line[strcspn(line, "\n")] = 0;
+		if (!strncmp(line, field, fl) && line[fl] == '=') { snprintf(out, n, "%.*s", (int)n - 1, line + fl + 1); ok = 1; break; }
+	}
+	fclose(f);
+	return ok;
+}
+static int bh_get(const char *base, const char *out)
+{
+	char url[BUF + 300], *a[16];
+	int n = 0;
+	snprintf(url, sizeof url, "%s/%s", cfg_binhost, base);
+	if (!binhost_url_ok(url)) return 0;
+	a[n++] = "curl"; a[n++] = "-fsSL"; a[n++] = "--proto"; a[n++] = "=https"; a[n++] = "--proto-redir"; a[n++] = "=https";
+	a[n++] = "--max-redirs"; a[n++] = "5"; a[n++] = "--connect-timeout"; a[n++] = "10"; a[n++] = "--max-time"; a[n++] = "900";
+	a[n++] = "-o"; a[n++] = (char *)out; a[n++] = url; a[n] = NULL;
+	return run(a) == 0;
+}
+static void bh_clean(const char *p1, const char *p2, const char *p3, const char *p4)
+{
+	unlink(p1); unlink(p2); unlink(p3); unlink(p4);
+}
+static int binhost_pull(const char *key, const char *tar, const char *meta)
+{
+	char tp[BUF + 270], mp[BUF + 270], ts[BUF + 280], ms[BUF + 280], tsf[BUF + 280], msf[BUF + 280];
+	char tb[300], mb[320], sb[330], arch[72], host[64], k[72], s[72], got[72];
+	const char *sl = strrchr(tar, '/');
+	snprintf(tb, sizeof tb, "%.*s", (int)sizeof tb - 1, sl ? sl + 1 : tar);
+	snprintf(mb, sizeof mb, "%s.meta", tb);
+	if (!host_arch(host, sizeof host) || strcmp(host, "x86_64")) {
+		fprintf(stderr, "kpkg: binhost: host architecture %s is not x86_64, building from source\n", host);
+		return 0;
+	}
+	if (!have("minisign") || access(cfg_binhost_key, R_OK) != 0) {
+		fprintf(stderr, "kpkg: binhost: minisign or the key %s is missing, building from source\n", cfg_binhost_key);
+		return 0;
+	}
+	if (!mkdirs(binpkgdir)) return 0;
+	snprintf(tp, sizeof tp, "%s.bh", tar); snprintf(mp, sizeof mp, "%s.bh", meta);
+	snprintf(ts, sizeof ts, "%s.minisig.bh", tar); snprintf(ms, sizeof ms, "%s.minisig.bh", meta);
+	snprintf(tsf, sizeof tsf, "%s.minisig", tar); snprintf(msf, sizeof msf, "%s.minisig", meta);
+	bh_clean(tp, mp, ts, ms);
+	if (!bh_get(mb, mp)) {
+		fprintf(stderr, "kpkg: binhost: no binary package for these flags, building from source\n");
+		goto bad;
+	}
+	snprintf(sb, sizeof sb, "%s.minisig", mb);
+	if (!bh_get(sb, ms) || !verify_sig_with(cfg_binhost_key, mp, ms)) {
+		fprintf(stderr, "kpkg: binhost: metadata signature is missing or invalid, building from source\n");
+		goto bad;
+	}
+	if (!meta_field(mp, "arch", arch, sizeof arch) || strcmp(arch, "x86_64")) {
+		fprintf(stderr, "kpkg: binhost: package architecture is not x86_64, building from source\n");
+		goto bad;
+	}
+	if (!meta_read(mp, k, s) || strcmp(k, key)) {
+		fprintf(stderr, "kpkg: binhost: package does not match the recipe and build flags, building from source\n");
+		goto bad;
+	}
+	snprintf(sb, sizeof sb, "%s.minisig", tb);
+	if (!bh_get(tb, tp) || !bh_get(sb, ts)) {
+		fprintf(stderr, "kpkg: binhost: package or signature is missing, building from source\n");
+		goto bad;
+	}
+	if (!verify_sig_with(cfg_binhost_key, tp, ts)) {
+		fprintf(stderr, "kpkg: binhost: package signature is invalid, building from source\n");
+		goto bad;
+	}
+	if (!file_sha(tp, got) || strcmp(got, s)) {
+		fprintf(stderr, "kpkg: binhost: package checksum differs from its metadata, building from source\n");
+		goto bad;
+	}
+	if (rename(tp, tar) != 0 || rename(mp, meta) != 0 || rename(ts, tsf) != 0 || rename(ms, msf) != 0) {
+		unlink(tar); unlink(meta); unlink(tsf); unlink(msf);
+		goto bad;
+	}
+	printf("kpkg: binhost: signature verified for %s\n", tb);
+	return 1;
+bad:
+	bh_clean(tp, mp, ts, ms);
+	return 0;
+}
 int binpkg_use(const struct recipe *r, const char *key, const char *image)
 {
 	char tar[BUF + 256], meta[BUF + 262], *a[8];
 	if (!cfg_binpkgs || opt_nobinpkg || recipe_phase(r, "pkg_preinst") || recipe_phase(r, "pkg_postinst")) return 0;
 	bp_paths(r, key, tar, meta, sizeof tar);
+	if (!exists(tar) && cfg_binhost[0]) binhost_pull(key, tar, meta);
 	if (!exists(tar)) return 0;
 	if (!tar_verify(tar, meta, key)) {
 		fprintf(stderr, "kpkg: binary package %s failed the integrity check, removed\n", tar);
@@ -80,7 +185,11 @@ void binpkg_store(const struct recipe *r, const char *key, const char *image)
 	if (run(a) != 0 || !file_sha(part, sum)) { unlink(part); fputs("kpkg: warning: cannot create the binary package\n", stderr); return; }
 	f = fopen(mp, "w");
 	if (!f) { unlink(part); return; }
-	fprintf(f, "key=%s\nsha256=%s\npackage=%s/%s-%s\n", key, sum, r->category, r->name, r->version);
+	{
+		char host[72] = "x86_64";
+		host_arch(host, sizeof host);
+		fprintf(f, "key=%s\nsha256=%s\npackage=%s/%s-%s\narch=%s\n", key, sum, r->category, r->name, r->version, host);
+	}
 	if (fclose(f) != 0 || rename(part, tar) != 0 || rename(mp, meta) != 0) { unlink(part); unlink(mp); unlink(tar); unlink(meta); return; }
 	printf("kpkg: stored binary package %s\n", tar);
 }

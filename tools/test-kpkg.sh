@@ -702,6 +702,49 @@ if [ "$(id -u)" = 0 ]; then
   grep -q "phase src_compile" "$T/out" && { printf 'PASS  binpkg-damaged-falls-back-to-source\n'; pass=$((pass+1)); } || { printf 'FAIL  binpkg-damaged-falls-back-to-source\n'; fail=$((fail+1)); }
   KPKG_FORCE=1 run remove -y bpk >/dev/null
   check binpkg-clean 0 "$(KPKG_FORCE=1 run binpkgs clean)" "removed"
+  mkdir -p "$T/stub" "$T/bh" "$T/bh.good"
+  printf '#!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" = -o ] && out=$2; shift; done\nsrc="$BH_DIR/${1##*/}"\n[ -f "$src" ] || exit 22\ncp "$src" "$out"\n' > "$T/stub/curl"
+  printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do case $1 in -x) sig=$2; shift;; -m) f=$2; shift;; -p) k=$2; shift;; esac; shift; done\n[ -r "$k" ] || exit 1\n[ "$(cat "$sig")" = "SIG:$(sha256sum "$f" | cut -c1-64)" ]\n' > "$T/stub/minisign"
+  chmod 755 "$T/stub/curl" "$T/stub/minisign"
+  : > "$T/binhost.pub"
+  bh_sign() { for f in "$T"/bh/*.tar.gz "$T"/bh/*.meta; do [ -f "$f" ] && printf 'SIG:%s' "$(sha256sum "$f" | cut -c1-64)" > "$f.minisig"; done; return 0; }
+  bh_reset() { KPKG_FORCE=1 run remove -y bpk >/dev/null; KPKG_FORCE=1 run binpkgs clean >/dev/null; rm -rf "$T/bh"; mkdir -p "$T/bh"; cp "$T"/bh.good/* "$T/bh/"; bh_sign; }
+  bh_src() { grep -q "phase src_compile" "$T/out"; }
+  KPKG_FORCE=1 run install -y --binpkg bpk >/dev/null
+  cp "$T"/binpkgs/*.tar.gz "$T"/binpkgs/*.meta "$T/bh.good/"
+  grep -q '^arch=x86_64$' "$T"/bh.good/*.meta && { printf 'PASS  binhost-meta-records-arch\n'; pass=$((pass+1)); } || { printf 'FAIL  binhost-meta-records-arch\n'; fail=$((fail+1)); }
+  printf 'binhost=https://binhost.example/kryonux\nbinhost_key=%s/binhost.pub\n' "$T" >> "$T/kpkg.conf"
+  export BH_DIR="$T/bh"
+  bh_reset
+  check binhost-signed-package-used 0 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y --binpkg bpk)" "binhost: signature verified"
+  if grep -q "using binary package" "$T/out" && ! bh_src; then printf 'PASS  binhost-no-source-build\n'; pass=$((pass+1)); else printf 'FAIL  binhost-no-source-build\n'; fail=$((fail+1)); fi
+  bh_reset
+  printf 'x' >> "$T"/bh/*.tar.gz
+  check binhost-bad-package-signature 0 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y --binpkg bpk)" "package signature is invalid"
+  bh_src && { printf 'PASS  binhost-bad-signature-falls-back\n'; pass=$((pass+1)); } || { printf 'FAIL  binhost-bad-signature-falls-back\n'; fail=$((fail+1)); }
+  bh_reset
+  rm -f "$T"/bh/*.tar.gz "$T"/bh/*.tar.gz.minisig
+  check binhost-missing-package 0 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y --binpkg bpk)" "package or signature is missing"
+  bh_src && { printf 'PASS  binhost-missing-falls-back\n'; pass=$((pass+1)); } || { printf 'FAIL  binhost-missing-falls-back\n'; fail=$((fail+1)); }
+  bh_reset
+  rm -f "$T"/bh/*
+  check binhost-no-package-for-flags 0 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y --binpkg bpk)" "no binary package for these flags"
+  bh_src && { printf 'PASS  binhost-empty-falls-back\n'; pass=$((pass+1)); } || { printf 'FAIL  binhost-empty-falls-back\n'; fail=$((fail+1)); }
+  bh_reset
+  sed -i 's/^arch=.*/arch=aarch64/' "$T"/bh/*.meta; bh_sign
+  check binhost-wrong-arch-refused 0 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y --binpkg bpk)" "architecture is not x86_64"
+  bh_src && { printf 'PASS  binhost-wrong-arch-falls-back\n'; pass=$((pass+1)); } || { printf 'FAIL  binhost-wrong-arch-falls-back\n'; fail=$((fail+1)); }
+  bh_reset
+  rm -f "$T"/bh/*.meta.minisig
+  check binhost-unsigned-meta-refused 0 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y --binpkg bpk)" "metadata signature is missing or invalid"
+  bh_src && { printf 'PASS  binhost-unsigned-meta-falls-back\n'; pass=$((pass+1)); } || { printf 'FAIL  binhost-unsigned-meta-falls-back\n'; fail=$((fail+1)); }
+  bh_reset
+  check binhost-opt-out 0 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y --binpkg --no-binpkg bpk)" "phase src_compile"
+  KPKG_FORCE=1 run remove -y bpk >/dev/null
+  printf 'binhost=http://insecure.example/x\n' >> "$T/kpkg.conf"
+  check binhost-http-rejected 0 "$(run binpkgs list)" "binhost must be an https:// URL"
+  sed -i '/^binhost/d' "$T/kpkg.conf"
+  KPKG_FORCE=1 run binpkgs clean >/dev/null
   rm -f /usr/bin/hello
 fi
 

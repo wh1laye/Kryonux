@@ -249,6 +249,10 @@ void loadconf(void)
 			else if (!strcmp(k, "recipes_url")) snprintf(recipes_url, sizeof recipes_url, "%s", v);
 			else if (!strcmp(k, "distdir")) snprintf(distdir, sizeof distdir, "%s", v);
 			else if (!strcmp(k, "binpkgdir")) snprintf(binpkgdir, sizeof binpkgdir, "%s", v);
+			else if (!strcmp(k, "binhost")) {
+				if (binhost_url_ok(v)) snprintf(cfg_binhost, sizeof cfg_binhost, "%s", v);
+				else fprintf(stderr, "kpkg: binhost must be an https:// URL without unusual characters, ignored\n");
+			} else if (!strcmp(k, "binhost_key")) snprintf(cfg_binhost_key, sizeof cfg_binhost_key, "%s", v);
 			else if (!strcmp(k, "binpkgs")) cfg_binpkgs = !(!strcmp(v, "no") || !strcmp(v, "0"));
 			else if (!strcmp(k, "workdir")) snprintf(workdir, sizeof workdir, "%s", v);
 			else if (!strcmp(k, "jobs")) {
@@ -271,6 +275,7 @@ void loadconf(void)
 	for (sl = strlen(repo); sl > 1 && repo[sl - 1] == '/'; sl--) repo[sl - 1] = 0;
 	for (sl = strlen(distdir); sl > 1 && distdir[sl - 1] == '/'; sl--) distdir[sl - 1] = 0;
 	for (sl = strlen(workdir); sl > 1 && workdir[sl - 1] == '/'; sl--) workdir[sl - 1] = 0;
+	for (sl = strlen(cfg_binhost); sl > 8 && cfg_binhost[sl - 1] == '/'; sl--) cfg_binhost[sl - 1] = 0;
 	for (sl = strlen(binpkgdir); sl > 1 && binpkgdir[sl - 1] == '/'; sl--) binpkgdir[sl - 1] = 0;
 	if (!safe_dir(binpkgdir)) {
 		fprintf(stderr, "kpkg: unsafe binpkgdir in %s\n", CONF);

@@ -45,6 +45,8 @@
 .log p{margin:0;color:var(--mute)}
 .st{align-self:start;justify-self:start;padding:2px 11px;border-radius:var(--rp,999px);background:var(--side);color:var(--mute);font-size:12px;font-weight:600;line-height:20px}
 .st.ok{background:rgba(46,158,107,.15);color:var(--ok)}
+.st.un{background:var(--soft);color:var(--mute)}
+.st.ki{background:rgba(214,158,46,.18);color:var(--ac)}
 .st.wip{background:var(--soft);color:var(--ac)}
 @media(max-width:860px){
   .lp,.np{padding:34px 18px 70px}

@@ -6,18 +6,18 @@ p:[['p','doas kpkg sync'],['p','doas kpkg install nano'],['p','doas kpkg search 
 s:[['p','sha256sum -c kryonux-live-amd64-*.iso.sha256'],['p','doas kryonux-firewall status'],['p','doas kryonux-firewall allow ssh'],['p','doas rc-update add sshd default']]
 };
 var D={
-"быстрый и усиленный":"fast and hardened",", который ставится одной командой":", that installs with a single command",
+"усиленный":"hardened",", который ставится одной командой":", that installs with a single command",
 "загружаешься с live iso, запускаешь установщик, через несколько минут в /mnt/kryonux уже готовая система. openrc, ядро kryonk, фаервол включён с первой загрузки.":"boot the live iso, run the installer, and in a few minutes there is a ready system in /mnt/kryonux. openrc, the kryonk kernel, firewall on from the first boot.",
 "скачать live iso":"download live iso","читать справочник":"read the handbook","копировать":"copy","скопировано":"copied",
 "установка":"install","пакеты":"packages","защита":"protection","терминал":"terminal","примеры команд":"command examples",
 "версия проекта":"project version","размер iso":"ISO size","uefi и bios":"UEFI and BIOS","лицензия":"license",
 "initramfs только для luks2":"initramfs only for luks2",
 "из чего состоит":"what it is made of","каждый компонент выбран за простоту и предсказуемость, а не за количество галочек.":"every component is picked for simplicity and predictability, not for a checklist count.",
-"быстрая установка":"fast install","система распаковывается прямо из iso, без скачивания и компиляции. режим auto сам размечает выбранный диск, режим manual трогает только разделы root и boot.":"the system is unpacked straight from the iso, with no download and no compiling. auto mode partitions the chosen disk itself, manual mode touches only the root and boot partitions.",
+"установка из iso":"install from the iso","система распаковывается прямо из iso, без скачивания и компиляции. режим auto сам размечает выбранный диск, режим manual трогает только разделы root и boot.":"the system is unpacked straight from the iso, with no download and no compiling. auto mode partitions the chosen disk itself, manual mode touches only the root and boot partitions.",
 "усиленная база":"hardened base","kspp-опции ядра, подпись модулей, nftables с drop, обычный пользователь в wheel с doas.":"kspp kernel options, module signing, nftables with drop, a regular user in wheel with doas.",
 "ядро kryonk":"kryonk kernel","драйверы дисков и файловых систем встроены: без шифрования система загружается без initramfs.":"disk and filesystem drivers are built in: without encryption the system boots without an initramfs.",
 "openrc":"openrc","простая система служб без systemd, службы стартуют параллельно.":"a simple service system without systemd, services start in parallel.",
-"limine":"limine","быстрый загрузчик с одним файлом конфига, для uefi и bios.":"a fast bootloader with a single config file, for uefi and bios.",
+"limine":"limine","загрузчик с одним файлом конфига, для uefi и bios.":"a bootloader with a single config file, for uefi and bios.",
 "kpkg":"kpkg","пакеты из исходников, свои рецепты, снимки btrfs перед обновлением.":"packages from source, own recipes, btrfs snapshots before upgrades.",
 "secure boot и tpm2":"secure boot and tpm2","свои ключи secure boot, подписанный uki, разблокировка luks через tpm2 с запасным паролем. на реальном железе скрипты пока не проверены.":"your own secure boot keys, a signed uki, luks unlock through tpm2 with a fallback password. the scripts have not been tested on real hardware yet.",
 "проверка защиты":"protection audit","одна команда показывает, что включено в системе: фаервол, ssh, sysctl, ядро.":"one command shows what is enabled in the system: firewall, ssh, sysctl, kernel.",

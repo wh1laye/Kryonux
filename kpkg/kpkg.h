@@ -39,6 +39,9 @@
 #ifndef REPOSCONF
 #define REPOSCONF "/etc/kpkg/repos.conf"
 #endif
+#ifndef BINHOST_PUBKEY
+#define BINHOST_PUBKEY "/etc/kpkg/binhost.pub"
+#endif
 #ifndef PKGOPTS
 #define PKGOPTS "/etc/kpkg/package.kpkg"
 #endif
@@ -93,6 +96,7 @@ int tree_categories(char ***out);
 int repo_roots(char ***out);
 const char *pkg_root(const char *cat, const char *name);
 int cmd_repos(void);
+extern char cfg_binhost[512]; extern char cfg_binhost_key[256]; int binhost_url_ok(const char *u);
 extern char binpkgdir[256]; extern int cfg_binpkgs; extern int opt_nobinpkg; extern char cfg_extra_build_flags[512];
 int binpkg_key(const struct recipe *r, char *key); int binpkg_use(const struct recipe *r, const char *key, const char *image);
 void binpkg_store(const struct recipe *r, const char *key, const char *image);

@@ -6,7 +6,7 @@
 
 # 💎 Kryonux
 
-**Быстрый и защищённый дистрибутив Linux на базе LFS-подобной основы.**
+**Защищённый дистрибутив Linux на базе LFS-подобной основы.**
 
 ![version](https://img.shields.io/badge/version-v0.0.1-5fb4ff?style=flat-square)
 ![license](https://img.shields.io/badge/license-GPLv3-blue?style=flat-square)
@@ -165,6 +165,7 @@ node tools/test-site.js        # сайт
 | Диски | SATA, NVMe, virtio, USB-накопители; `ext4` и `btrfs` |
 | Сеть | проводная DHCP, Wi-Fi через `iwctl` |
 | Проверено | Ryzen 7 5700X, Radeon RX 9060 XT, SATA: работает |
+| Остальное | `Untested` или `Known Issues`, см. [матрицу совместимости](https://wh1laye.github.io/Kryonux/hardware/) |
 
 Добавьте своё оборудование на [странице оборудования](https://wh1laye.github.io/Kryonux/hardware/).
 
