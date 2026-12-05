@@ -14,7 +14,6 @@ static int file_sha(const char *path, char *out)
 {
 	return sha_cmd("sha256sum \"$1\" | cut -c1-64", path, out);
 }
-/* key: recipe directory contents, effective flags and the package identity */
 int binpkg_key(const struct recipe *r, char *key)
 {
 	char dh[72], text[2600];
@@ -49,7 +48,6 @@ static int tar_verify(const char *tar, const char *meta, const char *key)
 	if (key && strcmp(k, key)) return 0;
 	return file_sha(tar, got) && !strcmp(got, s);
 }
-/* 1 = image filled from a verified binary package */
 int binpkg_use(const struct recipe *r, const char *key, const char *image)
 {
 	char tar[BUF + 256], meta[BUF + 262], *a[8];
@@ -118,7 +116,6 @@ int cmd_binpkgs(int argc, char **argv)
 	printf("kpkg: %d binary packages, %d damaged\n", cnt, bad);
 	return bad ? 1 : 0;
 }
-/* per-package options: /etc/kpkg/package.kpkg, "category/name KEY=value ..." */
 struct saved { char cf[512], cx[512], ld[512]; int jobs; };
 static struct saved sv; static int applied;
 static char *next_tok(char **p)
@@ -193,7 +190,6 @@ void pkgopts_restore(void)
 	memcpy(cfg_cflags, sv.cf, 512); memcpy(cfg_cxxflags, sv.cx, 512); memcpy(cfg_ldflags, sv.ld, 512); jobs = sv.jobs;
 	cfg_extra_build_flags[0] = 0; opt_nobinpkg &= ~2; applied = 0;
 }
-/* dependency inspection */
 static int dep_children(const char *cat, const char *name, const char *ver, char ***out)
 {
 	char path[BUF + 256];

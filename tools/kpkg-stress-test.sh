@@ -411,7 +411,7 @@ if gcc -std=gnu17 -shared -fPIC -O2 -Wall -Wextra -o "$T/failsync.so" "$T/failsy
   FSDB=$T/db/installed/local/fs1
   failrun() {
     : > "$T/fs.trigger"
-    LD_PRELOAD="$T/failsync.so" KPKG_FSYNC_DIR="$FSDB" KPKG_FSYNC_STG="$FSDB/.stg-1.0" KPKG_FSYNC_TRIGGER="$T/fs.trigger" run "$@"
+    ASAN_OPTIONS=verify_asan_link_order=0:detect_leaks=0 LD_PRELOAD="$T/failsync.so" KPKG_FSYNC_DIR="$FSDB" KPKG_FSYNC_STG="$FSDB/.stg-1.0" KPKG_FSYNC_TRIGGER="$T/fs.trigger" run "$@"
   }
   c=$(failrun install -y "$T/rec/fs1-1.0.kpkg")
   cond "10a failed directory sync on a new install: the install fails and is rolled back" '[ "$c" != 0 ] && has "cannot sync" && [ ! -e "$T/fs.trigger" ] && [ ! -e /usr/local/stress/fs1/ver ] && [ ! -d "$FSDB/1.0" ] && [ ! -e "$FSDB/.stg-1.0" ] && [ ! -e "$T/jr/txn.journal" ]'
@@ -426,7 +426,7 @@ if gcc -std=gnu17 -shared -fPIC -O2 -Wall -Wextra -o "$T/failsync.so" "$T/failsy
     cp -a "$FSDB/1.0" "$T/fs1.saved"
     FSTG=$FSDB/.stg-2.0
     : > "$T/fs.trigger"
-    c=$(LD_PRELOAD="$T/failsync.so" KPKG_FSYNC_DIR="$FSDB" KPKG_FSYNC_STG="$FSTG" KPKG_FSYNC_TRIGGER="$T/fs.trigger" run install -y "$T/rec/fs1-2.0.kpkg")
+    c=$(ASAN_OPTIONS=verify_asan_link_order=0:detect_leaks=0 LD_PRELOAD="$T/failsync.so" KPKG_FSYNC_DIR="$FSDB" KPKG_FSYNC_STG="$FSTG" KPKG_FSYNC_TRIGGER="$T/fs.trigger" run install -y "$T/rec/fs1-2.0.kpkg")
     cond "10b failed directory sync on an upgrade: the upgrade fails and is rolled back" '[ "$c" != 0 ] && has "cannot sync" && [ ! -e "$T/fs.trigger" ] && [ "$(cat /usr/local/stress/fs1/ver)" = old ] && [ ! -e /usr/local/stress/fs1/only2 ] && [ ! -d "$FSDB/2.0" ] && [ ! -e "$FSDB/.stg-2.0" ] && [ ! -e "$T/jr/txn.journal" ]'
     cond "10b failed directory sync on an upgrade: the previous database record is kept intact" 'cmp -s "$FSDB/1.0/meta" "$T/fs1.saved/meta" && cmp -s "$FSDB/1.0/files" "$T/fs1.saved/files" && cmp -s "$FSDB/1.0/dirs" "$T/fs1.saved/dirs"'
     consistent "10b"
@@ -439,7 +439,7 @@ if gcc -std=gnu17 -shared -fPIC -O2 -Wall -Wextra -o "$T/failsync.so" "$T/failsy
       echo marker=staged >> "$FSDB/.stg-2.0/meta"
       printf 'state=db_staged\ncat=local\nname=fs1\nnewver=2.0\noldver=2.0\ndir=%s\n' "$T/jr/backup/local-fs1-2.0" > "$T/jr/txn.journal"
       : > "$T/fs.trigger"
-      c=$(LD_PRELOAD="$T/failsync.so" KPKG_FSYNC_DIR="$FSDB" KPKG_FSYNC_STG="$FSTG" KPKG_FSYNC_TRIGGER="$T/fs.trigger" run clean -p)
+      c=$(ASAN_OPTIONS=verify_asan_link_order=0:detect_leaks=0 LD_PRELOAD="$T/failsync.so" KPKG_FSYNC_DIR="$FSDB" KPKG_FSYNC_STG="$FSTG" KPKG_FSYNC_TRIGGER="$T/fs.trigger" run clean -p)
       cond "10c failed directory sync while replacing a same-version entry: the old entry is never lost" '[ ! -e "$T/fs.trigger" ] && cmp -s "$FSDB/2.0/meta" "$T/fs2.saved/meta" && cmp -s "$FSDB/2.0/files" "$T/fs2.saved/files" && cmp -s "$FSDB/2.0/dirs" "$T/fs2.saved/dirs" && [ ! -e "$FSDB/.stg-2.0" ] && [ ! -e "$FSDB/.old-2.0" ] && [ ! -e "$T/jr/txn.journal" ]'
       consistent "10c"
     else

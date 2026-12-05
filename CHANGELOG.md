@@ -6,6 +6,14 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### 🚀 release
+#### Added
+- `tools/test-release.sh`, run by `tools/test-all.sh`: checks that `kpkg`, `kryntal`, `kryonk`, stage 3, the ISO, `AGENTS.md`, `README.md`, `CHANGELOG.md`, the website and the bug template carry one version; that `kpkg` and `kryntal` binaries report it; that `kryonk`, stage 3 and ISO artifacts are checksummed and signed through `tools/sign.sh`; a `sign.sh` round trip with a temporary key when `minisign` is installed, including a tampered file; and the policy files
+#### Fixed
+- `tools/test-all.sh`: the sanitizer run of the fsync failure tests no longer fails on the ASan link order, and `kpkg/binpkg.c` has no source comments again
+#### Changed
+- `SECURITY.md` and `SUPPORT.md`: versioning policy, update procedure between releases, rollback and rescue, plain text bug report template; the bug form asks for the component
+
 ### 📚 docs
 #### Changed
 - `README.md`, `kpkg/README.md`, `kpkg/RECIPES.md`, `kpkg/CONFIG.md` and `tools/kernel/README.md` match the current project: kpkg architecture, overlays (`repos.conf`), distfiles and binary caches, sandbox, rollback and `self-rollback`, a recipe build walkthrough, the Kryntal shell (Flow, Context, Recovery, `kryntal-login` fallback), recovery with `kryonux-rescue`, known issues and a supported hardware table; kernel checks are listed

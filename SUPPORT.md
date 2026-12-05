@@ -19,6 +19,29 @@ Include:
 - Steps to reproduce the problem.
 - Relevant error messages or logs.
 
+## Versioning
+
+Releases are numbered `MAJOR.MINOR.PATCH` and tagged `vMAJOR.MINOR.PATCH`. One number covers Kryonux, the website, `kpkg`, `kryntal`, stage 3, the live ISO and `kryonk`. Artifacts are named `kryonux-live-amd64-VERSION.iso`, `kryonux-stage3-amd64-VERSION.tar.xz` and `kryonk-VERSION`, each with a `.sha256` file and a `.minisig` signature. Every change is recorded in [CHANGELOG.md](CHANGELOG.md). Only the newest release is supported.
+
+## Updating Between Releases
+
+1. Read the [CHANGELOG.md](CHANGELOG.md) entries since your version
+2. `doas kpkg sync`, then `doas kpkg upgrade` (a btrfs snapshot is taken first)
+3. If something breaks, `doas kpkg rollback`, or boot the live ISO and run `doas kryonux-rescue`
+4. Check the state with `doas kpkg doctor`
+
+## Bug Report Template
+
+Use the **Bug report** issue form. Plain text version:
+
+```text
+Version: 0.0.1 (ISO, stage 3 or kryonk)
+Hardware and boot mode: model, UEFI or BIOS
+Steps to reproduce: exact commands from a fresh boot
+Expected and actual result: command output
+Logs: kpkg doctor output, last log lines
+```
+
 ## Security Issues
 
 Please do not report security vulnerabilities publicly.

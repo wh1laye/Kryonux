@@ -9,7 +9,10 @@ Because Kryonux is under active development, security patches are only applied t
 | Version / Branch | Supported |
 | :--- | :--- |
 | `main` (Latest) | :white_check_mark: Yes |
+| Latest tagged release (currently `v0.0.1`) | :white_check_mark: Yes |
 | Older snapshots / tags | :x: No |
+
+Versions follow `MAJOR.MINOR.PATCH`. Kryonux, the website, `kpkg`, `kryntal`, stage 3, the live ISO and `kryonk` share one version number in a release; `kryonk` is named `kryonk-VERSION`. While the major version is `0`, any release can change behaviour, and only the newest release gets fixes.
 
 ## 2. Reporting a Vulnerability
 
@@ -30,6 +33,15 @@ To help us triage and fix the issue quickly, please include:
 * **Acknowledgment:** We will confirm receipt of your report within **48–72 hours**.
 * **Investigation & Fix:** We will work to verify the vulnerability and prepare a patch for the `main` branch.
 * **Public Disclosure:** Once a fix is released, we will publish a security advisory and credit you for the discovery (unless you prefer to remain anonymous).
+
+## 4. Updating Between Releases
+
+* Update packages with `doas kpkg sync` and `doas kpkg upgrade`; a btrfs snapshot is taken first and `doas kpkg rollback` returns to it
+* Update `kpkg` itself with `doas kpkg update`; `doas kpkg self-rollback` restores the previous binary
+* A new kernel arrives as the package `kryonk`; keep the old entry in the Limine menu until the new one boots
+* A new live ISO is a fresh install medium: back up `/home` and reinstall, or upgrade packages in place
+* Verify every downloaded artifact before use: `sha256sum -c FILE.sha256` and `minisign -V -p docs/kryonux.pub -m FILE`
+* If a boot fails, use **Kryonux Rescue / Recovery Mode** from the live ISO (`kryonux-rescue`)
 
 ---
 *Copyright © 2026 The Kryonux Project. Licensed under GNU GPLv3.*

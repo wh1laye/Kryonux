@@ -103,6 +103,9 @@ while IFS= read -r f; do run "node --check ${f#"$REPO"/}" node --check "$f"; don
 run "404 page is English only" bash -c "grep -q '<html lang=\"en\"' docs/404.html && ! grep -qP '[А-Яа-яЁё]' docs/404.html && ! grep -q 'theme.js\\|typo.js\\|localStorage.getItem(.lang' docs/404.html"
 run "sitemap lists both domains" bash -c "grep -q 'wh1laye.github.io/Kryonux' docs/sitemap.xml && grep -q 'kryonux.pages.dev' docs/sitemap.xml"
 
+section "release consistency"
+run "release smoke: versions, signing, policy files" bash tools/test-release.sh
+
 section "stage 3"
 run "stage 3 gate (repository)" bash tools/test-stage3-gate.sh
 run "stage 3 firewall" bash -c "if [ \$(id -u) = 0 ] && command -v nft >/dev/null; then bash tools/test-firewall.sh; else echo skipped; fi"
