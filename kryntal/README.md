@@ -1,3 +1,5 @@
+🌐 [English](README.md) · [Русский](README.ru.md)
+
 # 🐚 Kryntal
 
 Kryntal is the Kryonux command shell. This is stage 3.1A of 6: a source build, an interactive read-eval-print loop, the config reader, the language engine, a command line parser with variable expansion, pipes, redirects, command chains, the environment built-ins, aliases, functions, script mode with POSIX and Bash hand-off, a persistent command history and an interactive line editor with incremental history search, live syntax highlighting, `Tab` completion, history suggestions, a live Git indicator in the prompt, colour themes, named flows and project contexts.

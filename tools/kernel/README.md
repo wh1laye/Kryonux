@@ -1,3 +1,5 @@
+🌐 [English](README.md) · [Русский](README.ru.md)
+
 # 🧠 kryonk
 
 `kryonk` is the Kryonux fork of the Linux 6.18 LTS kernel. It is not a separate tree: the build downloads the newest `linux-6.18.y` release from kernel.org, verifies its PGP signature, applies the Kryonux patch series and builds it with the hardened `kryonk.config`.

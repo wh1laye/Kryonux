@@ -145,7 +145,15 @@
     afterLang();
     fire();
   }
+  function docLinks(){
+    var ru=lang()==='ru',as=d.querySelectorAll('a[href*="github.com/wh1laye/Kryonux/blob/"]');
+    for(var i=0;i<as.length;i++){
+      var a=as[i],u=a.getAttribute('href'),m=u.match(/^([^?#]*?)(\.ru)?\.md([?#].*)?$/);
+      if(m)a.setAttribute('href',m[1]+(ru?'.ru':'')+'.md'+(m[3]||''));
+    }
+  }
   function afterLang(){
+    docLinks();
     var b=d.getElementById('tb');if(b)paint(b);
     var s=d.getElementById('sb');if(s)paintS(s);
     if(sp){build();refresh()}
@@ -472,6 +480,7 @@
     mark();
   }
   function boot(){
+    docLinks();
     mount();
     scanCopy();
     spy();

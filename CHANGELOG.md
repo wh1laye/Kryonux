@@ -8,6 +8,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 📚 docs
 #### Added
+- full Russian versions `CODE_OF_CONDUCT.ru.md`, `kryntal/README.ru.md`, `tools/README.ru.md` and `tools/kernel/README.ru.md` with the language switcher; links in all `.ru.md` files point to Russian siblings
+- the website rewrites links to documentation in the GitHub repository to `.ru.md` for `RU` and to `.md` for `EN`
+- `tools/test-site.js` checks that every documentation `.md` has a `.ru.md` pair, both have the language switcher and every link and anchor inside is valid
 - full Russian versions `README.ru.md`, `CONTRIBUTING.ru.md`, `SECURITY.ru.md`, `SUPPORT.ru.md`, `ACCESSIBILITY.ru.md`, `kpkg/README.ru.md`, `kpkg/CONFIG.ru.md` and `kpkg/RECIPES.ru.md`; internal links in them point to the `.ru.md` siblings
 - a language switcher `🌐 [English](...) · [Русский](...)` as the first line of all these files, English and Russian
 - `tools/test-release.sh` checks the switchers, the links and the version numbers of the Russian files

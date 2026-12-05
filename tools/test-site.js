@@ -36,6 +36,62 @@ for (const f of pages) {
   }
 }
 
+const repo = path.dirname(__dirname)
+const skipDirs = new Set(['.git', '.github', 'docs', 'node_modules'])
+const skipDocs = new Set(['AGENTS.md', 'CLAUDE.md', 'CHANGELOG.md'])
+const mds = []
+const walkMd = d => {
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    if (e.isDirectory()) {
+      if (!skipDirs.has(e.name)) walkMd(path.join(d, e.name))
+    } else if (e.name.endsWith('.md')) mds.push(path.join(d, e.name))
+  }
+}
+walkMd(repo)
+const rel = f => path.relative(repo, f)
+const slug = t => t.trim().toLowerCase().replace(/[`*_~]/g, '').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/ /g, '-')
+const anchors = f => {
+  const set = new Set()
+  let code = false
+  for (const l of fs.readFileSync(f, 'utf8').split('\n')) {
+    if (/^```/.test(l)) code = !code
+    const m = !code && l.match(/^#{1,6}\s+(.+?)\s*#*$/)
+    if (m) set.add(slug(m[1]))
+  }
+  return set
+}
+const switcher = (b, ru) => '🌐 [English](' + b + '.md) · [Русский](' + b + '.ru.md)'
+for (const f of mds) {
+  const isRu = f.endsWith('.ru.md')
+  if (skipDocs.has(path.basename(f)) && path.dirname(f) === repo) continue
+  const base = f.slice(0, -(isRu ? 6 : 3))
+  const en = base + '.md'
+  const ru = base + '.ru.md'
+  if (!fs.existsSync(en) || !fs.existsSync(ru)) {
+    fail(f, 'нет пары .md/.ru.md')
+    continue
+  }
+  const s = fs.readFileSync(f, 'utf8')
+  const first = s.split('\n')[0]
+  if (first !== switcher(path.basename(base))) fail(f, 'первая строка должна быть переключателем языка: ' + switcher(path.basename(base)))
+  const own = anchors(f)
+  let code = false
+  for (const l of s.split('\n').slice(1)) {
+    if (/^```/.test(l)) code = !code
+    if (code) continue
+    for (const m of l.replace(/`[^`]*`/g, '').matchAll(/\]\(([^)\s]+)\)/g)) {
+      const u = m[1]
+      if (/^(https?:|mailto:)/.test(u)) continue
+      const [p, a] = u.split('#')
+      const t = p ? path.resolve(path.dirname(f), p) : f
+      if (!fs.existsSync(t)) { fail(f, 'нет файла ' + u); continue }
+      if (a && t.endsWith('.md') && !(t === f ? own : anchors(t)).has(a)) fail(f, 'нет якоря ' + u)
+      if (isRu && p.endsWith('.md') && !p.endsWith('.ru.md') && fs.existsSync(t.slice(0, -3) + '.ru.md')) fail(f, 'ссылка на английскую версию: ' + u)
+      if (!isRu && p.endsWith('.ru.md') && p !== path.basename(f)) fail(f, 'ссылка на русскую версию в английском файле: ' + u)
+    }
+  }
+}
+
 const base = JSON.parse(fs.readFileSync(path.join(__dirname, 'innerhtml-baseline.json'), 'utf8'))
 const forum = path.join(root, 'forum')
 for (const n of Object.keys(base)) {
@@ -44,4 +100,4 @@ for (const n of Object.keys(base)) {
 }
 
 if (bad) process.exit(1)
-console.log('ok: проверено страниц ' + pages.length)
+console.log('ok: проверено страниц ' + pages.length + ', документов ' + mds.length)

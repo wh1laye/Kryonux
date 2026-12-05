@@ -1,3 +1,5 @@
+🌐 [English](README.md) · [Русский](README.ru.md)
+
 # 🛠️ Kryonux build tools
 
 Scripts for building the base system (stage 3), the live ISO and the `kryonk` kernel, plus the test suites.
