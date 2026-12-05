@@ -13,7 +13,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 💿 ISO
 #### Fixed
-- stage 3 build: new `kryonux-syslog` step in `tools/stage3/build-inside.sh` installs the syslog-ng init script, conf.d file and config and enables it in the default runlevel, so the archive check no longer fails with `the archive is incomplete`; `system/syslog-ng` is tried as an optional extra package
+- stage 3 build: new `kryonux-syslog` step in `tools/stage3/build-inside.sh` installs the syslog-ng init script, conf.d file and config and enables it in the default runlevel, so the archive check no longer fails with `the archive is incomplete`; `admin/syslog-ng` is tried as an optional extra package
 - stage 3 chroot build: `xsltproc`, `docbook-xsl` and `docbook-xml` are added to the debootstrap host packages in `tools/build-stage3.sh` and `.github/workflows/stage3-smoke.yml`, so `network/iputils` (meson `doc/`) no longer fails with `Program 'xsltproc' not found`
 - `tools/iso/kryonux-e2e`: `first_root` is defined before `phase_rescue`, which calls it (shellcheck SC2218)
 - `tools/iso/kryonux-e2e` and `tools/test-iso-e2e.sh`: shellcheck cleanup after a manual audit (`if` instead of `&& ||` chains, `ACCEL` as an array)

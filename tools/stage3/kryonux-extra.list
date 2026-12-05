@@ -5,4 +5,4 @@ tools/htop
 tools/rsync
 tools/pciutils
 tools/lsof
-system/syslog-ng
+admin/syslog-ng
