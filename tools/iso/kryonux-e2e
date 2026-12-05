@@ -109,6 +109,14 @@ phase_upgrade() {
   finish
 }
 
+first_root() {
+  local name fst
+  while read -r name fst; do
+    case $fst in ext4|btrfs) [ "$fst" = "$FS" ] && { echo "$name"; return 0; } ;; esac
+  done < <(lsblk -nrpo NAME,FSTYPE "$DISK" 2>/dev/null)
+  return 1
+}
+
 phase_rescue() {
   in_live || fail "rescue: not the live system"
   grep -qw kryonux.rescue /proc/cmdline || fail "rescue: the rescue entry was not booted"
@@ -122,14 +130,6 @@ phase_rescue() {
   fi
   emit "rescue $FS ok"
   finish
-}
-
-first_root() {
-  local name fst
-  while read -r name fst; do
-    case $fst in ext4|btrfs) [ "$fst" = "$FS" ] && { echo "$name"; return 0; } ;; esac
-  done < <(lsblk -nrpo NAME,FSTYPE "$DISK" 2>/dev/null)
-  return 1
 }
 
 hook() {
