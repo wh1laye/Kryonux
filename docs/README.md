@@ -16,6 +16,10 @@ Static site published at https://wh1laye.github.io/Kryonux/ and https://kryonux.
 | `security/` | Security model |
 | `forum/` | Forum |
 
+## 📚 Content
+
+The handbook (`handbook/`, `handbook/en/`) covers installation, recovery with `kryonux-rescue`, kpkg architecture (overlays, cache, sandbox, rollback), the recipe guide and the `kryntal` shell (Flow, Context, Recovery, fallback). `releases/` lists artifacts, verification, recovery and known issues; `hardware/` has the supported hardware table.
+
 ## 🌍 Languages
 
 Pages are written in Russian. English is provided by `i18n.js` dictionaries, and the handbook has a separate English page in `handbook/en/`.

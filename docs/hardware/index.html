@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="../settings.css?v=8">
 <link rel="stylesheet" href="../ui.css?v=5">
 <script src="../theme.js?v=20"></script>
-<script> window.I18N_EXTRA={"открыть на github":"open on github","откроется страница нового issue на github с заполненным текстом. нужен аккаунт github.":"a new github issue page will open with the text filled in. a github account is required.","Рецепты пакетов написаны для Kryonux и распространяются под лицензией проекта.":"package recipes are written for Kryonux and distributed under the project license."};</script>
+<script> window.I18N_EXTRA={"Процессор": "Processor", "Любой x86_64, один образ для всех": "Any x86_64, one image for all", "Память": "Memory", "2 ГБ и больше": "2 GB or more", "Диск": "Disk", "10 ГБ и больше, 20 ГБ для сборки пакетов": "10 GB or more, 20 GB to build packages", "Загрузка": "Boot", "UEFI или Legacy BIOS, в BIOS диски до 2 ТБ": "UEFI or Legacy BIOS, disks up to 2 TB in BIOS", "Контроллеры дисков": "Disk controllers", "SATA, NVMe, virtio, USB-накопители; остальные могут потребовать своё ядро": "SATA, NVMe, virtio, USB storage; others may need your own kernel", "Файловые системы": "Filesystems", "ext4 и btrfs; снимки и откат kpkg только на btrfs": "ext4 and btrfs; kpkg snapshots and rollback only on btrfs", "Сеть": "Network", "Проводная сеть по DHCP или Wi-Fi через iwctl": "Wired DHCP or Wi-Fi through iwctl", "Шифрование": "Encryption", "LUKS2 с TPM2 и Secure Boot со своими ключами не проверены на реальном железе": "LUKS2 with TPM2 and Secure Boot with own keys are not tested on real hardware", "Графика": "Graphics", "Графической оболочки в образе нет; профиль Wayland ставится отдельно": "The image has no graphical shell; the Wayland profile is installed separately", "Поддерживаемое оборудование": "Supported hardware", "Параметр": "Item", "Статус": "Status","открыть на github":"open on github","откроется страница нового issue на github с заполненным текстом. нужен аккаунт github.":"a new github issue page will open with the text filled in. a github account is required.","Рецепты пакетов написаны для Kryonux и распространяются под лицензией проекта.":"package recipes are written for Kryonux and distributed under the project license."};</script>
 <script src="../i18n.js?v=9"></script>
 <script src="../typo.js?v=2"></script>
 <script src="../gate.js?v=5"></script>
@@ -40,6 +40,18 @@
 <main class="np pg">
 <h1>Железо Kryonux</h1>
 <p class="lead">На чём Kryonux уже проверен и форма, чтобы добавить своё.</p>
+<h2>Поддерживаемое оборудование</h2>
+<div class="tw"><table class="pt"><thead><tr><th>Параметр</th><th>Статус</th></tr></thead><tbody>
+<tr><td>Процессор</td><td>Любой x86_64, один образ для всех</td></tr>
+<tr><td>Память</td><td>2 ГБ и больше</td></tr>
+<tr><td>Диск</td><td>10 ГБ и больше, 20 ГБ для сборки пакетов</td></tr>
+<tr><td>Загрузка</td><td>UEFI или Legacy BIOS, в BIOS диски до 2 ТБ</td></tr>
+<tr><td>Контроллеры дисков</td><td>SATA, NVMe, virtio, USB-накопители; остальные могут потребовать своё ядро</td></tr>
+<tr><td>Файловые системы</td><td>ext4 и btrfs; снимки и откат kpkg только на btrfs</td></tr>
+<tr><td>Сеть</td><td>Проводная сеть по DHCP или Wi-Fi через iwctl</td></tr>
+<tr><td>Шифрование</td><td>LUKS2 с TPM2 и Secure Boot со своими ключами не проверены на реальном железе</td></tr>
+<tr><td>Графика</td><td>Графической оболочки в образе нет; профиль Wayland ставится отдельно</td></tr>
+</tbody></table></div>
 <h2>Проверено</h2>
 <div class="tw"><table class="pt"><thead><tr><th>Процессор</th><th>Видеокарта</th><th>Диск</th><th>Режим загрузки</th><th>Результат</th></tr></thead><tbody>
 <tr><td>Ryzen 7 5700x</td><td>Rx 9060 xt</td><td>Sata (sda)</td><td>-</td><td><span class="st ok">Работает</span></td></tr>

@@ -18,7 +18,7 @@ Unknown keys and bad values are reported and ignored. Verification of SHA256 and
 
 ## Build user
 
-Recipe phases `src_prepare`, `src_configure` and `src_compile` run as an unprivileged system user, `kpkg-build` by default. `src_install` also runs as that user, with `fakeroot` when it is installed, and `kpkg` then gives the staged image to `root:root` before the copy into `/`. Only `pkg_preinst`, `pkg_postinst` and the copy into `/` run as root. These settings live in `/etc/kpkg/kpkg.conf`, not in `config.kpkg`, because they are security settings.
+Recipe phases `prepare`, `configure` and `build` (older names `src_prepare`, `src_configure` and `src_compile`) run as an unprivileged system user, `kpkg-build` by default. `install` (`src_install`) also runs as that user, with `fakeroot` when it is installed, and `kpkg` then gives the staged image to `root:root` before the copy into `/`. Only `pkg_preinst`, `pkg_postinst` and the copy into `/` run as root. These settings live in `/etc/kpkg/kpkg.conf`, not in `config.kpkg`, because they are security settings.
 
 | Key | Default | Meaning |
 | :--- | :--- | :--- |
@@ -33,6 +33,34 @@ Recipe phases `src_prepare`, `src_configure` and `src_compile` run as an unprivi
 The keys `allow_root_build=yes`, `strict_sandbox=no` and `network_sandbox=no` in the configuration files are ignored with a warning: weaker isolation needs the explicit command line flag (`--allow-root-build`, `--no-strict-sandbox`, `--no-network-sandbox`) or `KPKG_ALLOW_ROOT_BUILD=1`.
 
 `kpkg --no-network-sandbox ...` turns the namespaces off for one run. `kpkg --no-strict-sandbox ...` is `strict_sandbox=no` for one run. Files owned by anyone other than root in a staged image are reset to `root:root` after an unprivileged `src_install`; a recipe that must install files with another owner needs the root fallback.
+
+## Files and paths
+
+| File | Purpose |
+| :--- | :--- |
+| `/etc/kpkg/kpkg.conf` | `repo`, `recipes_url`, `distdir`, `workdir`, `jobs`, `snapshots`, `keep_workdir`, `allow_host` and the security keys above |
+| `/etc/kpkg/config.kpkg` | user settings, empty by default |
+| `/etc/kpkg/package.kpkg` | options of one package |
+| `/etc/kpkg/repos.conf` | extra recipe trees (overlays) |
+| `/var/db/repos/kpkg-recipes` | the main recipe tree, checked with minisign |
+| `/var/cache/kpkg/distfiles` | source cache |
+| `/var/cache/kpkg/binpkgs` | binary package cache |
+
+## Overlays
+
+`/etc/kpkg/repos.conf`: one tree per line, `name = /absolute/path [priority]`. The priority is 1 to 1000 (default 10), a higher number wins, the main tree is 0. A package is taken from the first tree by priority that has `category/name`. Relative and missing paths, unsafe directories and duplicates are skipped. An empty file changes nothing. `kpkg repos` lists the trees.
+
+## Distfiles cache
+
+Sources are stored in `distdir`. A cached file is verified against the recipe `SHA256` before every use; a corrupt file is removed and downloaded again. Verification cannot be turned off.
+
+## Rollback
+
+- `kpkg upgrade` takes a btrfs snapshot first (`SNAPSHOTS` of them are kept, `--no-snapshot` skips it); `kpkg snapshot [label]`, `kpkg snapshots`, `kpkg snapshot-rm NAME` and `kpkg rollback [-y] [NAME]` manage them. On other filesystems snapshots are unavailable
+- an interrupted install or upgrade is finished or rolled back from the journal at the start of the next changing command
+- `kpkg self-rollback` restores the previous `kpkg` binary after a bad `kpkg update`
+- `kpkg doctor --fix` checks the environment, database, journal, files, kernel, Limine and snapshots
+- from the live ISO, `kryonux-rescue` offers rollback, doctor, bootloader repair and a chroot
 
 ## Maintainer scripts
 

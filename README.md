@@ -27,6 +27,7 @@ Kryonux is an independent Linux distribution built from scratch on an LFS-style 
 | 🧠 **kryonk** | Linux 6.18 LTS kernel with a hardened configuration (KSPP based) and the Kryonux patch series | `kryonk-0.0.1` |
 | 📦 **kpkg** | Source-based package manager written in C | `0.0.1` |
 | 🍳 **kpkg-recipes** | Package recipes in `.kpkg` format | [separate repository](https://github.com/wh1laye/kpkg-recipes) |
+| 🐚 **Kryntal** | Kryonux command shell: Flow, Context, Recovery, `/bin/sh` fallback | [kryntal/README.md](kryntal/README.md) |
 | 🗜️ **Stage 3** | Minimal base root filesystem archive | `kryonux-stage3-amd64-0.0.1.tar.xz` |
 | 💿 **Live ISO** | Bootable installer image, built from source for now, see Quick start | `kryonux-live-amd64-0.0.1.iso` |
 
@@ -42,9 +43,9 @@ Kryonux is an independent Linux distribution built from scratch on an LFS-style 
 
 ## 🚀 Quick start
 
-> **Status:** ready-made binary images are not published yet. They will appear in [Releases](https://github.com/wh1laye/Kryonux/releases) after stage 3 `v0.0.1` is stable. Until then the ISO is built from source with the scripts in `tools/iso/` (entry point `tools/mkiso.sh`).
+> **Status:** ready-made binary images are not published yet. They will appear in [Releases](https://github.com/wh1laye/Kryonux/releases) after stage 3 `v0.0.1` is stable. Until then the ISO is built from source with the scripts in `tools/iso/` (entry point `tools/mkiso.sh`). Requirements: x86_64, 2 GB RAM, 10 GB disk (20 GB to build packages), UEFI or Legacy BIOS.
 
-1. Build the image from source as described above, or wait for a published image.
+1. Build the image from source (`bash tools/mkiso.sh`), or wait for a published image.
 2. When a binary image is published, download `kryonux-live-amd64-0.0.1.iso` with its `.sha256` and `.minisig` files and verify it:
 
 ```sh
@@ -87,6 +88,18 @@ To install `kpkg` on another system:
 curl -fsSL https://raw.githubusercontent.com/wh1laye/Kryonux/main/kpkg/install.sh | sh
 ```
 
+Overlays, the distfiles cache, the sandbox and rollback are described in [kpkg/README.md](kpkg/README.md) and [kpkg/CONFIG.md](kpkg/CONFIG.md); the recipe guide is [kpkg/RECIPES.md](kpkg/RECIPES.md).
+
+## 🐚 Kryntal
+
+`kryntal` is the login shell of new users and the installer user, with a safe fallback: `kryntal-login` starts it only when `kryntal -c true` works and otherwise runs `/bin/sh` (`KRYNTAL_FORCE_SH=1`, `~/.kryntal-disable` and `/etc/kryntal-disable` skip it on purpose; `root` keeps `/bin/sh`). It adds:
+
+- **Flow**: named command scenarios, `flow run NAME` stops at the first failing step
+- **Context**: project profiles that set variables inside project directories (`context`)
+- **Recovery**: hints after a failed command and `retry`, which asks before running again
+
+Scripts with a shebang go to their own interpreter and never get hints. See [kryntal/README.md](kryntal/README.md).
+
 ## 🧠 Kernel
 
 `kryonk` follows the Linux 6.18 LTS series from kernel.org and is built with a hardened configuration based on the KSPP recommendations and adds the Kryonux patches: integrity checks at boot reported through `/proc/kryonk` and the one-way `kernel.kryonk.lock` sysctl. These are hardening measures, not a security guarantee: `kryonk` has not been independently audited and the project makes no claims about it being more secure than other distributions. See [tools/kernel/README.md](tools/kernel/README.md) for the patch list, build variables and CI signing setup.
@@ -96,6 +109,7 @@ curl -fsSL https://raw.githubusercontent.com/wh1laye/Kryonux/main/kpkg/install.s
 | Path | Contents |
 | :--- | :--- |
 | `kpkg/` | Package manager sources, configuration and installer |
+| `kryntal/` | Kryntal shell sources, themes, installer and tests |
 | `tools/` | Stage 3, ISO and kernel build scripts, tests, forum SQL |
 | `tools/kernel/` | `kryonk` patch series, configuration, boot checks and [README](tools/kernel/README.md) |
 | `docs/` | Website sources (Russian and English) |
@@ -124,10 +138,33 @@ bash tools/test-kpkg.sh        # package manager, recipes, checksums
 bash tools/test-iso.sh         # ISO, installer, versions, stage 3 list
 bash tools/test-stage3-gate.sh # stage 3 rules
 bash tools/test-kernel-patches.sh # kernel patch series on the latest 6.18
+make -C kryntal check          # Kryntal shell
 node tools/test-site.js        # website
 ```
 
 The recipe tree has its own checks in [kpkg-recipes](https://github.com/wh1laye/kpkg-recipes).
+
+## ⚠️ Known issues
+
+- Ready-made images are not published yet; the ISO is built from source
+- Secure Boot with own keys, signed UKI and LUKS2 with TPM2 are not tested on real hardware
+- AppArmor is built into the kernel, no profiles are shipped
+- `kpkg` snapshots and `kpkg rollback` need btrfs; on ext4 use backups
+- Storage controllers other than SATA, NVMe, virtio and USB storage may need your own kernel
+- The ISO has no `btrfs-progs`, choose ext4 in the installer
+- `kryonk` has not been independently audited
+
+## 🖥️ Supported hardware
+
+| Item | Status |
+| :--- | :--- |
+| CPU | any `x86_64`, one image for all |
+| Boot | UEFI and Legacy BIOS (disks up to 2 TB in BIOS) |
+| Disks | SATA, NVMe, virtio, USB storage; `ext4` and `btrfs` |
+| Network | wired DHCP, Wi-Fi through `iwctl` |
+| Tested | Ryzen 7 5700X, Radeon RX 9060 XT, SATA: works |
+
+Add your hardware on the [hardware page](https://wh1laye.github.io/Kryonux/hardware/).
 
 ## 🤝 Contributing
 

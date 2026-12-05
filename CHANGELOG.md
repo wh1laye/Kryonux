@@ -6,6 +6,13 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### 📚 docs
+#### Changed
+- `README.md`, `kpkg/README.md`, `kpkg/RECIPES.md`, `kpkg/CONFIG.md` and `tools/kernel/README.md` match the current project: kpkg architecture, overlays (`repos.conf`), distfiles and binary caches, sandbox, rollback and `self-rollback`, a recipe build walkthrough, the Kryntal shell (Flow, Context, Recovery, `kryntal-login` fallback), recovery with `kryonux-rescue`, known issues and a supported hardware table; kernel checks are listed
+- handbook (Russian and `handbook/en/`): new 11.7 "Overlays, cache, sandbox and rollback", new section 15 "The kryntal shell", new 8.1 "Known issues", contents updated, FAQ is section 16
+- `hardware/` has a supported hardware table; `releases/` describes release files, verification, recovery and known issues; `docs/README.md` lists the content; English strings are in `I18N_EXTRA`
+- `docs/sw.js` cache version `50`
+
 ### 📦 kpkg
 #### Added
 - several recipe repositories: `/etc/kpkg/repos.conf` (`name = /absolute/path [priority]`, default priority 10, higher wins, the main tree has priority 0) lets overlays shadow or extend the main tree per package; missing, relative and duplicate paths are skipped, an empty or absent file changes nothing; `kpkg repos` lists them by priority

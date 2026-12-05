@@ -45,6 +45,15 @@ Useful variables:
 
 Pin a release with `tools/kernel/pin-kernel.sh`.
 
+## 🔎 Checks
+
+| Script | What it checks |
+| :--- | :--- |
+| `boot-check.sh vmlinuz [version]` | boots the kernel in QEMU and checks `/proc/kryonk` |
+| `userspace-check.sh vmlinuz [version] [kryonk version]` | runs the userspace checks in QEMU with a test initramfs built by `mkcpio.py` |
+| `userspace-init.sh`, `userspace-verdict.sh` | the init script of that image and the verdict of its output |
+| `pin-kernel.sh` | pins a kernel release |
+
 ## 🧪 Tests
 
 `tools/test-kernel-patches.sh` downloads the newest kernel of the series, verifies the PGP signature, applies the whole series and checks the result.
