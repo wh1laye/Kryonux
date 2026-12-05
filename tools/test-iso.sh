@@ -9,6 +9,7 @@ fail=0
 ok() { printf 'PASS  %s\n' "$1"; pass=$((pass+1)); }
 bad() { printf 'FAIL  %s\n' "$1"; fail=$((fail+1)); }
 check() { if eval "$2" >/dev/null 2>&1; then ok "$1"; else bad "$1"; fi; }
+check_show() { local out; if out=$(eval "$2" 2>&1); then ok "$1"; else bad "$1"; printf '%s\n' "$out" >&2; fi; }
 
 KPKG_VER=$(sed -n 's/^#define VERSION "\(.*\)"/\1/p' "$REPO/kpkg/kpkg.c" | head -1)
 MK=$HERE/mkiso.sh
@@ -78,7 +79,7 @@ check "installer writes a resolver for kpkg sync" "grep -q 'nameserver 1.1.1.1' 
 check "installer verifies users, passwords and bootloader at the end" "grep -q 'bootloader was not written' '$INS' && grep -q 'root password was not set' '$INS'"
 check "rescue writes luks entries with initramfs" "grep -q 'rd.luks.uuid' '$RES' && grep -q 'module_path: boot():/initramfs.img' '$RES'"
 check "installer and rescue share the limine entry layout" "grep -q 'path: boot():/vmlinuz' '$INS' && grep -q 'path: boot():/vmlinuz' '$RES'"
-check "installer, rescue and mkiso pass shellcheck when available" "! command -v shellcheck >/dev/null || shellcheck -x -S error '$INS' '$RES' '$MK' '$MI' '$INIT'"
+check_show "installer, rescue and mkiso pass shellcheck when available" "! command -v shellcheck >/dev/null || shellcheck -x -S error '$INS' '$RES' '$MK' '$MI' '$INIT'"
 check "rescue can reset broken login shells" "grep -q 'act_shells' '$RES' && grep -q 'usermod -s /bin/sh' '$RES'"
 E2E=$HERE/iso/kryonux-e2e
 RUNNER=$HERE/test-iso-e2e.sh
@@ -95,7 +96,7 @@ check "iso workflow runs the UEFI chain for ext4 and btrfs" "grep -q 'test-iso-e
 check "iso workflow publish needs smoke, ext4 chain and btrfs chain" "grep -q 'name: ворота публикации' '$WF' && grep -q 'steps.gate.outcome' '$WF' && grep -q 'IBTRFS' '$WF'"
 check "iso workflow checks the e2e scripts" "grep -q 'tools/iso/kryonux-e2e' '$WF' && grep -q 'tools/test-iso-e2e.sh' '$WF'"
 check "iso workflow has no continue-on-error on the gating steps" "! awk '/id: (smoke|chain_ext4|chain_btrfs|gate)\$/{f=1} f&&/continue-on-error/{bad=1} /^      - name:/{if(!/ворота|цепочка|проверочная/)f=0} END{exit !bad}' '$WF'"
-check "e2e scripts pass shellcheck when available" "! command -v shellcheck >/dev/null || shellcheck -x -S error '$E2E' '$RUNNER'"
+check_show "e2e scripts pass shellcheck when available" "! command -v shellcheck >/dev/null || shellcheck -x -S error '$E2E' '$RUNNER'"
 
 check "installer --help works" "bash '$INS' --help"
 
@@ -112,7 +113,7 @@ DK=$HERE/stage3/kryonux-desktop
 DC=$HERE/stage3/kryonux-desktop-check
 DL=$HERE/stage3/kryonux-desktop.list
 for f in "$DK" "$DC"; do check "syntax: ${f#"$HERE"/}" "bash -n '$f'"; check "executable: ${f#"$HERE"/}" "[ -x '$f' ]"; done
-check "desktop scripts pass shellcheck when available" "! command -v shellcheck >/dev/null || shellcheck -x -S error '$DK' '$DC'"
+check_show "desktop scripts pass shellcheck when available" "! command -v shellcheck >/dev/null || shellcheck -x -S error '$DK' '$DC'"
 for p in seatd elogind dbus sway foot firefox font-noto pipewire wireplumber alsa-utils networkmanager bluez cups; do
   check "desktop list has $p" "sed -e 's/#.*//' -e 's/[[:space:]]//g' '$DL' | grep -qx '$p'"
 done
