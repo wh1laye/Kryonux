@@ -34,7 +34,7 @@ load_plan() {
   mkdir -p "$PLANMP"
   mountpoint -q "$PLANMP" || mount -o ro "$dev" "$PLANMP" 2>/dev/null || return 1
   [ -f "$PLANMP/plan" ] || return 1
-  while IFS== read -r k v; do
+  while IFS='=' read -r k v; do
     case $k in
       PHASE) PHASE=$v ;;
       FS) FS=$v ;;
