@@ -51,6 +51,7 @@ variables for unattended install:
   KRYONUX_LOCALE=en_US.UTF-8     system language (en_US.UTF-8, ru_RU.UTF-8, C.UTF-8)
   KRYONUX_TZ=UTC                 time zone, for example Europe/Moscow
   KRYONUX_CMDLINE_EXTRA="..."    extra kernel parameters
+  KRYONUX_POST_HOOK=/path        executable run as the last step with KRYONUX_TARGET set to the mounted new system
 EOU
 }
 
@@ -594,6 +595,11 @@ inroot passwd -S "$USERN" | grep -q ' P ' || die "password for $USERN was not se
 grep -q "^$USERN:" "$T/etc/passwd" || die "user $USERN was not created"
 ! grep -q '^kryonux:' "$T/etc/passwd" || die "live user was not removed"
 [ -s "$T/boot/limine/limine.conf" ] && [ -s "$T/boot/vmlinuz" ] || die "bootloader was not written"
+
+if [ -n "${KRYONUX_POST_HOOK:-}" ]; then
+  [ -x "$KRYONUX_POST_HOOK" ] || die "post hook $KRYONUX_POST_HOOK is not executable"
+  KRYONUX_TARGET="$T" "$KRYONUX_POST_HOOK" hook || die "post hook failed"
+fi
 
 rm -f "$T/$MARK"
 say "done: kryonux installed (root $ROOTPART, boot $BOOTDEV, $FW, $FS$([ "$LUKS" = 1 ] && echo ', luks2'))"

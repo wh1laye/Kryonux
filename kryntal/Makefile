@@ -24,6 +24,7 @@ platform:
 
 check: kryntal
 	sh tests/run.sh ./kryntal
+	sh tests/resilience.sh ./kryntal
 
 install: kryntal
 	install -Dm755 kryntal $(DESTDIR)$(PREFIX)/bin/kryntal

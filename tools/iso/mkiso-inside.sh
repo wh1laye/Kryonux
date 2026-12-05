@@ -126,6 +126,22 @@ rescue_install() {
   install -Dm755 "$ISOFILES/kryonux-rescue" /usr/sbin/kryonux-rescue
   [ -f "$ISOFILES/kryonux-kernel" ] || die "no kryonux-kernel"
   install -Dm755 "$ISOFILES/kryonux-kernel" /usr/sbin/kryonux-kernel
+  [ -f "$ISOFILES/kryonux-e2e" ] || die "no kryonux-e2e"
+  install -Dm755 "$ISOFILES/kryonux-e2e" /usr/sbin/kryonux-e2e
+  cat > /etc/init.d/kryonux-smoke <<'EOS'
+#!/sbin/openrc-run
+description="Kryonux end to end test harness"
+depend() {
+  after local
+}
+start() {
+  /usr/sbin/kryonux-e2e run &
+  return 0
+}
+EOS
+  chmod 755 /etc/init.d/kryonux-smoke
+  install -d /etc/runlevels/default
+  ln -sf /etc/init.d/kryonux-smoke /etc/runlevels/default/kryonux-smoke
 }
 
 kernel_hardening

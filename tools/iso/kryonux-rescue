@@ -8,6 +8,7 @@ R=${KRYONUX_RESCUE_MNT:-/mnt/kryonux}
 LS=/usr/share/limine
 ROOTDEV=${KRYONUX_ROOT_DEV:-}
 ASSUME=0
+AUTO=0
 MOUNTED=0
 MAPPER=
 
@@ -24,6 +25,7 @@ kryonux-rescue [--root DEVICE] [--detect] [--yes] [--help]
   --root DEVICE   use this partition instead of searching (also KRYONUX_ROOT_DEV)
   --detect        only print the partition that was found and exit
   --yes           pass -y to kpkg rollback
+  --auto          no menu: kpkg rollback -y (btrfs) and kpkg doctor --fix, then unmount; exit code 1 on failure
 EOT
 }
 
@@ -263,6 +265,19 @@ act_shells() {
   say "login shells checked, $n changed"
 }
 
+act_auto() {
+  local rc=0 fst
+  have_kpkg || return 1
+  fst=$(blkid -s TYPE -o value "$ROOTDEV")
+  if [ "$fst" = btrfs ]; then
+    if incr kpkg rollback -y; then echo "kryonux-rescue: auto rollback ok"; else echo "kryonux-rescue: auto rollback FAIL"; rc=1; fi
+  else
+    echo "kryonux-rescue: auto rollback skipped, snapshots need btrfs"
+  fi
+  if incr kpkg doctor --fix; then echo "kryonux-rescue: auto doctor ok"; else echo "kryonux-rescue: auto doctor FAIL"; rc=1; fi
+  return $rc
+}
+
 act_chroot() {
   say "entering the system, type exit to come back"
   incr /bin/sh -l 2>/dev/null || incr /bin/sh
@@ -275,6 +290,7 @@ while [ $# -gt 0 ]; do
     --root) [ $# -ge 2 ] || die "--root needs a device"; ROOTDEV=$2; shift ;;
     --detect) DETECT=1 ;;
     --yes|-y) ASSUME=1 ;;
+    --auto) AUTO=1; ASSUME=1 ;;
     *) usage >&2; exit 1 ;;
   esac
   shift
@@ -295,6 +311,11 @@ mount_root
 [ -f "$R/etc/os-release" ] || die "$ROOTDEV has no /etc/os-release, it is not a Kryonux root"
 mount_esp
 bind_all
+
+if [ "$AUTO" = 1 ]; then
+  act_auto
+  exit $?
+fi
 
 while true; do
   cat <<'EOM'

@@ -6,8 +6,23 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### 💿 ISO
+#### Added
+- `tools/iso/kryonux-e2e` harness (service `kryonux-smoke` in the live image, plan disk labelled `E2EPLAN`) and `tools/test-iso-e2e.sh`: UEFI live boot, install on ext4 and btrfs, boot of the installed system with `kpkg sync` and `kpkg upgrade`, boot of the Kryonux Rescue / Recovery Mode entry with `kpkg rollback` and `kpkg doctor --fix`, without manual steps
+- `kryonux-rescue --auto` runs `kpkg rollback -y` (btrfs) and `kpkg doctor --fix` unattended; `kryonux-install` supports `KRYONUX_POST_HOOK`
+#### Fixed
+- `iso.yml`: the `kryonux.smoke` and `kryonux.itest` markers waited for by the workflow were not produced by anything; the UEFI chain is now a gating step, publication needs smoke, the ext4 chain and the btrfs chain, and the release step runs only after the explicit gate
+- `tools/test-iso.sh` checks the harness, the runner, `--auto` and the publication gate
+
+### 🐚 kryntal
+#### Added
+- `kryntal/tests/resilience.sh` and `kryntal/tests/resilience.py`, run by `make -C kryntal check`: damaged, binary, truncated, huge and unreadable config, damaged history, damaged profiles and a binary `.kryntal` file, a 600 command session with pipelines and subshells without descriptor leaks or memory growth, unusual `TERM` values and bursts of window resizes
+
 ### 🔧 kpkg
 #### Added
+- `kpkg upgrade` upgrades `kpkg` first, then `glibc`, `linux-headers`, `binutils`, `gcc`, then `openrc`, the kernel and the bootloader, then everything else; the Btrfs snapshot is taken before the first package and a failed upgrade points to `kpkg rollback`
+- existing files are replaced atomically (staged next to the target, `fsync`, `rename`), so a library such as `glibc` is never missing for a new process and running processes keep the old file; `ldconfig` runs after the merge
+- `tools/test-kpkg.sh`: upgrade order, no gap while a library is replaced, a running process keeps the old library, `ldconfig`, a failing critical package leaves the old files and stops the rest, snapshot before the upgrade, rollback afterwards
 - `tools/kpkg-stress-test.sh`: scenarios 11 to 16 cover SIGKILL and SIGTERM in `src_compile`, `src_install`, `pkg_preinst` and `pkg_postinst`, removal of stale files and directories on upgrade, damaged database records, upgrade of `kpkg` itself inside a mass `kpkg upgrade`, and ENOSPC while unpacking sources and while merging into the root
 #### Fixed
 - build phase processes are killed when `kpkg` dies from SIGKILL, so an orphaned build no longer keeps the lock and blocks the next `kpkg` run

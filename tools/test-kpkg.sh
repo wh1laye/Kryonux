@@ -721,5 +721,101 @@ elif [ "$KPKG_REQUIRE_STRESS" = 1 ]; then
   printf 'FAIL  stress-tests-required-but-not-root\n'; fail=$((fail+1))
 fi
 
+if [ "$(id -u)" = 0 ]; then
+  CL=/usr/local/lib/kpkg-core
+  CB="$T/corebin"
+  rm -rf "$CL" "$CB"
+  mkdir -p "$CB" "$T/cr/core-1.0" "$T/top"
+  echo data > "$T/cr/core-1.0/README"
+  tar -czf "$T/src/core-1.0.tar.gz" -C "$T/cr" core-1.0
+  CSUM=$(sha256sum "$T/src/core-1.0.tar.gz" | awk '{print $1}')
+  mkcore() {
+    local n=$1 v=$2 body=$3
+    mkdir -p "$T/tree/system/$n/$n-$v"
+    cat > "$T/tree/system/$n/$n-$v/$n-$v.kpkg" <<REC
+PACKAGE=$n
+VERSION=$v
+DESCRIPTION="Core upgrade test package"
+LICENSE="MIT"
+SRC_URI="$T/src/core-1.0.tar.gz"
+SHA256="$CSUM"
+configure() {
+  true
+}
+build() {
+  test -f README
+}
+install() {
+  $body
+}
+REC
+  }
+  okbody() { printf 'mkdir -p "$DESTDIR%s"; echo v%s > "$DESTDIR%s/%s"; ln -sf %s "$DESTDIR%s/%s.link"' "$CL" "$2" "$CL" "$1" "$1" "$CL" "$1"; }
+  for n in kpkg glibc zzother; do mkcore "$n" 1.0 "$(okbody "$n" 1.0)"; done
+  printf '#!/bin/sh\necho "ldconfig $*" >> "%s/ldconfig.log"\n' "$T" > "$CB/ldconfig"
+  chmod +x "$CB/ldconfig"
+  OLDPATH=$PATH
+  export PATH="$CB:$PATH"
+  check core-install 0 "$(KPKG_FORCE=1 run install -y kpkg glibc zzother)" "installed"
+  for n in kpkg glibc zzother; do mkcore "$n" 1.1 "$(okbody "$n" 1.1)"; done
+  run upgrade -p >/dev/null
+  pk=$(grep -n 'system/kpkg ' "$T/out" | head -n1 | cut -d: -f1)
+  pg=$(grep -n 'system/glibc ' "$T/out" | head -n1 | cut -d: -f1)
+  pz=$(grep -n 'system/zzother ' "$T/out" | head -n1 | cut -d: -f1)
+  if [ -n "$pk" ] && [ -n "$pg" ] && [ -n "$pz" ] && [ "$pk" -lt "$pg" ] && [ "$pg" -lt "$pz" ]; then printf 'PASS  upgrade-order-kpkg-libs-rest\n'; pass=$((pass+1)); else printf 'FAIL  upgrade-order-kpkg-libs-rest\n'; fail=$((fail+1)); fi
+  rm -f "$T/gaps" "$T/stopw" "$T/ldconfig.log"
+  exec 8< "$CL/glibc"
+  ( while [ ! -e "$T/stopw" ]; do [ -e "$CL/glibc" ] && [ -e "$CL/glibc.link" ] || echo gap >> "$T/gaps"; done ) &
+  WP=$!
+  check core-upgrade 0 "$(KPKG_FORCE=1 run upgrade -y)" "transaction finished: 3"
+  : > "$T/stopw"
+  wait "$WP" || true
+  read -r held <&8 || true
+  exec 8<&-
+  if [ ! -e "$T/gaps" ]; then printf 'PASS  library-replaced-without-a-gap\n'; pass=$((pass+1)); else printf 'FAIL  library-replaced-without-a-gap\n'; fail=$((fail+1)); fi
+  if [ "$held" = v1.0 ] && grep -qx v1.1 "$CL/glibc"; then printf 'PASS  running-process-keeps-old-library\n'; pass=$((pass+1)); else printf 'FAIL  running-process-keeps-old-library (%s)\n' "$held"; fail=$((fail+1)); fi
+  if [ -s "$T/ldconfig.log" ]; then printf 'PASS  ldconfig-runs-after-upgrade\n'; pass=$((pass+1)); else printf 'FAIL  ldconfig-runs-after-upgrade\n'; fail=$((fail+1)); fi
+  if ! find "$CL" -name '*.kpkg-new' | grep -q .; then printf 'PASS  no-temporary-files-left\n'; pass=$((pass+1)); else printf 'FAIL  no-temporary-files-left\n'; fail=$((fail+1)); fi
+
+  printf '%s\n' '24 1 0:21 / / rw,noatime shared:1 - btrfs /dev/vda2 rw,subvolid=5' > "$T/mi.btrfs"
+  sed 's/^snapshots=.*/snapshots=3/' "$T/kpkg.conf" > "$T/kpkg-snap.conf"
+  gcc -O2 -std=gnu17 -Wall -Wextra -Wno-format-truncation -fPIE -D_FORTIFY_SOURCE=3 \
+    -DCONF="\"$T/kpkg-snap.conf\"" -DREPOSCONF="\"$T/repos.conf\"" -DPKGOPTS="\"$T/package.kpkg\"" -DUSERCONF="\"$T/config.kpkg\"" -DDBDIR="\"$T/db\"" -DJOURNALDIR="\"$T/jr\"" -DLOCKFILE="\"$T/lock\"" -DHOLDFILE="\"$T/hold\"" -DMOUNTINFO="\"$T/mi.btrfs\"" -DTOPMNT="\"$T/top\"" \
+    -pie -o "$T/kpkg-snap" "$T"/kpkg.c "$T"/util.c "$T"/lock.c "$T"/recipe.c "$T"/db.c "$T"/build.c "$T"/cmds.c "$T"/snap.c "$T"/update.c "$T"/check.c "$T"/binpkg.c
+  cat > "$CB/btrfs" <<'EOS'
+#!/bin/sh
+echo "btrfs $*" >> "$SNAPLOG"
+case "$1 $2" in
+"subvolume snapshot") for a in "$@"; do last=$a; done; mkdir -p "$last" ;;
+"subvolume delete") rm -rf "$3" ;;
+"inspect-internal rootid") echo 257 ;;
+esac
+exit 0
+EOS
+  for c in mount umount; do printf '#!/bin/sh\necho "%s $*" >> "$SNAPLOG"\n' "$c" > "$CB/$c"; done
+  chmod +x "$CB/btrfs" "$CB/mount" "$CB/umount"
+  export SNAPLOG="$T/snap.log"
+  : > "$SNAPLOG"
+  mkcore kpkg 1.2 "$(okbody kpkg 1.2)"
+  mkcore glibc 1.2 'echo broken-install >&2; exit 1'
+  mkcore zzother 1.2 "$(okbody zzother 1.2)"
+  rm -f "$T/gaps" "$T/stopw"
+  ( while [ ! -e "$T/stopw" ]; do [ -e "$CL/glibc" ] || echo gap >> "$T/gaps"; done ) &
+  WP=$!
+  sout=$(KPKG_FORCE=1 "$T/kpkg-snap" $SBX upgrade -y 2>&1 </dev/null) && scode=0 || scode=$?
+  : > "$T/stopw"
+  wait "$WP" || true
+  printf '%s\n' "$sout" > "$T/out"
+  if [ "$scode" != 0 ]; then printf 'PASS  failed-critical-upgrade-exits-with-error\n'; pass=$((pass+1)); else printf 'FAIL  failed-critical-upgrade-exits-with-error\n'; fail=$((fail+1)); fi
+  if grep -q 'btrfs subvolume snapshot -r /' "$SNAPLOG"; then printf 'PASS  btrfs-snapshot-taken-before-the-upgrade\n'; pass=$((pass+1)); else printf 'FAIL  btrfs-snapshot-taken-before-the-upgrade\n'; fail=$((fail+1)); fi
+  if grep -qF 'the snapshot taken before it stays' "$T/out"; then printf 'PASS  failed-upgrade-points-to-the-snapshot\n'; pass=$((pass+1)); else printf 'FAIL  failed-upgrade-points-to-the-snapshot\n'; fail=$((fail+1)); fi
+  if grep -qx v1.2 "$CL/kpkg" && grep -qx v1.1 "$CL/glibc" && grep -qx v1.1 "$CL/zzother"; then printf 'PASS  failed-critical-package-keeps-old-files-and-stops-the-rest\n'; pass=$((pass+1)); else printf 'FAIL  failed-critical-package-keeps-old-files-and-stops-the-rest\n'; fail=$((fail+1)); fi
+  if [ ! -e "$T/gaps" ]; then printf 'PASS  library-present-during-a-failed-upgrade\n'; pass=$((pass+1)); else printf 'FAIL  library-present-during-a-failed-upgrade\n'; fail=$((fail+1)); fi
+  if "$T/kpkg-snap" $SBX rollback -y >/dev/null 2>&1 && grep -q 'btrfs subvolume set-default 257' "$SNAPLOG"; then printf 'PASS  rollback-after-failed-critical-upgrade\n'; pass=$((pass+1)); else printf 'FAIL  rollback-after-failed-critical-upgrade\n'; fail=$((fail+1)); fi
+  export PATH=$OLDPATH
+  unset SNAPLOG
+  rm -rf "$CL" "$CB"
+fi
+
 printf '\nkpkg tests: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ] || exit 1

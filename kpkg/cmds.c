@@ -268,10 +268,25 @@ static void print_plan(void)
 	}
 	printf("\n%d package(s), every source is checked against its SHA256 before it is built\n", nplan);
 }
+static int crit_rank(const char *cat, const char *name)
+{
+	int k;
+	static const char *const libs[] = { "glibc", "linux-headers", "binutils", "gcc", NULL };
+	int i;
+	if (!strcmp(name, "kpkg")) return 0;
+	for (i = 0; libs[i]; i++) if (!strcmp(name, libs[i])) return 1;
+	if (!strcmp(name, "openrc")) return 2;
+	k = boot_kind(cat, name);
+	if (k == 1 || k == 2) return 2;
+	return 3;
+}
 static const char *crit_kind(const char *cat, const char *name)
 {
 	int k = boot_kind(cat, name);
-	return k == 1 ? "kernel" : k == 2 ? "bootloader" : "";
+	int r = crit_rank(cat, name);
+	if (k == 1) return "kernel";
+	if (k == 2) return "bootloader";
+	return r == 0 ? "package manager" : r == 1 ? "core library or toolchain" : r == 2 ? "init" : "";
 }
 static void print_changes(void)
 {
@@ -557,7 +572,7 @@ int cmd_upgrade(int argc, char **argv)
 {
 	struct opts o;
 	char **pkgs = NULL, best[64], cat2[128];
-	int npk = 0, n, i, r = 1;
+	int npk = 0, n, i, r = 1, rank, snap = 0;
 	struct db_pkg *all = NULL;
 	if (!parse_opts(argc, argv, &o, &pkgs, &npk)) return 1;
 	if (npk) {
@@ -570,12 +585,14 @@ int cmd_upgrade(int argc, char **argv)
 	if (!ensure_tree()) return 1;
 	plan_reset();
 	n = db_all(&all);
+	for (rank = 0; rank < 4; rank++)
 	for (i = 0; i < n; i++) {
+		if (crit_rank(all[i].category, all[i].name) != rank) continue;
 		if (recipe_best(all[i].category, all[i].name, best, sizeof best)) {
 			if (vercmp(best, all[i].version) > 0 && !visit(all[i].category, all[i].name, best, all[i].explicit)) goto out;
 		} else if (find_category(all[i].name, cat2, sizeof cat2) && recipe_best(cat2, all[i].name, best, sizeof best)) {
 			if (vercmp(best, all[i].version) > 0 && !visit(cat2, all[i].name, best, all[i].explicit)) goto out;
-		} else {
+		} else if (rank == 3) {
 			fprintf(stderr, "kpkg: no recipe for %s/%s, skipped\n", all[i].category, all[i].name);
 		}
 	}
@@ -592,8 +609,12 @@ int cmd_upgrade(int argc, char **argv)
 	}
 	if (!power_ok()) goto out;
 	if (o.ask && !confirm("Download, verify and build these upgrades?")) goto out;
-	if (!o.no_snapshot && sn_keep > 0 && sn_auto()) goto out;
+	if (!o.no_snapshot && sn_keep > 0) {
+		if (sn_auto()) goto out;
+		snap = 1;
+	}
 	r = execute_plan(o.force);
+	if (r && snap) fputs("kpkg: the upgrade stopped, the snapshot taken before it stays: kpkg snapshots, kpkg rollback\n", stderr);
 out:
 	free(all);
 	plan_reset();

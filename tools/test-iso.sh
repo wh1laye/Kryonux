@@ -80,6 +80,23 @@ check "rescue writes luks entries with initramfs" "grep -q 'rd.luks.uuid' '$RES'
 check "installer and rescue share the limine entry layout" "grep -q 'path: boot():/vmlinuz' '$INS' && grep -q 'path: boot():/vmlinuz' '$RES'"
 check "installer, rescue and mkiso pass shellcheck when available" "! command -v shellcheck >/dev/null || shellcheck -x -S error '$INS' '$RES' '$MK' '$MI' '$INIT'"
 check "rescue can reset broken login shells" "grep -q 'act_shells' '$RES' && grep -q 'usermod -s /bin/sh' '$RES'"
+E2E=$HERE/iso/kryonux-e2e
+RUNNER=$HERE/test-iso-e2e.sh
+WF=$REPO/.github/workflows/iso.yml
+check "syntax: iso/kryonux-e2e and test-iso-e2e.sh" "bash -n '$E2E' && bash -n '$RUNNER'"
+check "e2e harness is shipped in the live image and the build file list" "grep -q 'kryonux-e2e' '$MI' && grep -q 'iso/kryonux-e2e' '$MK' && grep -q 'kryonux-smoke' '$MI'"
+check "e2e harness covers smoke, install, upgrade and rescue phases" "grep -q 'phase_smoke' '$E2E' && grep -q 'phase_install' '$E2E' && grep -q 'phase_upgrade' '$E2E' && grep -q 'phase_rescue' '$E2E'"
+check "e2e upgrade phase runs kpkg sync and kpkg upgrade" "grep -q 'kpkg sync' '$E2E' && grep -q 'kpkg upgrade -y' '$E2E'"
+check "installer has a post hook that is removed from the live-only smoke service" "grep -q 'KRYONUX_POST_HOOK' '$INS' && grep -q 'hook' '$E2E'"
+check "rescue has an unattended --auto mode with rollback and doctor --fix" "grep -q -- '--auto' '$RES' && grep -q 'auto rollback ok' '$RES' && grep -q 'auto doctor ok' '$RES'"
+check "e2e runner boots UEFI, the rescue entry, ext4 and btrfs" "grep -q 'find_ovmf' '$RUNNER' && grep -q 'default_entry: 2' '$RUNNER' && grep -q 'ext4 btrfs' '$RUNNER' && grep -q 'kpkg upgrade ok' '$RUNNER'"
+check "e2e runner checks rollback and doctor in rescue" "grep -q 'auto rollback ok' '$RUNNER' && grep -q 'auto doctor ok' '$RUNNER'"
+check "iso workflow runs the UEFI chain for ext4 and btrfs" "grep -q 'test-iso-e2e.sh chain .* ext4' '$WF' && grep -q 'test-iso-e2e.sh chain .* btrfs' '$WF' && grep -q 'test-iso-e2e.sh smoke' '$WF'"
+check "iso workflow publish needs smoke, ext4 chain and btrfs chain" "grep -q 'name: ворота публикации' '$WF' && grep -q 'steps.gate.outcome' '$WF' && grep -q 'IBTRFS' '$WF'"
+check "iso workflow checks the e2e scripts" "grep -q 'tools/iso/kryonux-e2e' '$WF' && grep -q 'tools/test-iso-e2e.sh' '$WF'"
+check "iso workflow has no continue-on-error on the gating steps" "! awk '/id: (smoke|chain_ext4|chain_btrfs|gate)\$/{f=1} f&&/continue-on-error/{bad=1} /^      - name:/{if(!/ворота|цепочка|проверочная/)f=0} END{exit !bad}' '$WF'"
+check "e2e scripts pass shellcheck when available" "! command -v shellcheck >/dev/null || shellcheck -x -S error '$E2E' '$RUNNER'"
+
 check "installer --help works" "bash '$INS' --help"
 
 for p in toolchain/gcc toolchain/binutils system/glibc system/linux-headers init/openrc boot/limine system/kmod system/eudev system/util-linux fs/e2fsprogs fs/dosfstools fs/btrfs-progs network/dhcpcd network/openssh network/nftables admin/doas tools/minisign tools/fastfetch tools/squashfs-tools tools/libisoburn fs/cryptsetup libs/zstd tools/cpio; do

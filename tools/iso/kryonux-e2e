@@ -1,0 +1,168 @@
+#!/bin/bash
+set -u
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+PLANMP=/run/kryonux-e2e-plan
+PHASE=
+FS=ext4
+DISK=/dev/vda
+TTY=/dev/ttyS0
+
+emit() {
+  printf 'kryonux-e2e: %s\n' "$*"
+  if [ -w "$TTY" ]; then printf 'kryonux-e2e: %s\n' "$*" > "$TTY" 2>/dev/null || true; fi
+}
+
+finish() {
+  sync
+  sleep 2
+  poweroff -f 2>/dev/null || echo o > /proc/sysrq-trigger
+  sleep 30
+}
+
+fail() {
+  emit "FAIL $*"
+  finish
+  exit 1
+}
+
+load_plan() {
+  local dev k v
+  dev=$(blkid -L E2EPLAN 2>/dev/null) || return 1
+  [ -n "$dev" ] || return 1
+  mkdir -p "$PLANMP"
+  mountpoint -q "$PLANMP" || mount -o ro "$dev" "$PLANMP" 2>/dev/null || return 1
+  [ -f "$PLANMP/plan" ] || return 1
+  while IFS== read -r k v; do
+    case $k in
+      PHASE) PHASE=$v ;;
+      FS) FS=$v ;;
+      DISK) DISK=$v ;;
+    esac
+  done < "$PLANMP/plan"
+  case $PHASE in smoke|install|upgrade|rescue) ;; *) return 1 ;; esac
+  case $FS in ext4|btrfs) ;; *) return 1 ;; esac
+  case $DISK in /dev/[a-z]*) ;; *) return 1 ;; esac
+  return 0
+}
+
+in_live() { [ -f /media/cdrom/kryonux/rootfs.squashfs ]; }
+
+wait_net() {
+  local n=0
+  while [ "$n" -lt 30 ]; do
+    if getent hosts example.com >/dev/null 2>&1; then return 0; fi
+    n=$((n + 1))
+    sleep 2
+  done
+  return 1
+}
+
+phase_smoke() {
+  in_live || fail "smoke: not the live system"
+  command -v kpkg >/dev/null || fail "smoke: no kpkg"
+  kpkg --version >/dev/null 2>&1 || kpkg >/dev/null 2>&1 || true
+  command -v kryntal >/dev/null && { kryntal -c true || fail "smoke: kryntal does not start"; }
+  [ -x /usr/sbin/kryonux-install ] || fail "smoke: no installer"
+  [ -x /usr/sbin/kryonux-rescue ] || fail "smoke: no rescue tool"
+  emit "booted openrc"
+  emit "smoke ok"
+  finish
+}
+
+phase_install() {
+  in_live || fail "install: not the live system"
+  [ -b "$DISK" ] || fail "install: no disk $DISK"
+  [ -d /sys/firmware/efi ] && emit "firmware uefi" || emit "firmware bios"
+  export KRYONUX_MODE=auto KRYONUX_DISK="$DISK" KRYONUX_FS="$FS" KRYONUX_YES=1
+  export KRYONUX_HOST=kryonux-e2e KRYONUX_USER=e2e KRYONUX_PASS=e2e-pass-1 KRYONUX_ROOTPASS=e2e-root-1
+  export KRYONUX_KEYMAP=us KRYONUX_TZ=UTC KRYONUX_LOCALE=C.UTF-8
+  export KRYONUX_CMDLINE_EXTRA="console=ttyS0"
+  export KRYONUX_POST_HOOK=/usr/sbin/kryonux-e2e
+  kryonux-install > /var/log/kryonux-e2e-install.log 2>&1 || { tail -n 40 /var/log/kryonux-e2e-install.log > "$TTY" 2>/dev/null; fail "install on $FS failed"; }
+  emit "install $FS ok"
+  finish
+}
+
+phase_upgrade() {
+  in_live && fail "upgrade: still the live system"
+  emit "booted installed system $FS"
+  emit "booted openrc"
+  command -v kpkg >/dev/null || fail "upgrade: no kpkg"
+  wait_net || fail "upgrade: no network"
+  local n=0
+  until kpkg sync; do
+    n=$((n + 1))
+    [ "$n" -lt 4 ] || fail "kpkg sync failed"
+    sleep 10
+  done
+  emit "kpkg sync ok"
+  kpkg upgrade -y || fail "kpkg upgrade failed"
+  emit "kpkg upgrade ok"
+  if [ "$FS" = btrfs ]; then
+    kpkg snapshot e2e || fail "kpkg snapshot failed"
+    emit "kpkg snapshot ok"
+  fi
+  kpkg doctor || fail "kpkg doctor failed"
+  emit "upgrade ok"
+  finish
+}
+
+phase_rescue() {
+  in_live || fail "rescue: not the live system"
+  grep -qw kryonux.rescue /proc/cmdline || fail "rescue: the rescue entry was not booted"
+  emit "booted rescue entry"
+  [ -b "$DISK" ] || fail "rescue: no disk $DISK"
+  kryonux-rescue --auto --root "$(first_root)" > /var/log/kryonux-e2e-rescue.log 2>&1 || { tail -n 40 /var/log/kryonux-e2e-rescue.log > "$TTY" 2>/dev/null; fail "rescue failed"; }
+  cat /var/log/kryonux-e2e-rescue.log
+  grep -q 'kryonux-rescue: auto doctor ok' /var/log/kryonux-e2e-rescue.log || fail "rescue: kpkg doctor --fix did not pass"
+  if [ "$FS" = btrfs ]; then
+    grep -q 'kryonux-rescue: auto rollback ok' /var/log/kryonux-e2e-rescue.log || fail "rescue: kpkg rollback did not pass"
+  fi
+  emit "rescue $FS ok"
+  finish
+}
+
+first_root() {
+  local name fst
+  while read -r name fst; do
+    case $fst in ext4|btrfs) [ "$fst" = "$FS" ] && { echo "$name"; return 0; } ;; esac
+  done < <(lsblk -nrpo NAME,FSTYPE "$DISK" 2>/dev/null)
+  return 1
+}
+
+hook() {
+  local t=${KRYONUX_TARGET:-/mnt/kryonux}
+  [ -d "$t/etc/init.d" ] || { echo "error: no target root $t" >&2; exit 1; }
+  install -Dm755 "$0" "$t/usr/sbin/kryonux-e2e"
+  cat > "$t/etc/init.d/kryonux-e2e" <<'EOS'
+#!/sbin/openrc-run
+description="Kryonux end to end test harness"
+depend() {
+  need net
+  after local
+}
+start() {
+  /usr/sbin/kryonux-e2e run &
+  return 0
+}
+EOS
+  chmod 755 "$t/etc/init.d/kryonux-e2e"
+  install -d "$t/etc/runlevels/default"
+  ln -sf /etc/init.d/kryonux-e2e "$t/etc/runlevels/default/kryonux-e2e"
+}
+
+case ${1:-run} in
+  hook) hook; exit $? ;;
+  run) ;;
+  *) echo "usage: kryonux-e2e [run|hook]" >&2; exit 1 ;;
+esac
+
+load_plan || exit 0
+case $PHASE in
+  smoke) phase_smoke ;;
+  install) phase_install ;;
+  upgrade) phase_upgrade ;;
+  rescue) phase_rescue ;;
+esac

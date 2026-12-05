@@ -8,6 +8,8 @@
 #include <time.h>
 #include <sys/socket.h>
 #include <sys/ioctl.h>
+#include <ftw.h>
+#include <sys/xattr.h>
 #include <net/if.h>
 struct build_ctx {
 	struct recipe r;
@@ -804,6 +806,154 @@ static unsigned long long image_bytes(const char *image, char **files, int nf)
 	}
 	return sum;
 }
+static char **swap_rel;
+static size_t swap_n, swap_cap;
+static size_t swap_base;
+static int swap_fail;
+static void swap_free(void)
+{
+	size_t i;
+	for (i = 0; i < swap_n; i++) free(swap_rel[i]);
+	free(swap_rel);
+	swap_rel = NULL;
+	swap_n = swap_cap = 0;
+}
+static int swap_name(const char *rel, char *dst, size_t dn, char *tmp, size_t tn)
+{
+	if (snprintf(dst, dn, "/%s", rel) >= (int)dn) return 0;
+	if (snprintf(tmp, tn, "%s.kpkg-new", dst) >= (int)tn) return 0;
+	return 1;
+}
+static int swap_scan(const char *p, const struct stat *sb, int flag, struct FTW *w)
+{
+	char dst[PATH_MAX], tmp[PATH_MAX + 16];
+	struct stat ds;
+	(void)w;
+	if (strlen(p) <= swap_base) return 0;
+	if (flag != FTW_F && flag != FTW_SL) return 0;
+	if (S_ISREG(sb->st_mode) && sb->st_nlink > 1) return 0;
+	if (!swap_name(p + swap_base + 1, dst, sizeof dst, tmp, sizeof tmp)) return 0;
+	if (lstat(dst, &ds) != 0 || (!S_ISREG(ds.st_mode) && !S_ISLNK(ds.st_mode))) return 0;
+	if (swap_n == swap_cap) {
+		char **n;
+		swap_cap = swap_cap ? swap_cap * 2 : 256;
+		n = realloc(swap_rel, swap_cap * sizeof *n);
+		if (!n) { swap_fail = 1; return 1; }
+		swap_rel = n;
+	}
+	swap_rel[swap_n] = strdup(p + swap_base + 1);
+	if (!swap_rel[swap_n]) { swap_fail = 1; return 1; }
+	swap_n++;
+	return 0;
+}
+static void swap_xattrs(int in, int out)
+{
+	ssize_t l = flistxattr(in, NULL, 0), off = 0;
+	char *names;
+	if (l <= 0) return;
+	names = malloc((size_t)l);
+	if (!names) return;
+	l = flistxattr(in, names, (size_t)l);
+	while (l > 0 && off < l) {
+		const char *nm = names + off;
+		ssize_t vl = fgetxattr(in, nm, NULL, 0);
+		if (vl >= 0) {
+			char *v = malloc((size_t)vl + 1);
+			if (v) {
+				if (fgetxattr(in, nm, v, (size_t)vl) == vl) fsetxattr(out, nm, v, (size_t)vl, 0);
+				free(v);
+			}
+		}
+		off += (ssize_t)strlen(nm) + 1;
+	}
+	free(names);
+}
+static int swap_make(const char *src, const struct stat *sb, const char *tmp)
+{
+	if (S_ISLNK(sb->st_mode)) {
+		char tg[PATH_MAX];
+		ssize_t n = readlink(src, tg, sizeof tg - 1);
+		if (n < 0) return 0;
+		tg[n] = '\0';
+		if (symlink(tg, tmp) != 0) return 0;
+		if (lchown(tmp, sb->st_uid, sb->st_gid) != 0 && geteuid() == 0) return 0;
+		return 1;
+	} else {
+		static char buf[65536];
+		struct timespec ts[2];
+		int in = open(src, O_RDONLY | O_CLOEXEC | O_NOFOLLOW), out, ok = 1;
+		ssize_t n;
+		if (in < 0) return 0;
+		out = open(tmp, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+		if (out < 0) { close(in); return 0; }
+		while (ok && (n = read(in, buf, sizeof buf)) > 0) {
+			char *q = buf;
+			while (n > 0) {
+				ssize_t w = write(out, q, (size_t)n);
+				if (w <= 0) { ok = 0; break; }
+				q += w;
+				n -= w;
+			}
+		}
+		if (ok && n < 0) ok = 0;
+		if (ok && fchown(out, sb->st_uid, sb->st_gid) != 0 && geteuid() == 0) ok = 0;
+		if (ok && fchmod(out, sb->st_mode & 07777) != 0) ok = 0;
+		if (ok) swap_xattrs(in, out);
+		ts[0] = sb->st_atim;
+		ts[1] = sb->st_mtim;
+		if (ok) futimens(out, ts);
+		if (ok && fsync(out) != 0) ok = 0;
+		close(in);
+		if (close(out) != 0) ok = 0;
+		if (!ok) unlink(tmp);
+		return ok;
+	}
+}
+static void swap_drop(size_t n)
+{
+	size_t i;
+	char dst[PATH_MAX], tmp[PATH_MAX + 16];
+	for (i = 0; i < n; i++)
+		if (swap_name(swap_rel[i], dst, sizeof dst, tmp, sizeof tmp)) unlink(tmp);
+}
+static int swap_apply(const char *image)
+{
+	char src[PATH_MAX + 64], dst[PATH_MAX], tmp[PATH_MAX + 16];
+	struct stat sb;
+	size_t i;
+	swap_n = 0;
+	swap_fail = 0;
+	swap_base = strlen(image);
+	nftw(image, swap_scan, 32, FTW_PHYS);
+	if (swap_fail) { swap_free(); return 0; }
+	for (i = 0; i < swap_n; i++) {
+		if (snprintf(src, sizeof src, "%s/%s", image, swap_rel[i]) >= (int)sizeof src || lstat(src, &sb) != 0 ||
+		    !swap_name(swap_rel[i], dst, sizeof dst, tmp, sizeof tmp)) {
+			swap_drop(i);
+			swap_free();
+			return 0;
+		}
+		unlink(tmp);
+		if (!swap_make(src, &sb, tmp)) {
+			swap_drop(i + 1);
+			swap_free();
+			return 0;
+		}
+	}
+	for (i = 0; i < swap_n; i++) {
+		swap_name(swap_rel[i], dst, sizeof dst, tmp, sizeof tmp);
+		if (rename(tmp, dst) != 0) {
+			fprintf(stderr, "kpkg: cannot replace %s: %s\n", dst, strerror(errno));
+			swap_drop(swap_n);
+			swap_free();
+			return 0;
+		}
+		if (snprintf(src, sizeof src, "%s/%s", image, swap_rel[i]) < (int)sizeof src) unlink(src);
+	}
+	swap_free();
+	return 1;
+}
+
 static int rel_ok(const char *p)
 {
 	return *p && *p != '/' && !strstr(p, "..");
@@ -1074,6 +1224,12 @@ staged:
 	snprintf(j.state, sizeof j.state, "applying");
 	if (!jr_write(&j)) {
 		abort_txn(&j, 0);
+		crit_end();
+		goto fail;
+	}
+	if (!swap_apply(c.image)) {
+		fputs("kpkg: cannot replace the installed files atomically, restoring the previous files\n", stderr);
+		abort_txn(&j, 1);
 		crit_end();
 		goto fail;
 	}
