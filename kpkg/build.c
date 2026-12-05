@@ -459,6 +459,7 @@ static void isolate_namespaces(const struct build_ctx *c)
 	}
 	q = fork();
 	if (q < 0) _exit(126);
+	if (q == 0) die_with_parent(getppid());
 	if (q > 0) {
 		if (waitpid(q, &s, 0) < 0) _exit(126);
 		_exit(WIFEXITED(s) ? WEXITSTATUS(s) : 128 + WTERMSIG(s));
@@ -467,7 +468,7 @@ static void isolate_namespaces(const struct build_ctx *c)
 static int run_phase(struct build_ctx *c, const char *name, const char *body, const char *dest, int maint)
 {
 	int fd[2], st, code;
-	pid_t p;
+	pid_t p, me = getpid();
 	char buf[4096], jobsval[16], makeflags[24], filesdir[BUF + 16];
 	ssize_t r;
 	FILE *log;
@@ -481,6 +482,7 @@ static int run_phase(struct build_ctx *c, const char *name, const char *body, co
 		return 1;
 	}
 	if (p == 0) {
+		die_with_parent(me);
 		setpgid(0, 0);
 		close(fd[0]);
 		dup2(fd[1], 1);

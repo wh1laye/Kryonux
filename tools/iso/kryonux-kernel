@@ -39,14 +39,24 @@ keep_old() { # keep_old NAME: the current file becomes NAME.old
 
 ensure_entry() {
   [ -f "$CONF" ] || return 0
-  grep -q '^/.*(previous kernel)' "$CONF" && return 0
-  local cmd mod=
+  [ -s "$B/vmlinuz.old" ] || return 0
+  if grep -q '^/.*(previous kernel)' "$CONF"; then
+    if [ -s "$B/initramfs.img.old" ] && ! awk '/^\/.*\(previous kernel\)/ {f=1; next} /^\// {f=0} f && /module_path:/ {found=1} END {exit !found}' "$CONF"; then
+      local tmp=$CONF.new
+      awk '/^\/.*\(previous kernel\)/ {f=1} /^\// && !/\(previous kernel\)/ {f=0} {print} f && /path: boot\(\):\/vmlinuz\.old/ {print "    module_path: boot():/initramfs.img.old"}' "$CONF" > "$tmp" && mv -f "$tmp" "$CONF"
+    fi
+    return 0
+  fi
+  local cmd mod= tmp=$CONF.new
   cmd=$(awk '/^[[:space:]]+cmdline:/ { sub(/^[[:space:]]*cmdline:[[:space:]]*/, ""); print; exit }' "$CONF")
   [ -n "$cmd" ] || { echo "warning: no cmdline in $CONF, add the previous kernel entry by hand" >&2; return 0; }
   [ -s "$B/initramfs.img.old" ] && mod="    module_path: boot():/initramfs.img.old"
+  cp -p "$CONF" "$tmp"
   { printf '\n/Kryonux (previous kernel)\n    protocol: linux\n    path: boot():/vmlinuz.old\n'
     [ -z "$mod" ] || printf '%s\n' "$mod"
-    printf '    cmdline: %s\n' "$cmd"; } >> "$CONF"
+    printf '    cmdline: %s\n' "$cmd"; } >> "$tmp"
+  sync "$tmp" 2>/dev/null || sync
+  mv -f "$tmp" "$CONF"
 }
 
 refresh() {
@@ -55,20 +65,36 @@ refresh() {
   sync
 }
 
+stage() { # stage SRC DEST: copy to DEST.new and verify, the caller renames
+  local src=$1 dst=$2.new
+  rm -f "$dst"
+  cp "$src" "$dst" || { rm -f "$dst"; die "cannot copy $src, the disk may be full, the current kernel is untouched"; }
+  sync "$dst" 2>/dev/null || sync
+  [ "$(sum "$src")" = "$(sum "$dst")" ] || { rm -f "$dst"; die "copy of $src is damaged"; }
+}
+
 do_install() {
-  local k=${1:-} i=${2:-}
+  local k=${1:-} i=${2:-} same=0
   [ -n "$k" ] && [ -s "$k" ] || die "usage: kryonux-kernel install VMLINUZ [INITRAMFS]"
   [ -z "$i" ] || [ -s "$i" ] || die "no such initramfs: $i"
   [ -d "$B" ] || die "$B does not exist"
   if command -v mountpoint >/dev/null && [ "$B" = /boot ]; then mountpoint -q /boot || die "/boot is not mounted"; fi
   if [ "$(od -An -tx1 -j514 -N4 "$k" | tr -d ' ')" != 48647253 ]; then die "$k is not a Linux boot image (no HdrS header)"; fi
-  keep_old vmlinuz
-  keep_old initramfs.img
-  put "$k" "$B/vmlinuz"
-  if [ -n "$i" ]; then put "$i" "$B/initramfs.img"; fi
+  trap 'rm -f "$B/vmlinuz.new" "$B/initramfs.img.new" "$CONF.new"' EXIT
+  rm -f "$B/vmlinuz.new" "$B/initramfs.img.new"
+  stage "$k" "$B/vmlinuz"
+  if [ -n "$i" ]; then stage "$i" "$B/initramfs.img"; fi
+  if [ -s "$B/vmlinuz" ] && [ "$(sum "$k")" = "$(sum "$B/vmlinuz")" ]; then same=1; fi
+  if [ "$same" = 0 ]; then
+    keep_old vmlinuz
+    keep_old initramfs.img
+  fi
+  ensure_entry
+  mv -f "$B/vmlinuz.new" "$B/vmlinuz"
+  if [ -n "$i" ]; then mv -f "$B/initramfs.img.new" "$B/initramfs.img"; fi
   ensure_entry
   refresh
-  say "kernel installed, previous kernel kept as vmlinuz.old"
+  if [ "$same" = 1 ]; then say "this kernel is already installed, the previous kernel was left as it is"; else say "kernel installed, previous kernel kept as vmlinuz.old"; fi
 }
 
 do_rollback() {

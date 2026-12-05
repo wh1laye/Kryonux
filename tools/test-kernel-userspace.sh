@@ -8,6 +8,7 @@ fail() { printf 'тест не пройден: %s\n' "$*" >&2; exit 1; }
 ok() { printf 'ok: %s\n' "$*"; }
 command -v python3 >/dev/null || fail "нужен python3"
 
+printf 'junk' > "$T/notk"
 printf 'fake-busybox-binary' > "$T/bb"
 python3 "$K/mkcpio.py" "$T/out.gz" "$T/bb" "$K/userspace-init.sh"
 python3 - "$T/out.gz" "$K/userspace-init.sh" <<'EOP'
@@ -94,5 +95,55 @@ if python3 "$K/mkcpio.py" "$T/x.gz" "$T/nonexistent" "$K/userspace-init.sh" >/de
 ok "mkcpio отвергает отсутствующий busybox"
 for f in boot-check.sh userspace-check.sh userspace-verdict.sh build-kryonk.sh kryonk-source.sh lib.sh pin-kernel.sh; do bash -n "$K/$f" || fail "$f: синтаксис"; done
 ok "скрипты ядра проходят bash -n"
+
+KK=$HERE/iso/kryonux-kernel
+KB=$T/boot
+mkdir -p "$KB/limine"
+mkk() { head -c 514 /dev/zero > "$1"; printf 'HdrS%s' "$2" >> "$1"; }
+mkk "$T/kA" A; mkk "$T/kB" B; mkk "$T/kC" C; printf 'iA' > "$T/iA"; printf 'iB' > "$T/iB"; printf 'iC' > "$T/iC"
+printf 'timeout: 3\n\n/Kryonux\n    protocol: linux\n    path: boot():/vmlinuz\n    module_path: boot():/initramfs.img\n    cmdline: root=PARTUUID=x rw\n' > "$KB/limine/limine.conf"
+kk() { KRYONUX_BOOT=$KB KRYONUX_SBDIR=$T/nosb bash "$KK" "$@"; }
+entries() { grep -c '^/.*(previous kernel)' "$KB/limine/limine.conf"; }
+kk install "$T/kA" "$T/iA" >/dev/null || fail "first kernel install"
+[ "$(entries)" = 0 ] || [ ! -s "$KB/vmlinuz.old" ] || fail "fallback entry without a previous kernel"
+ok "first install has no previous kernel and no dangling fallback entry"
+kk install "$T/kB" "$T/iB" >/dev/null || fail "update to kernel B"
+[ "$(entries)" = 1 ] && cmp -s "$KB/vmlinuz.old" "$T/kA" && cmp -s "$KB/initramfs.img.old" "$T/iA" || fail "update does not keep the previous kernel entry"
+grep -A4 'previous kernel' "$KB/limine/limine.conf" | grep -q 'path: boot():/vmlinuz.old' || fail "fallback entry does not point to vmlinuz.old"
+grep -A4 'previous kernel' "$KB/limine/limine.conf" | grep -q 'module_path: boot():/initramfs.img.old' || fail "fallback entry has no previous initramfs"
+grep -A4 'previous kernel' "$KB/limine/limine.conf" | grep -q 'cmdline: root=PARTUUID=x rw' || fail "fallback entry lost the cmdline"
+ok "update keeps a fallback Limine entry for the previous working kernel"
+kk install "$T/kB" "$T/iB" >/dev/null || fail "repeated install of the same kernel"
+cmp -s "$KB/vmlinuz.old" "$T/kA" && cmp -s "$KB/initramfs.img.old" "$T/iA" || fail "repeated install overwrote the previous working kernel"
+ok "installing the same kernel again does not destroy the previous working kernel"
+kk install "$T/kC" "$T/iC" >/dev/null || fail "update to kernel C"
+[ "$(entries)" = 1 ] && cmp -s "$KB/vmlinuz.old" "$T/kB" || fail "second update lost the fallback"
+ok "a second update moves the fallback forward and keeps exactly one entry"
+kk install "$T/notk" "$T/iA" >/dev/null 2>&1 && fail "a broken kernel was installed"
+cmp -s "$KB/vmlinuz" "$T/kC" && cmp -s "$KB/vmlinuz.old" "$T/kB" && [ "$(entries)" = 1 ] || fail "a failed update changed the boot files"
+ok "a failed update leaves the current kernel, the fallback kernel and the entry intact"
+kk install "$T/kA" "$T/nosuchinitramfs" >/dev/null 2>&1 && fail "a missing initramfs was accepted"
+cmp -s "$KB/vmlinuz" "$T/kC" && cmp -s "$KB/initramfs.img" "$T/iC" && cmp -s "$KB/vmlinuz.old" "$T/kB" || fail "a missing initramfs changed the boot files"
+ok "a missing initramfs does not leave a kernel and initramfs mismatch"
+[ -z "$(find "$KB" -name '*.new')" ] || fail "temporary files left in /boot"
+ok "no temporary files are left after failed updates"
+if [ "$(id -u)" = 0 ] && command -v mount >/dev/null && unshare -m true >/dev/null 2>&1; then
+  SB=$T/smallboot
+  mkdir -p "$SB"
+  { head -c 514 /dev/zero; printf 'HdrS'; head -c 3000000 /dev/zero; } > "$T/kBig"
+  if unshare -m bash -c "mount -t tmpfs -o size=2m tmpfs '$SB' 2>/dev/null || exit 3; mkdir -p '$SB/limine'; cp -a '$KB/limine/limine.conf' '$SB/limine/'; cp -a '$KB/vmlinuz' '$KB/vmlinuz.old' '$KB/initramfs.img' '$KB/initramfs.img.old' '$SB/'; b=\$(cd '$SB' && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum); if KRYONUX_BOOT='$SB' KRYONUX_SBDIR='$T/nosb' bash '$KK' install '$T/kBig' '$T/iA' >/dev/null 2>&1; then exit 4; fi; a=\$(cd '$SB' && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum); [ \"\$a\" = \"\$b\" ] || exit 5; exit 0"; then
+    ok "a full /boot aborts the update without damaging the current kernel, fallback kernel or Limine config"
+  else
+    rc=$?
+    [ "$rc" = 3 ] && printf 'skip: cannot mount a small tmpfs for the full /boot check\n' || fail "full /boot scenario failed (code $rc)"
+  fi
+fi
+kk rollback >/dev/null || fail "rollback after a bad update"
+cmp -s "$KB/vmlinuz" "$T/kB" && [ "$(entries)" = 1 ] || fail "rollback lost the fallback entry"
+ok "rollback restores the previous kernel and the fallback entry stays in Limine"
+printf 'timeout: 3\n\n/Kryonux\n    protocol: linux\n    path: boot():/vmlinuz\n    cmdline: root=PARTUUID=y rw\n\n/Kryonux (previous kernel)\n    protocol: linux\n    path: boot():/vmlinuz.old\n    cmdline: root=PARTUUID=y rw\n' > "$KB/limine/limine.conf"
+kk install "$T/kA" "$T/iA" >/dev/null || fail "install over a config with an entry without initramfs"
+grep -A5 'previous kernel' "$KB/limine/limine.conf" | grep -q 'module_path: boot():/initramfs.img.old' && [ "$(entries)" = 1 ] || fail "existing fallback entry was not given the previous initramfs"
+ok "an existing fallback entry gets the previous initramfs without duplicating"
 
 echo "все тесты пройдены"

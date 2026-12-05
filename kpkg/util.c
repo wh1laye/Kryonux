@@ -1,4 +1,5 @@
 #include "kpkg.h"
+#include <sys/prctl.h>
 char repo[256] = "/var/db/repos/kpkg-recipes";
 char distdir[256] = "/var/cache/kpkg/distfiles";
 char workdir[256] = "/var/tmp/kpkg-build";
@@ -26,12 +27,18 @@ char *xstrdup(const char *s)
 	if (!p) { fputs("kpkg: out of memory\n", stderr); exit(1); }
 	return p;
 }
+void die_with_parent(pid_t parent)
+{
+	prctl(PR_SET_PDEATHSIG, SIGKILL);
+	if (getppid() != parent) _exit(137);
+}
 int run(char *const av[])
 {
-	pid_t p = fork();
+	pid_t me = getpid(), p = fork();
 	int st;
 	if (p < 0) return -1;
 	if (p == 0) {
+		die_with_parent(me);
 		setpgid(0, 0);
 		execvp(av[0], av);
 		fprintf(stderr, "kpkg: command not found: %s\n", av[0]);

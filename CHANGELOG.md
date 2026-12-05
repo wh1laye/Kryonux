@@ -6,6 +6,18 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### 🔧 kpkg
+#### Added
+- `tools/kpkg-stress-test.sh`: scenarios 11 to 16 cover SIGKILL and SIGTERM in `src_compile`, `src_install`, `pkg_preinst` and `pkg_postinst`, removal of stale files and directories on upgrade, damaged database records, upgrade of `kpkg` itself inside a mass `kpkg upgrade`, and ENOSPC while unpacking sources and while merging into the root
+#### Fixed
+- build phase processes are killed when `kpkg` dies from SIGKILL, so an orphaned build no longer keeps the lock and blocks the next `kpkg` run
+
+### 🐧 kryonk
+#### Added
+- `tools/test-kernel-userspace.sh` checks the Limine fallback entry for the previous working kernel after install, repeated install, second update, failed update, missing initramfs, full `/boot` and rollback
+#### Fixed
+- `kryonux-kernel install` stages the kernel and initramfs first, adds the fallback entry before the boot files are replaced, no longer overwrites the previous kernel when the same kernel is installed again, and adds the previous initramfs to an existing fallback entry
+
 ### 📚 docs
 #### Added
 - full Russian versions `CODE_OF_CONDUCT.ru.md`, `kryntal/README.ru.md`, `tools/README.ru.md` and `tools/kernel/README.ru.md` with the language switcher; links in all `.ru.md` files point to Russian siblings

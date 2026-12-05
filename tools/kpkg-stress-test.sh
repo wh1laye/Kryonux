@@ -453,5 +453,236 @@ else
   printf 'kpkg: the fsync shim failed to build with %s, compiler output:\n' "$(gcc --version | head -n 1)"; cat "$T/shim.log"; : > "$T/out"; skipped "10 failed directory sync: cannot build the fsync shim"
 fi
 
+phase_kill() {
+  local tag=$1 name=$2 sig=$3 phase=$4 marker=$5 body
+  body="$phase() {
+  touch @T@/$marker
+  sleep 300
+}"
+  case $phase in
+    src_compile) body="$body
+src_install() {
+  mkdir -p \"\$DESTDIR/usr/local/stress/$name\"
+  echo x > \"\$DESTDIR/usr/local/stress/$name/ver\"
+}" ;;
+    src_install) body="src_compile() {
+  true
+}
+src_install() {
+  mkdir -p \"\$DESTDIR/usr/local/stress/$name\"
+  echo x > \"\$DESTDIR/usr/local/stress/$name/ver\"
+  touch @T@/$marker
+  sleep 300
+}" ;;
+    pkg_preinst) body="install() {
+  mkdir -p \"\$DESTDIR/usr/local/stress/$name\"
+  echo x > \"\$DESTDIR/usr/local/stress/$name/ver\"
+}
+pkg_preinst() {
+  touch @T@/$marker
+  sleep 300
+}" ;;
+    pkg_postinst) body="install() {
+  mkdir -p \"\$DESTDIR/usr/local/stress/$name\"
+  echo x > \"\$DESTDIR/usr/local/stress/$name/ver\"
+  echo y > \"\$DESTDIR/usr/local/stress/$name/f2\"
+}
+pkg_postinst() {
+  touch @T@/$marker
+  sleep 300
+}" ;;
+  esac
+  mkrec "$name" 1.0 "$body"
+  setsid "$K" $BF install -y "$T/rec/$name-1.0.kpkg" >"$T/outk" 2>&1 &
+  KP=$!
+  if wait_for "$T/$marker"; then
+    kill -"$sig" -- "-$KP" 2>/dev/null
+    kill -"$sig" "$KP" 2>/dev/null
+    for _ in $(seq 1 100); do kill -0 "$KP" 2>/dev/null || break; sleep 0.1; done
+    kill -KILL -- "-$KP" 2>/dev/null
+    wait "$KP" 2>/dev/null
+    local c
+    c=$(run clean -p)
+    cond "$tag $sig in $phase: the next command works" '[ "$c" = 0 ]'
+    cond "$tag $sig in $phase: no files left, no journal" '[ ! -e "/usr/local/stress/$name/ver" ] && [ ! -e "/usr/local/stress/$name/f2" ] && [ ! -e "$T/jr/txn.journal" ]'
+    c=$(run list)
+    cond "$tag $sig in $phase: the package is not recorded" '! has "$name"'
+    c=$(run install -y "$T/rec/$name-1.0.kpkg.missing")
+    c=$(run clean -y)
+    cond "$tag $sig in $phase: clean empties the build tree" '[ -z "$(find "$T/work" -mindepth 1 2>/dev/null | head -1)" ]'
+  else
+    kill -KILL -- "-$KP" 2>/dev/null; wait "$KP" 2>/dev/null
+    bad "$tag $sig in $phase: the phase was never reached"; sed -n '1,10p' "$T/outk"
+  fi
+  consistent "$tag $sig $phase"
+}
+
+phase_kill 11a pk1 KILL src_compile mk11a
+phase_kill 11b pk2 TERM src_compile mk11b
+phase_kill 11c pk3 KILL src_install mk11c
+phase_kill 11d pk4 TERM src_install mk11d
+phase_kill 11e pk5 KILL pkg_preinst mk11e
+phase_kill 11f pk6 TERM pkg_preinst mk11f
+phase_kill 11g pk7 TERM pkg_postinst mk11g
+
+mkrec stale1 1.0 'install() {
+  mkdir -p "$DESTDIR/usr/local/stress/stale1/olddir/deep"
+  echo keep > "$DESTDIR/usr/local/stress/stale1/keep"
+  echo gone > "$DESTDIR/usr/local/stress/stale1/gone"
+  echo gone > "$DESTDIR/usr/local/stress/stale1/olddir/deep/x"
+}'
+mkrec stale1 2.0 'install() {
+  mkdir -p "$DESTDIR/usr/local/stress/stale1"
+  echo keep2 > "$DESTDIR/usr/local/stress/stale1/keep"
+  echo fresh > "$DESTDIR/usr/local/stress/stale1/fresh"
+}'
+c=$(run install -y "$T/rec/stale1-1.0.kpkg")
+cond "12 stale files: version 1.0 installs" '[ "$c" = 0 ] && [ -f /usr/local/stress/stale1/olddir/deep/x ]'
+mkdir -p "$T/tree/misc/stale1/stale1-2.0"
+cp "$T/rec/stale1-2.0.kpkg" "$T/tree/misc/stale1/stale1-2.0/"
+cp "$T/rec/stale1-1.0.kpkg" "$T/tree/misc/stale1/stale1-1.0.kpkg.tmp"
+mkdir -p "$T/tree/misc/stale1/stale1-1.0"; mv "$T/tree/misc/stale1/stale1-1.0.kpkg.tmp" "$T/tree/misc/stale1/stale1-1.0/stale1-1.0.kpkg"
+c=$(run install -y "$T/rec/stale1-2.0.kpkg")
+cond "12 stale files: the upgrade succeeds" '[ "$c" = 0 ] && [ "$(cat /usr/local/stress/stale1/keep)" = keep2 ] && [ -f /usr/local/stress/stale1/fresh ]'
+cond "12 stale files: files and directories of the old version are removed" '[ ! -e /usr/local/stress/stale1/gone ] && [ ! -e /usr/local/stress/stale1/olddir ]'
+c=$(run owns /usr/local/stress/stale1/gone)
+cond "12 stale files: the old file is no longer owned" '[ "$c" != 0 ]'
+cond "12 stale files: only one version is recorded" '[ -d "$T/db/installed/local/stale1/2.0" ] && [ ! -d "$T/db/installed/local/stale1/1.0" ]'
+consistent "12"
+run remove -y stale1 >/dev/null
+cond "12 stale files: remove cleans everything" '[ ! -e /usr/local/stress/stale1 ]'
+
+simple dbc1 1.0
+c=$(run install -y "$T/rec/dbc1-1.0.kpkg")
+D1=$T/db/installed/local/dbc1/1.0
+if [ "$c" = 0 ] && [ -f "$D1/files" ]; then
+  cp -a "$D1" "$T/dbc1.good"
+  B=$(dbsum)
+  rm -f /usr/local/stress/dbc1/f2
+  c=$(run doctor)
+  cond "13 damaged db: a file listed in the database but missing on disk is found by doctor" '[ "$c" != 0 ] && grep -Eq "problems found" "$T/out"'
+  echo f2 > /usr/local/stress/dbc1/f2
+  rm -f "$D1/meta"
+  c=$(run doctor)
+  cond "13 damaged db: a missing meta file is found by doctor" '[ "$c" != 0 ] && grep -Eq "package database +PROBLEMS" "$T/out"'
+  c=$(run list)
+  cond "13 damaged db: list does not crash on a missing meta" '[ "$c" = 0 ] || [ "$c" = 1 ]'
+  rm -rf "$D1"; cp -a "$T/dbc1.good" "$D1"
+  printf '\377\000garbage\n' > "$D1/dirs"
+  c=$(run doctor)
+  cond "13 damaged db: a garbage dirs file does not crash doctor" '[ "$c" -lt 128 ]'
+  rm -rf "$D1"; cp -a "$T/dbc1.good" "$D1"
+  cond "13 damaged db: the restored record equals the original" '[ "$(dbsum)" = "$B" ]'
+else
+  bad "13 damaged db: the test package did not install"
+fi
+consistent "13"
+run remove -y dbc1 >/dev/null
+
+mkdir -p /usr/local/bin
+mktree() {
+  local n=$1 v=$2 body=$3 d=$T/tree/misc/$1/$1-$2
+  mkdir -p "$d"
+  {
+    printf 'PACKAGE=%s\nVERSION=%s\nDESCRIPTION="Stress test package"\nLICENSE="MIT"\nSRC_URI="%s/src/s-1.0.tar.gz"\nSHA256="%s"\n' "$n" "$v" "$T" "$SUM"
+    printf '%s\n' "${body//@T@/$T}"
+  } > "$d/$n-$v.kpkg"
+}
+for n in selfa selfz; do
+  for v in 1.0 2.0; do
+    mktree $n $v "install() {
+  mkdir -p \"\$DESTDIR/usr/local/stress/$n\"
+  echo $v > \"\$DESTDIR/usr/local/stress/$n/ver\"
+}"
+  done
+done
+mktree kpkg 1.0 'install() {
+  mkdir -p "$DESTDIR/usr/local/bin" "$DESTDIR/usr/local/stress/kpkg"
+  cp @T@/kpkg "$DESTDIR/usr/local/bin/kpkg"
+  echo 1 > "$DESTDIR/usr/local/stress/kpkg/ver"
+}'
+mktree kpkg 2.0 'install() {
+  mkdir -p "$DESTDIR/usr/local/bin" "$DESTDIR/usr/local/stress/kpkg"
+  cp @T@/kpkg "$DESTDIR/usr/local/bin/kpkg"
+  echo 2 > "$DESTDIR/usr/local/stress/kpkg/ver"
+}'
+rm -rf "$T/tree/misc/selfa/selfa-2.0" "$T/tree/misc/selfz/selfz-2.0" "$T/tree/misc/kpkg/kpkg-2.0"
+ok_i=1
+for n in selfa selfz kpkg; do [ "$(run install -y $n)" = 0 ] || ok_i=0; done
+cond "14 self upgrade: the old packages and kpkg 1.0 install" '[ "$ok_i" = 1 ] && [ -x /usr/local/bin/kpkg ]'
+if [ "$ok_i" = 1 ]; then
+  for n in selfa selfz; do mktree $n 2.0 "install() {
+  mkdir -p \"\$DESTDIR/usr/local/stress/$n\"
+  echo 2.0 > \"\$DESTDIR/usr/local/stress/$n/ver\"
+}"; done
+  mktree kpkg 2.0 'install() {
+  mkdir -p "$DESTDIR/usr/local/bin" "$DESTDIR/usr/local/stress/kpkg"
+  cp @T@/kpkg "$DESTDIR/usr/local/bin/kpkg"
+  printf "\n" >> "$DESTDIR/usr/local/bin/kpkg"
+  echo 2 > "$DESTDIR/usr/local/stress/kpkg/ver"
+}'
+  c=$(/usr/local/bin/kpkg $BF upgrade -y >"$T/out" 2>&1; echo $?)
+  cond "14 self upgrade: the mass upgrade replaces kpkg and finishes" '[ "$c" = 0 ] && [ "$(cat /usr/local/stress/kpkg/ver)" = 2 ]'
+  cond "14 self upgrade: the packages around it are upgraded too" '[ "$(cat /usr/local/stress/selfa/ver)" = 2.0 ] && [ "$(cat /usr/local/stress/selfz/ver)" = 2.0 ]'
+  cond "14 self upgrade: the new binary is in place and no transaction is left" '[ "$(stat -c %s /usr/local/bin/kpkg)" -gt "$(stat -c %s "$K")" ] && [ ! -e "$T/jr/txn.journal" ]'
+fi
+consistent "14"
+for n in selfa selfz kpkg; do run remove -y $n >/dev/null; done
+rm -f /usr/local/bin/kpkg
+rm -rf "$T/tree/misc"
+
+mkdir -p "$T/pkg/big-1.0"
+head -c 400000000 /dev/zero > "$T/pkg/big-1.0/blob"
+tar -czf "$T/src/big-1.0.tar.gz" -C "$T/pkg" big-1.0
+rm -rf "$T/pkg/big-1.0"
+BSUM=$(sha256sum "$T/src/big-1.0.tar.gz" | awk '{print $1}')
+cat > "$T/rec/enospc1-1.0.kpkg" <<REC
+PACKAGE=enospc1
+VERSION=1.0
+DESCRIPTION="ENOSPC test"
+LICENSE="MIT"
+SRC_URI="$T/src/big-1.0.tar.gz"
+SHA256="$BSUM"
+install() {
+  mkdir -p "\$DESTDIR/usr/local/stress/enospc1"
+  echo x > "\$DESTDIR/usr/local/stress/enospc1/ver"
+}
+REC
+mkdir -p "$T/work"
+B=$(dbsum)
+if mount -t tmpfs -o size=300m tmpfs "$T/work" 2>/dev/null; then
+  c=$(run install -y "$T/rec/enospc1-1.0.kpkg")
+  cond "15 ENOSPC while unpacking: a failed exit code and a message" '[ "$c" != 0 ] && { has "cannot extract" || has "not enough free space" || has "No space left"; }'
+  cond "15 ENOSPC while unpacking: nothing installed, database untouched" '[ ! -e /usr/local/stress/enospc1/ver ] && [ "$(dbsum)" = "$B" ] && [ ! -e "$T/jr/txn.journal" ]'
+  run clean -y >/dev/null
+  cond "15 ENOSPC while unpacking: the partial tree is cleaned" '[ -z "$(find "$T/work" -mindepth 1 2>/dev/null | head -1)" ]'
+  umount "$T/work"
+else
+  skipped "15 ENOSPC while unpacking: cannot mount a small tmpfs on the work directory"
+fi
+rm -f "$T/src/big-1.0.tar.gz"
+consistent "15"
+
+mkdir -p /usr/local/small
+mkrec enospc2 1.0 'install() {
+  mkdir -p "$DESTDIR/usr/local/small" "$DESTDIR/usr/local/stress/enospc2"
+  echo a > "$DESTDIR/usr/local/stress/enospc2/a"
+  head -c 3000000 /dev/zero > "$DESTDIR/usr/local/small/big"
+  echo z > "$DESTDIR/usr/local/small/zlast"
+}'
+B=$(dbsum)
+if mount -t tmpfs -o size=1m tmpfs /usr/local/small 2>/dev/null; then
+  c=$(run install -y "$T/rec/enospc2-1.0.kpkg")
+  cond "16 ENOSPC while merging into the root: failed exit code" '[ "$c" != 0 ]'
+  cond "16 ENOSPC while merging into the root: no broken or partial files left" '[ ! -e /usr/local/small/big ] && [ ! -e /usr/local/small/zlast ] && [ ! -e /usr/local/stress/enospc2/a ]'
+  cond "16 ENOSPC while merging into the root: database untouched, no journal" '[ "$(dbsum)" = "$B" ] && [ ! -e "$T/jr/txn.journal" ]'
+  c=$(run list)
+  cond "16 ENOSPC while merging into the root: the package is not recorded" '! has enospc2'
+  umount /usr/local/small
+else
+  skipped "16 ENOSPC while merging into the root: cannot mount a small tmpfs"
+fi
+consistent "16"
+
 printf '\nkpkg stress: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]
