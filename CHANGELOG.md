@@ -6,6 +6,11 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### 🌐 Website
+#### Added
+- handbook, `kryntal` section (Russian and `en/`): install and start, config keys, the command language, line editor, history and completion, prompt, Git segment and themes, scripts and the shebang table, help and troubleshooting
+- handbook, Linux mode: new sections 6 to 11 (packages and building from source, the shell and scripts, init systems, logs and scheduling, security, Linux projects and ecosystem, practical guides), with the contents and the quick cards updated in both languages
+
 ### 💿 ISO
 #### Fixed
 - `tools/iso/kryonux-e2e`: `first_root` is defined before `phase_rescue`, which calls it (shellcheck SC2218)
