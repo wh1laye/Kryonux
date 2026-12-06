@@ -17,6 +17,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 💿 ISO
 #### Fixed
+- the live image installs `kryonux-install` into `/usr/sbin`, the smoke service prints `kryonux-smoke: ok`, and the `nftables` service with its rules is installed and enabled
 - `mkiso.sh` downloads `-krel.txt` and passes the kernel config and `-krel.txt` into the chroot
 - the kernel hardening check no longer requires `SECURITY_APPARMOR_BOOTPARAM_VALUE` and accepts `MITIGATION_PAGE_TABLE_ISOLATION`
 - `squashfs` no longer reads `proc`, `sys`, `dev` and `run`

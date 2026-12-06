@@ -163,7 +163,22 @@ EOS
   ln -sf /etc/init.d/kryonux-smoke /etc/runlevels/default/kryonux-smoke
 }
 
+firewall_install() {
+  local f
+  for f in nftables.initd nftables.conf nftables.local; do
+    [ -f "$ISOFILES/$f" ] || die "no $f"
+  done
+  command -v nft >/dev/null || die "no nft in the base, the nftables package is missing"
+  install -Dm755 "$ISOFILES/nftables.initd" /etc/init.d/nftables
+  install -Dm644 "$ISOFILES/nftables.conf" /etc/nftables.conf
+  install -d /etc/nftables.d /etc/runlevels/default
+  install -m644 "$ISOFILES/nftables.local" /etc/nftables.d/00-local.nft
+  ln -sf /etc/init.d/nftables /etc/runlevels/default/nftables
+}
+
 kernel_hardening
+say "installing the firewall"
+firewall_install
 say "installing the rescue tool"
 rescue_install
 say "installing kernel modules"

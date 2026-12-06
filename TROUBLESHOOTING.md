@@ -18,6 +18,7 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `kernel config has no CONFIG_SQUASHFS=y` in the ISO build | `build-kryonk.sh` builds `x86_64_defconfig` plus `kryonk.config`, it does not use the required list from `kryonk-config.sh`, and `kryonk.config` had no squashfs options | `kryonk.config` enables `SQUASHFS`, `SQUASHFS_XZ`, `ISO9660_FS`, `OVERLAY_FS`, `BTRFS_FS`; `build-kryonk.sh` fails if they are not `=y`; run the `kryonk` workflow again and use the new release |
 | `kryonux-smoke: ok` is not printed, qemu stops by timeout after `Starting local` | `kryonux-e2e run` exits silently without an `E2EPLAN` disk, and nothing printed the line that `iso.yml` waits for | the `kryonux-smoke` service prints `kryonux-smoke: ok` or `FAIL ...` and powers off when the kernel command line has `kryonux.smoke` |
 | `kryonux-smoke: FAIL no installer` | `mkiso.sh` copies `kryonux-install` into the chroot, but `mkiso-inside.sh` never installed it into `/usr/sbin` | `rescue_install` installs `kryonux-install` into `/usr/sbin` |
+| `в логе загрузки нет nftables` (no nftables in the boot log) | the base has `nft` but neither the `nftables` init script, the rules nor the runlevel link; the stage 3 build never installed them | `firewall_install` in `mkiso-inside.sh` installs `nftables.initd`, `nftables.conf`, `nftables.local` and enables the service; `mkiso.sh` copies the three files |
 
 ## Recipes (`kpkg-recipes`)
 

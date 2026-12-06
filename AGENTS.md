@@ -84,6 +84,6 @@ git commit -m "docs: fix the changelog dates"
 git push
 ```
 
-When a CI or build failure is found, add its symptom, cause and fix to `TROUBLESHOOTING.md` and `TROUBLESHOOTING.ru.md`.
+Every CI, build or test failure that you meet or fix, including a failure in a workflow run that the person pastes into the chat, must be written down in `TROUBLESHOOTING.md` and `TROUBLESHOOTING.ru.md` in the same change, as one table row: the symptom (a line from the log), the cause, the fix. Do this before finishing, without being asked, and keep both files in sync.
 
 Before finishing, make sure that `CHANGELOG.md` is updated and that the checks listed in this file pass.
