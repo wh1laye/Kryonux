@@ -14,6 +14,7 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `kernel config has no CONFIG_PAGE_TABLE_ISOLATION` | the symbol was renamed to `MITIGATION_PAGE_TABLE_ISOLATION` in newer kernels | both names are accepted |
 | `Failed to read file //proc/…, creating empty file`, `mksquashfs` is slow and reads about 1 GB | `mksquashfs /` also read `proc`, `sys`, `dev` and `run` | their contents are excluded (`'proc/*' 'sys/*' 'dev/*' 'run/*'`) |
 | `error: no limine file: limine-bios-cd.bin` | `tools/iso/limine/` does not exist; the Limine files are installed in the base | the files are taken from `/usr/share/limine` when `tools/iso/limine/` is missing; the `limine` recipe was built without `--enable-bios-cd`, so `limine-bios-cd.bin` was missing from the base; the recipe is fixed, rebuild the stage 3 base (new `base-*` release) so that `/usr/share/limine` contains it |
+| `mount: /mnt/sq: unknown filesystem type 'squashfs'` in the e2e boot | the kryonk kernel has no built-in `SQUASHFS`/`SQUASHFS_XZ`, or the squashfs was zstd-compressed without `SQUASHFS_ZSTD` | the image uses xz; the ISO build now fails early if the kernel config lacks `SQUASHFS`, `SQUASHFS_XZ`, `ISO9660_FS` or `BLK_DEV_LOOP` as `=y`; if it does, rebuild kryonk |
 
 ## Recipes (`kpkg-recipes`)
 

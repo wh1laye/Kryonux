@@ -47,6 +47,9 @@ kernel_hardening() {
     CONFIG_MODULE_SIG; do
     grep -q "^$sym=" "$cfg" || die "kernel config has no $sym"
   done
+  for o in CONFIG_SQUASHFS CONFIG_SQUASHFS_XZ CONFIG_ISO9660_FS CONFIG_BLK_DEV_LOOP; do
+    grep -q "^$o=y" "$cfg" || die "kernel config has no $o=y (the live image cannot boot), rebuild kryonk"
+  done
   grep -qE '^CONFIG_(MITIGATION_)?PAGE_TABLE_ISOLATION=y' "$cfg" || die "kernel config has no PAGE_TABLE_ISOLATION"
   grep -q '^CONFIG_SECURITY_APPARMOR=y' "$cfg" || die "apparmor is not built into the kernel"
   grep -q '^CONFIG_LSM=.*apparmor' "$cfg" || die "apparmor is not in CONFIG_LSM"
@@ -61,7 +64,7 @@ modules_install() {
 
 squashfs_build() {
   mkdir -p /run/live
-  mksquashfs / /run/live/filesystem.squashfs -comp zstd -Xcompression-level 19 -noappend -wildcards -e \
+  mksquashfs / /run/live/filesystem.squashfs -comp xz -b 1M -noappend -wildcards -e \
     var/tmp/isosrc var/tmp/isofiles var/tmp/isoout var/cache/kpkg var/tmp/kpkg-build \
     var/log var/run var/lock run/live tmp var/tmp/initramfs-root \
     'proc/*' 'sys/*' 'dev/*' 'run/*'

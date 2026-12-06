@@ -14,6 +14,7 @@
 | `kernel config has no CONFIG_PAGE_TABLE_ISOLATION` | в новых ядрах символ переименован в `MITIGATION_PAGE_TABLE_ISOLATION` | принимаются оба имени |
 | `Failed to read file //proc/…, creating empty file`, `mksquashfs` медленный и читает около 1 ГБ | `mksquashfs /` читал ещё и `proc`, `sys`, `dev` и `run` | их содержимое исключено (`'proc/*' 'sys/*' 'dev/*' 'run/*'`) |
 | `error: no limine file: limine-bios-cd.bin` | каталога `tools/iso/limine/` нет, файлы Limine установлены в базе | если `tools/iso/limine/` нет, файлы берутся из `/usr/share/limine`; рецепт `limine` собирался без `--enable-bios-cd`, поэтому в базе не было `limine-bios-cd.bin`; рецепт исправлен, пересоберите базу stage 3 (новый релиз `base-*`), чтобы файл появился в `/usr/share/limine` |
+| `mount: /mnt/sq: unknown filesystem type 'squashfs'` при загрузке в e2e | в ядре kryonk нет встроенных `SQUASHFS`/`SQUASHFS_XZ`, либо squashfs сжат zstd без `SQUASHFS_ZSTD` | образ сжимается xz; сборка ISO теперь рано падает, если в конфиге ядра нет `SQUASHFS`, `SQUASHFS_XZ`, `ISO9660_FS` или `BLK_DEV_LOOP` как `=y`; тогда пересоберите kryonk |
 
 ## Рецепты (`kpkg-recipes`)
 
