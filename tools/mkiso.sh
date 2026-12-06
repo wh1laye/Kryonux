@@ -74,11 +74,11 @@ mkdir -p "$WORK/kryonk"
 case $KRYONK in
   http*://*)
     rm -f "$WORK/kryonk"/*
-    for f in "$CK-vmlinuz" "$CK-modules.tar.zst" "$CK-config" "$CK.sha256" "$CK.sha256.minisig"; do
+    for f in "$CK-vmlinuz" "$CK-modules.tar.zst" "$CK-config" "$CK-krel.txt" "$CK.sha256" "$CK.sha256.minisig"; do
       fetch "$KRYONK/$f" "$WORK/kryonk/$f" || die "download failed: $KRYONK/$f"
     done ;;
   *)
-    for f in "$CK-vmlinuz" "$CK-modules.tar.zst" "$CK-config" "$CK.sha256" "$CK.sha256.minisig"; do
+    for f in "$CK-vmlinuz" "$CK-modules.tar.zst" "$CK-config" "$CK-krel.txt" "$CK.sha256" "$CK.sha256.minisig"; do
       [ -f "$KRYONK/$f" ] || die "no such file: $KRYONK/$f"
       cp "$KRYONK/$f" "$WORK/kryonk/$f"
     done ;;
