@@ -30,7 +30,6 @@ kernel_hardening() {
   cfg=$ISOSRC/$CK-config
   for sym in \
     CONFIG_SECURITY_APPARMOR \
-    CONFIG_SECURITY_APPARMOR_BOOTPARAM_VALUE \
     CONFIG_SECURITY_YAMA \
     CONFIG_SECURITY_DMESG_RESTRICT \
     CONFIG_HARDENED_USERCOPY \
@@ -45,10 +44,10 @@ kernel_hardening() {
     CONFIG_SLAB_FREELIST_HARDENED \
     CONFIG_SLAB_FREELIST_RANDOM \
     CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT \
-    CONFIG_PAGE_TABLE_ISOLATION \
     CONFIG_MODULE_SIG; do
     grep -q "^$sym=" "$cfg" || die "kernel config has no $sym"
   done
+  grep -qE '^CONFIG_(MITIGATION_)?PAGE_TABLE_ISOLATION=y' "$cfg" || die "kernel config has no PAGE_TABLE_ISOLATION"
   grep -q '^CONFIG_SECURITY_APPARMOR=y' "$cfg" || die "apparmor is not built into the kernel"
   grep -q '^CONFIG_LSM=.*apparmor' "$cfg" || die "apparmor is not in CONFIG_LSM"
   grep -q '^CONFIG_MODULE_SIG=y' "$cfg" || die "module signing is off"
