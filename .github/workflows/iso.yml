@@ -178,12 +178,19 @@ jobs:
           ACCEL=""
           if [ -w /dev/kvm ]; then ACCEL="-enable-kvm"; fi
           RC=0
+          sudo apt-get install -y -qq xorriso
+          xorriso -osirrox on -indev "$ISO" -extract /limine.conf bootpath.conf 2>/dev/null
+          sed -i 's/ quiet / console=ttyS0 /; s/ quiet$/ console=ttyS0/' bootpath.conf
+          grep -q 'console=ttyS0' bootpath.conf || { echo "не удалось добавить console=ttyS0 в limine.conf"; exit 1; }
+          xorriso -indev "$ISO" -outdev "$PWD/out/bootpath.iso" -boot_image any replay -map bootpath.conf /limine.conf >/dev/null 2>&1 || { echo "не удалось собрать тестовый iso"; exit 1; }
+          ISO="$PWD/out/bootpath.iso"
           for mode in bios uefi; do
             FW=""
             if [ "$mode" = uefi ]; then FW="-bios /usr/share/ovmf/OVMF.fd"; fi
             timeout 300 qemu-system-x86_64 $ACCEL -cpu max -m 2048 -smp 2 -display none -serial stdio -no-reboot $FW -cdrom "$ISO" -boot d > "$PWD/bootpath-$mode.log" 2>&1 || true
             if grep -aq 'is starting up' "bootpath-$mode.log"; then echo "$mode: загрузка через загрузчик дошла до openrc"; else echo "$mode: не дошла до openrc"; RC=1; fi
           done
+          rm -f "$PWD/out/bootpath.iso"
           exit $RC
 
       - name: цепочка e2e smoke

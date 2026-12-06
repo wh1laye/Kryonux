@@ -7,6 +7,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- `iso.yml`: the bootloader boot check now boots a copy of the ISO with `console=ttyS0` in `limine.conf`, because without a serial console the openrc output never reached the log and the check always failed; the shipped ISO is unchanged
 - `iso.yml`: removed the legacy `itest` install step that waited for the `kryonux-smoke: itest ok` marker nobody prints and failed every run after a successful smoke; install checks are covered by the e2e ext4 and btrfs chains
 
 ### 🗂️ Repository
