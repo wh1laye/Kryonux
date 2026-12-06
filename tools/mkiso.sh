@@ -100,7 +100,7 @@ xz -dc "$BASEFILE" | tar -xpf - -C "$ROOT" --numeric-owner --xattrs --xattrs-inc
 grep -qE '^ID="?(kryonux|kryonux)"?' "$ROOT/etc/os-release" || die "the base does not look like Kryonux"
 
 mkdir -p "$ROOT/var/tmp/isosrc" "$ROOT/var/tmp/isofiles"
-cp "$WORK/kryonk/$CK-vmlinuz" "$WORK/kryonk/$CK-modules.tar.zst" "$ROOT/var/tmp/isosrc/"
+cp "$WORK/kryonk/$CK-vmlinuz" "$WORK/kryonk/$CK-modules.tar.zst" "$WORK/kryonk/$CK-config" "$WORK/kryonk/$CK-krel.txt" "$ROOT/var/tmp/isosrc/"
 cp -R "$HERE"/iso/. "$ROOT/var/tmp/isofiles/"
 cp "$HERE/stage3/kryonux-audit" "$ROOT/var/tmp/isofiles/"
 
