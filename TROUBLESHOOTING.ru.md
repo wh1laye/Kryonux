@@ -1,0 +1,25 @@
+🌐 [English](TROUBLESHOOTING.md) · [Русский](TROUBLESHOOTING.ru.md)
+
+# 🛠️ Сбои сборки и их причины
+
+Причины падений CI и сборки и то, как каждое исправлено. Формат: симптом (строка из лога), причина, исправление. Каждый новый сбой добавляйте сюда.
+
+## ISO (`iso.yml`, `tools/mkiso.sh`, `tools/iso/mkiso-inside.sh`)
+
+| Симптом | Причина | Исправление |
+| --- | --- | --- |
+| `sha256sum: kryonk-…-krel.txt: No such file` и `error: kryonk sha256 mismatch` | `build-kryonk.sh` вносит `-krel.txt` в `kryonk-*.sha256`, а `mkiso.sh` его не скачивал | `mkiso.sh` скачивает `-krel.txt` вместе с остальными файлами ядра |
+| `error: no kernel config: kryonk-…-config` | `mkiso.sh` копировал в chroot только `vmlinuz` и модули, а `mkiso-inside.sh` нужен ещё конфиг | `-config` и `-krel.txt` копируются в `/var/tmp/isosrc` |
+| `kernel config has no CONFIG_SECURITY_APPARMOR_BOOTPARAM_VALUE` | в конфиге ядра 6.x этого символа нет; AppArmor всё равно включается через `apparmor=1 security=apparmor` в командной строке | символ больше не обязателен; `SECURITY_APPARMOR=y` и `CONFIG_LSM` по-прежнему проверяются |
+| `kernel config has no CONFIG_PAGE_TABLE_ISOLATION` | в новых ядрах символ переименован в `MITIGATION_PAGE_TABLE_ISOLATION` | принимаются оба имени |
+| `Failed to read file //proc/…, creating empty file`, `mksquashfs` медленный и читает около 1 ГБ | `mksquashfs /` читал ещё и `proc`, `sys`, `dev` и `run` | их содержимое исключено (`'proc/*' 'sys/*' 'dev/*' 'run/*'`) |
+| `error: no limine file: limine-bios-cd.bin` | каталога `tools/iso/limine/` нет, файлы Limine установлены в базе | если `tools/iso/limine/` нет, файлы берутся из `/usr/share/limine`; рецепт `limine` собирался без `--enable-bios-cd`, поэтому в базе не было `limine-bios-cd.bin`; рецепт исправлен, пересоберите базу stage 3 (новый релиз `base-*`), чтобы файл появился в `/usr/share/limine` |
+
+## Рецепты (`kpkg-recipes`)
+
+| Симптом | Причина | Исправление |
+| --- | --- | --- |
+| `SHA256 is missing` в `test-recipes.sh` на Pull Request | у новых рецептов суммы потом заполняет workflow `fill-checksums` | в проверке PR отсутствие `SHA256` допускается; `release.yml` ставит `REQUIRE_SHA256=1` и по-прежнему падает на нём |
+| `check-sources.sh` или `release` падает с `SHA256 is missing` | контрольные суммы не заполнены | запустите `fill-checksums`, дождитесь его коммита и перезапустите `release` |
+| `fill-checksums`: `download failed … 404` | неверный URL источника; `gtk3` берётся из `sources/gtk+/3.24/gtk+-3.24.41.tar.xz`, `xorgproto` лежит в `individual/proto/` | URL в рецептах исправлены |
+| `curl: (28) Connection timed out` в `check-sources.sh` | временный сбой сети у одного источника | перезапустите задачу; скрипт повторяет запрос и только предупреждает |

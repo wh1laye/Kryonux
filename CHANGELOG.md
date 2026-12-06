@@ -6,6 +6,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### 🗂️ Repository
+#### Added
+- `TROUBLESHOOTING.md` and `TROUBLESHOOTING.ru.md`: causes of CI and build failures and their fixes, linked from `README.md` and `AGENTS.md`
+
 ### 🌐 Website
 #### Added
 - handbook, `kryntal` section (Russian and `en/`): install and start, config keys, the command language, line editor, history and completion, prompt, Git segment and themes, scripts and the shebang table, help and troubleshooting
@@ -13,6 +17,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 💿 ISO
 #### Fixed
+- `mkiso.sh` downloads `-krel.txt` and passes the kernel config and `-krel.txt` into the chroot
+- the kernel hardening check no longer requires `SECURITY_APPARMOR_BOOTPARAM_VALUE` and accepts `MITIGATION_PAGE_TABLE_ISOLATION`
+- `squashfs` no longer reads `proc`, `sys`, `dev` and `run`
+- the Limine files are taken from `/usr/share/limine` when `tools/iso/limine/` is missing
 - stage 3 build: new `kryonux-syslog` step in `tools/stage3/build-inside.sh` installs the syslog-ng init script, conf.d file and config and enables it in the default runlevel, so the archive check no longer fails with `the archive is incomplete`; `admin/syslog-ng` is tried as an optional extra package
 - stage 3 chroot build: `xsltproc`, `docbook-xsl` and `docbook-xml` are added to the debootstrap host packages in `tools/build-stage3.sh` and `.github/workflows/stage3-smoke.yml`, so `network/iputils` (meson `doc/`) no longer fails with `Program 'xsltproc' not found`
 - `tools/iso/kryonux-e2e`: `first_root` is defined before `phase_rescue`, which calls it (shellcheck SC2218)

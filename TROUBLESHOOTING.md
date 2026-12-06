@@ -1,0 +1,25 @@
+🌐 [English](TROUBLESHOOTING.md) · [Русский](TROUBLESHOOTING.ru.md)
+
+# 🛠️ Troubleshooting build failures
+
+Causes of CI and build failures and how each was fixed. Format: symptom (a line from the log), cause, fix. Add every new failure here.
+
+## ISO (`iso.yml`, `tools/mkiso.sh`, `tools/iso/mkiso-inside.sh`)
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `sha256sum: kryonk-…-krel.txt: No such file` and `error: kryonk sha256 mismatch` | `build-kryonk.sh` lists `-krel.txt` in `kryonk-*.sha256`, but `mkiso.sh` did not download it | `mkiso.sh` fetches `-krel.txt` together with the other kernel files |
+| `error: no kernel config: kryonk-…-config` | `mkiso.sh` copied only `vmlinuz` and the modules into the chroot, `mkiso-inside.sh` also needs the config | `-config` and `-krel.txt` are copied into `/var/tmp/isosrc` |
+| `kernel config has no CONFIG_SECURITY_APPARMOR_BOOTPARAM_VALUE` | the symbol is not in the kernel 6.x config; AppArmor is enabled by `apparmor=1 security=apparmor` on the command line anyway | the symbol is no longer required; `SECURITY_APPARMOR=y` and `CONFIG_LSM` are still checked |
+| `kernel config has no CONFIG_PAGE_TABLE_ISOLATION` | the symbol was renamed to `MITIGATION_PAGE_TABLE_ISOLATION` in newer kernels | both names are accepted |
+| `Failed to read file //proc/…, creating empty file`, `mksquashfs` is slow and reads about 1 GB | `mksquashfs /` also read `proc`, `sys`, `dev` and `run` | their contents are excluded (`'proc/*' 'sys/*' 'dev/*' 'run/*'`) |
+| `error: no limine file: limine-bios-cd.bin` | `tools/iso/limine/` does not exist; the Limine files are installed in the base | the files are taken from `/usr/share/limine` when `tools/iso/limine/` is missing; the `limine` recipe was built without `--enable-bios-cd`, so `limine-bios-cd.bin` was missing from the base; the recipe is fixed, rebuild the stage 3 base (new `base-*` release) so that `/usr/share/limine` contains it |
+
+## Recipes (`kpkg-recipes`)
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `SHA256 is missing` in `test-recipes.sh` on a Pull Request | new recipes get their checksums later from the `fill-checksums` workflow | a missing `SHA256` is allowed in PR checks; `release.yml` sets `REQUIRE_SHA256=1` and still fails on it |
+| `check-sources.sh` or `release` fails with `SHA256 is missing` | checksums were not filled | run `fill-checksums`, wait for its commit, then re-run `release` |
+| `fill-checksums`: `download failed … 404` | a wrong source URL; `gtk3` needs `sources/gtk+/3.24/gtk+-3.24.41.tar.xz`, `xorgproto` lives in `individual/proto/` | the URLs in the recipes are corrected |
+| `curl: (28) Connection timed out` in `check-sources.sh` | a temporary network failure of one source | re-run the job; the script retries and only warns |

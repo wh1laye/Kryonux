@@ -171,7 +171,7 @@ node tools/test-site.js        # сайт
 
 ## 🤝 Участие в проекте
 
-Вклад приветствуется: отчёты об ошибках, рецепты, улучшения ядра и `kpkg`. Сначала прочитайте [CONTRIBUTING.ru.md](CONTRIBUTING.ru.md). Об уязвимостях сообщайте приватно, как описано в [SECURITY.ru.md](SECURITY.ru.md).
+Вклад приветствуется: отчёты об ошибках, рецепты, улучшения ядра и `kpkg`. Сначала прочитайте [CONTRIBUTING.ru.md](CONTRIBUTING.ru.md). Об уязвимостях сообщайте приватно, как описано в [SECURITY.ru.md](SECURITY.ru.md). Причины сбоев сборки собраны в [TROUBLESHOOTING.ru.md](TROUBLESHOOTING.ru.md).
 
 ## 📜 Лицензия
 

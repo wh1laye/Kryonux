@@ -171,7 +171,7 @@ Add your hardware on the [hardware page](https://wh1laye.github.io/Kryonux/hardw
 
 ## 🤝 Contributing
 
-Contributions are welcome: bug reports, recipes and kernel or `kpkg` improvements. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+Contributions are welcome: bug reports, recipes and kernel or `kpkg` improvements. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Causes of build failures are collected in [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ## 📜 License
 

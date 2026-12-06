@@ -84,4 +84,6 @@ git commit -m "docs: fix the changelog dates"
 git push
 ```
 
+When a CI or build failure is found, add its symptom, cause and fix to `TROUBLESHOOTING.md` and `TROUBLESHOOTING.ru.md`.
+
 Before finishing, make sure that `CHANGELOG.md` is updated and that the checks listed in this file pass.
