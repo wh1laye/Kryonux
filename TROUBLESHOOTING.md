@@ -15,6 +15,7 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `Failed to read file //proc/…, creating empty file`, `mksquashfs` is slow and reads about 1 GB | `mksquashfs /` also read `proc`, `sys`, `dev` and `run` | their contents are excluded (`'proc/*' 'sys/*' 'dev/*' 'run/*'`) |
 | `error: no limine file: limine-bios-cd.bin` | `tools/iso/limine/` does not exist; the Limine files are installed in the base | the files are taken from `/usr/share/limine` when `tools/iso/limine/` is missing; the `limine` recipe was built without `--enable-bios-cd`, so `limine-bios-cd.bin` was missing from the base; the recipe is fixed, rebuild the stage 3 base (new `base-*` release) so that `/usr/share/limine` contains it |
 | `mount: /mnt/sq: unknown filesystem type 'squashfs'` in the e2e boot | the kryonk kernel has no built-in `SQUASHFS`/`SQUASHFS_XZ`, or the squashfs was zstd-compressed without `SQUASHFS_ZSTD` | the image uses xz; the ISO build now fails early if the kernel config lacks `SQUASHFS`, `SQUASHFS_XZ`, `ISO9660_FS` or `BLK_DEV_LOOP` as `=y`; if it does, rebuild kryonk |
+| `kernel config has no CONFIG_SQUASHFS=y` in the ISO build | `build-kryonk.sh` builds `x86_64_defconfig` plus `kryonk.config`, it does not use the required list from `kryonk-config.sh`, and `kryonk.config` had no squashfs options | `kryonk.config` enables `SQUASHFS`, `SQUASHFS_XZ`, `ISO9660_FS`, `OVERLAY_FS`, `BTRFS_FS`; `build-kryonk.sh` fails if they are not `=y`; run the `kryonk` workflow again and use the new release |
 
 ## Recipes (`kpkg-recipes`)
 

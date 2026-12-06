@@ -104,6 +104,9 @@ make olddefconfig
 scripts/config --set-str CONFIG_LOCALVERSION "-kryonk-$KRYONK_VER"
 make olddefconfig
 grep -q '^CONFIG_MODULES=y' .config || die "CONFIG_MODULES is not enabled after olddefconfig"
+for o in SQUASHFS SQUASHFS_XZ ISO9660_FS OVERLAY_FS BLK_DEV_LOOP BTRFS_FS; do
+  grep -q "^CONFIG_$o=y" .config || die "CONFIG_$o is not =y after olddefconfig, the live ISO cannot boot"
+done
 grep -E '^(CONFIG_LOCALVERSION|CONFIG_MODULES)=' .config || true
 KREL=$(make -s kernelrelease)
 say "kernel release: $KREL"

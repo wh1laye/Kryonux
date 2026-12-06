@@ -73,6 +73,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 #### Added
 - `tools/test-kernel-userspace.sh` checks the Limine fallback entry for the previous working kernel after install, repeated install, second update, failed update, missing initramfs, full `/boot` and rollback
 #### Fixed
+- `kryonk.config` enables `SQUASHFS`, `SQUASHFS_XZ`, `ISO9660_FS`, `OVERLAY_FS`, `BTRFS_FS`, and `build-kryonk.sh` checks them after `olddefconfig`; the live ISO needs a rebuilt kryonk
 - `kryonux-kernel install` stages the kernel and initramfs first, adds the fallback entry before the boot files are replaced, no longer overwrites the previous kernel when the same kernel is installed again, and adds the previous initramfs to an existing fallback entry
 
 ### 📚 docs
