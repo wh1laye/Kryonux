@@ -63,7 +63,8 @@ squashfs_build() {
   mkdir -p /run/live
   mksquashfs / /run/live/filesystem.squashfs -comp zstd -Xcompression-level 19 -noappend -wildcards -e \
     var/tmp/isosrc var/tmp/isofiles var/tmp/isoout var/cache/kpkg var/tmp/kpkg-build \
-    var/log var/run var/lock run/live tmp var/tmp/initramfs-root
+    var/log var/run var/lock run/live tmp var/tmp/initramfs-root \
+    'proc/*' 'sys/*' 'dev/*' 'run/*'
 }
 
 initramfs_build() {
