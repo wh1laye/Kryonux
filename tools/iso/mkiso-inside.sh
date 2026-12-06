@@ -107,13 +107,14 @@ default_entry: 1
     cmdline: $CMDLINE kryonux.rescue
     module_path: boot():/boot/initramfs.img
 CONF
+  LIM=$ISOFILES/limine; [ -d "$LIM" ] || LIM=/usr/share/limine
   for f in limine-bios-cd.bin limine-uefi-cd.bin limine-bios.sys BOOTX64.EFI; do
-    [ -f "$ISOFILES/limine/$f" ] || die "no limine file: $f"
+    [ -f "$LIM/$f" ] || die "no limine file: $f"
   done
-  cp "$ISOFILES/limine/limine-bios.sys" "$ISOOUT/"
-  cp "$ISOFILES/limine/limine-bios-cd.bin" "$ISOOUT/"
-  cp "$ISOFILES/limine/limine-uefi-cd.bin" "$ISOOUT/efi/boot/"
-  cp "$ISOFILES/limine/BOOTX64.EFI" "$ISOOUT/efi/boot/bootx64.efi"
+  cp "$LIM/limine-bios.sys" "$ISOOUT/"
+  cp "$LIM/limine-bios-cd.bin" "$ISOOUT/"
+  cp "$LIM/limine-uefi-cd.bin" "$ISOOUT/efi/boot/"
+  cp "$LIM/BOOTX64.EFI" "$ISOOUT/efi/boot/bootx64.efi"
   xorriso -as mkisofs -o "$ISOOUT/$NAME" \
     -c boot.cat -b limine-bios-cd.bin -no-emul-boot -boot-load-size 4 -boot-info-table \
     -eltorito-alt-boot -e efi/boot/limine-uefi-cd.bin -no-emul-boot \
