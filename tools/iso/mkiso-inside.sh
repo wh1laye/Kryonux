@@ -139,6 +139,19 @@ depend() {
   after local
 }
 start() {
+  if grep -q 'kryonux.smoke' /proc/cmdline 2>/dev/null; then
+    (
+      sleep 3
+      r=ok
+      command -v kpkg >/dev/null 2>&1 || r="FAIL no kpkg"
+      [ -x /usr/sbin/kryonux-install ] || r="FAIL no installer"
+      [ -x /usr/sbin/kryonux-rescue ] || r="FAIL no rescue tool"
+      printf 'kryonux-smoke: %s\n' "$r" > /dev/ttyS0 2>/dev/null || printf 'kryonux-smoke: %s\n' "$r"
+      sync; sleep 1
+      poweroff -f 2>/dev/null || echo o > /proc/sysrq-trigger
+    ) &
+    return 0
+  fi
   /usr/sbin/kryonux-e2e run &
   return 0
 }
