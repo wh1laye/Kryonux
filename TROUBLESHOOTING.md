@@ -17,6 +17,7 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `mount: /mnt/sq: unknown filesystem type 'squashfs'` in the e2e boot | the kryonk kernel has no built-in `SQUASHFS`/`SQUASHFS_XZ`, or the squashfs was zstd-compressed without `SQUASHFS_ZSTD` | the image uses xz; the ISO build now fails early if the kernel config lacks `SQUASHFS`, `SQUASHFS_XZ`, `ISO9660_FS` or `BLK_DEV_LOOP` as `=y`; if it does, rebuild kryonk |
 | `kernel config has no CONFIG_SQUASHFS=y` in the ISO build | `build-kryonk.sh` builds `x86_64_defconfig` plus `kryonk.config`, it does not use the required list from `kryonk-config.sh`, and `kryonk.config` had no squashfs options | `kryonk.config` enables `SQUASHFS`, `SQUASHFS_XZ`, `ISO9660_FS`, `OVERLAY_FS`, `BTRFS_FS`; `build-kryonk.sh` fails if they are not `=y`; run the `kryonk` workflow again and use the new release |
 | `kryonux-smoke: ok` is not printed, qemu stops by timeout after `Starting local` | `kryonux-e2e run` exits silently without an `E2EPLAN` disk, and nothing printed the line that `iso.yml` waits for | the `kryonux-smoke` service prints `kryonux-smoke: ok` or `FAIL ...` and powers off when the kernel command line has `kryonux.smoke` |
+| `kryonux-smoke: FAIL no installer` | `mkiso.sh` copies `kryonux-install` into the chroot, but `mkiso-inside.sh` never installed it into `/usr/sbin` | `rescue_install` installs `kryonux-install` into `/usr/sbin` |
 
 ## Recipes (`kpkg-recipes`)
 

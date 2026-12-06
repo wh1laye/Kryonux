@@ -126,6 +126,8 @@ CONF
 }
 
 rescue_install() {
+  [ -f "$ISOFILES/kryonux-install" ] || die "no kryonux-install"
+  install -Dm755 "$ISOFILES/kryonux-install" /usr/sbin/kryonux-install
   [ -f "$ISOFILES/kryonux-rescue" ] || die "no kryonux-rescue"
   install -Dm755 "$ISOFILES/kryonux-rescue" /usr/sbin/kryonux-rescue
   [ -f "$ISOFILES/kryonux-kernel" ] || die "no kryonux-kernel"

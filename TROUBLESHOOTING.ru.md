@@ -17,6 +17,7 @@
 | `mount: /mnt/sq: unknown filesystem type 'squashfs'` при загрузке в e2e | в ядре kryonk нет встроенных `SQUASHFS`/`SQUASHFS_XZ`, либо squashfs сжат zstd без `SQUASHFS_ZSTD` | образ сжимается xz; сборка ISO теперь рано падает, если в конфиге ядра нет `SQUASHFS`, `SQUASHFS_XZ`, `ISO9660_FS` или `BLK_DEV_LOOP` как `=y`; тогда пересоберите kryonk |
 | `kernel config has no CONFIG_SQUASHFS=y` при сборке ISO | `build-kryonk.sh` собирает `x86_64_defconfig` плюс `kryonk.config` и не использует список обязательных опций из `kryonk-config.sh`, а в `kryonk.config` не было опций squashfs | `kryonk.config` включает `SQUASHFS`, `SQUASHFS_XZ`, `ISO9660_FS`, `OVERLAY_FS`, `BTRFS_FS`; `build-kryonk.sh` падает, если они не `=y`; запустите workflow `kryonk` заново и используйте новый релиз |
 | `kryonux-smoke: ok` не печатается, qemu останавливается по таймауту после `Starting local` | `kryonux-e2e run` молча выходит без диска `E2EPLAN`, а строку, которую ждёт `iso.yml`, никто не печатал | сервис `kryonux-smoke` печатает `kryonux-smoke: ok` или `FAIL ...` и выключает машину, если в командной строке ядра есть `kryonux.smoke` |
+| `kryonux-smoke: FAIL no installer` | `mkiso.sh` копирует `kryonux-install` в chroot, но `mkiso-inside.sh` не устанавливал его в `/usr/sbin` | `rescue_install` устанавливает `kryonux-install` в `/usr/sbin` |
 
 ## Рецепты (`kpkg-recipes`)
 
