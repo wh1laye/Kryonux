@@ -104,7 +104,7 @@ make olddefconfig
 scripts/config --set-str CONFIG_LOCALVERSION "-kryonk-$KRYONK_VER"
 make olddefconfig
 grep -q '^CONFIG_MODULES=y' .config || die "CONFIG_MODULES is not enabled after olddefconfig"
-for o in SQUASHFS SQUASHFS_XZ ISO9660_FS OVERLAY_FS BLK_DEV_LOOP BTRFS_FS NF_TABLES NF_TABLES_INET NFT_CT NFT_LIMIT NFT_LOG NF_CONNTRACK; do
+for o in SQUASHFS SQUASHFS_XZ ISO9660_FS OVERLAY_FS BLK_DEV_LOOP BTRFS_FS NF_TABLES NF_TABLES_INET NFT_CT NFT_LIMIT NFT_LOG NF_LOG_SYSLOG NF_CONNTRACK; do
   grep -q "^CONFIG_$o=y" .config || die "CONFIG_$o is not =y after olddefconfig, the live ISO cannot boot"
 done
 grep -E '^(CONFIG_LOCALVERSION|CONFIG_MODULES)=' .config || true
