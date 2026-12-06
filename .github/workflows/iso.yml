@@ -164,7 +164,7 @@ jobs:
           grep -aq 'kryonux-init: switch_root' smoke.log || { echo "initramfs не дошёл до switch_root"; exit 1; }
           grep -aq 'is starting up' smoke.log || { echo "openrc не стартовал"; exit 1; }
           grep -aqE 'nftables|нет службы nftables' smoke.log || { echo "в логе загрузки нет nftables"; exit 1; }
-          if grep -aqE 'правила в .* не проходят проверку' smoke.log; then echo "nftables не принял правила"; exit 1; fi
+          if grep -aqE 'правила в .* не проходят проверку' smoke.log; then echo "nftables не принял правила"; grep -aE 'nft:|nftables|nf_tables|netfilter' smoke.log | tr -d '\033' | tail -n 20; exit 1; fi
 
       - name: загрузка iso через загрузчик (информационно)
         id: bootpath

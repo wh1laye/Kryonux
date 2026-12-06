@@ -15,8 +15,10 @@ check() {
 }
 
 start_pre() {
-	if ! nft -c -f "$conf" >/dev/null 2>&1; then
+	local out
+	if ! out=$(nft -c -f "$conf" 2>&1); then
 		eerror "правила в $conf не проходят проверку: nft -c -f $conf"
+		printf '%s\n' "$out" | head -n 8 | while IFS= read -r l; do eerror "nft: $l"; done
 		return 1
 	fi
 }

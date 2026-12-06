@@ -19,6 +19,7 @@
 | `kryonux-smoke: ok` не печатается, qemu останавливается по таймауту после `Starting local` | `kryonux-e2e run` молча выходит без диска `E2EPLAN`, а строку, которую ждёт `iso.yml`, никто не печатал | сервис `kryonux-smoke` печатает `kryonux-smoke: ok` или `FAIL ...` и выключает машину, если в командной строке ядра есть `kryonux.smoke` |
 | `kryonux-smoke: FAIL no installer` | `mkiso.sh` копирует `kryonux-install` в chroot, но `mkiso-inside.sh` не устанавливал его в `/usr/sbin` | `rescue_install` устанавливает `kryonux-install` в `/usr/sbin` |
 | `в логе загрузки нет nftables` | в базе есть `nft`, но нет ни init-скрипта `nftables`, ни правил, ни ссылки в runlevel: сборка stage 3 их не ставила | `firewall_install` в `mkiso-inside.sh` ставит `nftables.initd`, `nftables.conf`, `nftables.local` и включает службу; `mkiso.sh` копирует эти три файла |
+| `nftables не принял правила`, `правила в /etc/nftables.conf не проходят проверку` | `nft -c -f /etc/nftables.conf` падает в живой системе; причина была скрыта, наиболее вероятная: в ядре kryonk нет какой-то опции netfilter | init-скрипт теперь печатает первые строки ошибки `nft` (`nft: ...`), а `iso.yml` их показывает; `kryonk.config` включает опции netfilter, нужные правилам, а `build-kryonk.sh` проверяет `NF_TABLES`, `NF_TABLES_INET`, `NFT_CT`, `NFT_LIMIT`, `NFT_LOG`, `NF_CONNTRACK`; если в строке `nft:` будет другая причина, исправьте её и обновите эту строку |
 
 ## Рецепты (`kpkg-recipes`)
 
