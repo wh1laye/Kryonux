@@ -37,6 +37,19 @@ checkconfig() {
 	eend $? "Configuration error. Please fix your configfile (${SYSLOG_NG_CONFIGFILE})"
 }
 
+start() {
+	if [ ! -x "${command}" ]; then
+		ewarn "syslog-ng is not installed, skipping"
+		return 0
+	fi
+	default_start
+}
+
+stop() {
+	[ -x "${command}" ] || return 0
+	default_stop
+}
+
 start_pre() {
 	checkconfig || return 1
 	checkpath \

@@ -122,7 +122,7 @@ CONF
     -c boot.cat -b limine-bios-cd.bin -no-emul-boot -boot-load-size 4 -boot-info-table \
     -eltorito-alt-boot -e efi/boot/limine-uefi-cd.bin -no-emul-boot \
     -isohybrid-gpt-basdat -V KRYONUX_LIVE "$ISOOUT"
-  if command -v limine >/dev/null; then limine bios-install "$ISOOUT/$NAME" >/dev/null 2>&1 || true; fi
+  if command -v limine >/dev/null; then limine bios-install "$ISOOUT/$NAME" >/dev/null 2>&1 || die "limine bios-install failed"; fi
 }
 
 rescue_install() {
