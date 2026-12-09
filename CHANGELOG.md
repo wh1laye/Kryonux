@@ -8,7 +8,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### 🐛 Fixed
 - `syslog-ng.initd`: the service skips start and stop with a warning when `/usr/sbin/syslog-ng` is not installed, so the live ISO no longer prints `syslog-ng: not found` and `ERROR: syslog-ng failed to start` when the optional `admin/syslog-ng` package is missing
-- `iso.yml`: the bootloader boot check finds the OVMF firmware like `test-iso-e2e.sh`, commits the modified test ISO with `-commit` and prints the end of the boot log when a mode fails; `mkiso-inside.sh` fails the build when `limine bios-install` fails instead of shipping an ISO that cannot boot in BIOS mode
+- `iso.yml` and `test-iso-e2e.sh`: UEFI boots use the OVMF code and vars files as pflash drives instead of `-bios`, because qemu could not load `OVMF_CODE_4M.fd` with `-bios`; the bootloader boot check edits `limine.conf` in place on a copy of the ISO (`xorriso -dev`) instead of rebuilding the image, because a rebuilt image moves `limine-bios.sys` and breaks the BIOS stage that `limine bios-install` patched; the check prints the end of the boot log when a mode fails; `mkiso-inside.sh` fails the build when `limine bios-install` fails
 - `iso.yml`: the bootloader boot check now boots a copy of the ISO with `console=ttyS0` in `limine.conf`, because without a serial console the openrc output never reached the log and the check always failed; the shipped ISO is unchanged
 - `iso.yml`: removed the legacy `itest` install step that waited for the `kryonux-smoke: itest ok` marker nobody prints and failed every run after a successful smoke; install checks are covered by the e2e ext4 and btrfs chains
 

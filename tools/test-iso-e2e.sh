@@ -30,6 +30,21 @@ find_ovmf() {
   return 1
 }
 
+setup_fw() {
+  local code=$1 tag=$2 vars=""
+  FWARGS=()
+  case $code in
+    *_CODE_4M.fd) vars=${code%_CODE_4M.fd}_VARS_4M.fd ;;
+    *_CODE.fd) vars=${code%_CODE.fd}_VARS.fd ;;
+  esac
+  if [ -n "$vars" ] && [ -f "$vars" ]; then
+    cp "$vars" "$WORK/vars-$tag.fd" || die "cannot copy the OVMF vars"
+    FWARGS=(-drive "if=pflash,format=raw,readonly=on,file=$code" -drive "if=pflash,format=raw,file=$WORK/vars-$tag.fd")
+  else
+    FWARGS=(-bios "$code")
+  fi
+}
+
 make_plan() {
   local out=$1 phase=$2 fs=$3
   rm -rf "$WORK/plan"
@@ -93,10 +108,11 @@ patch_rescue_default() {
 chain_fs() {
   local iso=$1 fs=$2 fw=$3 disk=$WORK/disk-$2.img l
   rm -f "$disk"
+  setup_fw "$fw" "$fs"
   qemu-img create -f raw "$disk" 6G >/dev/null || die "cannot create the disk"
   make_plan "$WORK/plan-install.iso" install "$fs"
   l=$LOGS/e2e-$fs-install.log
-  qrun 1800 "$l" -m 3072 -bios "$fw" -cdrom "$iso" -boot d \
+  qrun 1800 "$l" -m 3072 "${FWARGS[@]}" -cdrom "$iso" -boot d \
     -drive "file=$disk,format=raw,if=virtio" -drive "file=$WORK/plan-install.iso,format=raw,if=virtio,readonly=on"
   reject "$l" "install $fs" || return 1
   expect "$l" 'kryonux-e2e: firmware uefi' "install $fs" || return 1
@@ -104,7 +120,7 @@ chain_fs() {
 
   make_plan "$WORK/plan-upgrade.iso" upgrade "$fs"
   l=$LOGS/e2e-$fs-upgrade.log
-  qrun 2400 "$l" -m 3072 -bios "$fw" -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
+  qrun 2400 "$l" -m 3072 "${FWARGS[@]}" -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
     -drive "file=$disk,format=raw,if=virtio" -drive "file=$WORK/plan-upgrade.iso,format=raw,if=virtio,readonly=on" -boot c
   reject "$l" "upgrade $fs" || return 1
   local m
@@ -115,7 +131,7 @@ chain_fs() {
 
   make_plan "$WORK/plan-rescue.iso" rescue "$fs"
   l=$LOGS/e2e-$fs-rescue.log
-  qrun 900 "$l" -m 2048 -bios "$fw" -cdrom "$WORK/rescue.iso" -boot d -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
+  qrun 900 "$l" -m 2048 "${FWARGS[@]}" -cdrom "$WORK/rescue.iso" -boot d -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
     -drive "file=$disk,format=raw,if=virtio" -drive "file=$WORK/plan-rescue.iso,format=raw,if=virtio,readonly=on"
   reject "$l" "rescue $fs" || return 1
   expect "$l" 'kryonux-e2e: booted rescue entry' "rescue $fs" || return 1
