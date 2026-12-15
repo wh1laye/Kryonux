@@ -95,14 +95,18 @@ smoke() {
   echo "smoke: ok"
 }
 
-patch_rescue_default() {
-  local iso=$1 out=$2 conf=$WORK/limine.conf
+patch_iso_conf() {
+  local iso=$1 out=$2 rescue=$3 conf=$WORK/limine.conf
+  cp "$iso" "$out" || die "cannot copy the ISO"
   xorriso -osirrox on -indev "$iso" -extract /limine.conf "$conf" >/dev/null 2>&1 || die "no limine.conf in the ISO"
   grep -q '^default_entry:' "$conf" || die "limine.conf has no default_entry"
   grep -q '^/Kryonux Rescue / Recovery Mode' "$conf" || die "limine.conf has no rescue entry"
-  sed -i 's/^default_entry:.*/default_entry: 2/; s/^timeout:.*/timeout: 1/' "$conf"
-  xorriso -indev "$iso" -outdev "$out" -boot_image any replay -map "$conf" /limine.conf -commit >/dev/null 2>&1 || die "cannot build the rescue test ISO"
-  [ -s "$out" ] || die "the rescue test ISO is empty"
+  sed -i 's/ quiet / console=ttyS0 /; s/ quiet$/ console=ttyS0/' "$conf"
+  grep -q 'console=ttyS0' "$conf" || die "cannot add console=ttyS0 to limine.conf"
+  sed -i 's/^timeout:.*/timeout: 1/' "$conf"
+  if [ "$rescue" = 1 ]; then sed -i 's/^default_entry:.*/default_entry: 2/' "$conf"; fi
+  xorriso -dev "$out" -map "$conf" /limine.conf -commit >/dev/null 2>&1 || die "cannot patch limine.conf in the test ISO"
+  [ -s "$out" ] || die "the test ISO is empty"
 }
 
 chain_fs() {
@@ -112,7 +116,7 @@ chain_fs() {
   qemu-img create -f raw "$disk" 6G >/dev/null || die "cannot create the disk"
   make_plan "$WORK/plan-install.iso" install "$fs"
   l=$LOGS/e2e-$fs-install.log
-  qrun 1800 "$l" -m 3072 "${FWARGS[@]}" -cdrom "$iso" -boot d \
+  qrun 1800 "$l" -m 3072 "${FWARGS[@]}" -cdrom "$WORK/live.iso" -boot d \
     -drive "file=$disk,format=raw,if=virtio" -drive "file=$WORK/plan-install.iso,format=raw,if=virtio,readonly=on"
   reject "$l" "install $fs" || return 1
   expect "$l" 'kryonux-e2e: firmware uefi' "install $fs" || return 1
@@ -147,7 +151,8 @@ chain() {
   [ $# -gt 0 ] || set -- ext4 btrfs
   need qemu-system-x86_64 qemu-img xorriso
   fw=$(find_ovmf) || die "no OVMF firmware, install the ovmf package"
-  patch_rescue_default "$iso" "$WORK/rescue.iso"
+  patch_iso_conf "$iso" "$WORK/live.iso" 0
+  patch_iso_conf "$iso" "$WORK/rescue.iso" 1
   for fs in "$@"; do
     case $fs in ext4|btrfs) ;; *) die "unknown filesystem $fs" ;; esac
     chain_fs "$iso" "$fs" "$fw" || rc=1

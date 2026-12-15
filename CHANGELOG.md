@@ -7,6 +7,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- `test-iso-e2e.sh`: the UEFI live boot of the e2e install chain uses a copy of the ISO with `console=ttyS0` and a 1 second Limine timeout (edited in place with `xorriso -dev`), because without a serial console the `kryonux-e2e: firmware uefi` marker never reached the log and the install step timed out; the rescue test ISO is built the same way
 - `syslog-ng.initd`: the service skips start and stop with a warning when `/usr/sbin/syslog-ng` is not installed, so the live ISO no longer prints `syslog-ng: not found` and `ERROR: syslog-ng failed to start` when the optional `admin/syslog-ng` package is missing
 - `iso.yml` and `test-iso-e2e.sh`: UEFI boots use the OVMF code and vars files as pflash drives instead of `-bios`, because qemu could not load `OVMF_CODE_4M.fd` with `-bios`; the bootloader boot check edits `limine.conf` in place on a copy of the ISO (`xorriso -dev`) instead of rebuilding the image, because a rebuilt image moves `limine-bios.sys` and breaks the BIOS stage that `limine bios-install` patched; the check prints the end of the boot log when a mode fails; `mkiso-inside.sh` fails the build when `limine bios-install` fails
 - `iso.yml`: the bootloader boot check now boots a copy of the ISO with `console=ttyS0` in `limine.conf`, because without a serial console the openrc output never reached the log and the check always failed; the shipped ISO is unchanged
