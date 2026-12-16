@@ -64,6 +64,8 @@ reject() {
   if grep -aqE 'Kernel panic|kryonux-e2e: FAIL|kryonux-smoke: FAIL' "$log"; then
     echo "--- $what: failure markers in $log ---"
     grep -aE 'Kernel panic|kryonux-e2e: FAIL|kryonux-smoke: FAIL' "$log" | head -n 10
+    echo "--- tail of $log ---"
+    tr -d '\033\r' < "$log" | grep -a -v '^\[' | tail -n 80
     return 1
   fi
   return 0
