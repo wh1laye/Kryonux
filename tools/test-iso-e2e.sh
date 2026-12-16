@@ -100,7 +100,8 @@ patch_iso_conf() {
   xorriso -osirrox on -indev "$iso" -extract /limine.conf "$conf" >/dev/null 2>&1 || die "no limine.conf in the ISO"
   grep -q '^default_entry:' "$conf" || die "limine.conf has no default_entry"
   grep -q '^/Kryonux Rescue / Recovery Mode' "$conf" || die "limine.conf has no rescue entry"
-  sed -i 's/ quiet / console=ttyS0 /; s/ quiet$/ console=ttyS0/' "$conf"
+  sed -i 's/ quiet / console=ttyS0 earlycon=uart8250,io,0x3f8,115200n8 /; s/ quiet$/ console=ttyS0 earlycon=uart8250,io,0x3f8,115200n8/' "$conf"
+  sed -i '1i serial: yes\nverbose: yes' "$conf"
   grep -q 'console=ttyS0' "$conf" || die "cannot add console=ttyS0 to limine.conf"
   sed -i 's/^timeout:.*/timeout: 1/' "$conf"
   if [ "$rescue" = 1 ]; then sed -i 's/^default_entry:.*/default_entry: 2/' "$conf"; fi
