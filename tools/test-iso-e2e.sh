@@ -97,7 +97,6 @@ smoke() {
 
 patch_iso_conf() {
   local iso=$1 out=$2 rescue=$3 conf=$WORK/limine.conf
-  cp "$iso" "$out" || die "cannot copy the ISO"
   xorriso -osirrox on -indev "$iso" -extract /limine.conf "$conf" >/dev/null 2>&1 || die "no limine.conf in the ISO"
   grep -q '^default_entry:' "$conf" || die "limine.conf has no default_entry"
   grep -q '^/Kryonux Rescue / Recovery Mode' "$conf" || die "limine.conf has no rescue entry"
@@ -105,7 +104,7 @@ patch_iso_conf() {
   grep -q 'console=ttyS0' "$conf" || die "cannot add console=ttyS0 to limine.conf"
   sed -i 's/^timeout:.*/timeout: 1/' "$conf"
   if [ "$rescue" = 1 ]; then sed -i 's/^default_entry:.*/default_entry: 2/' "$conf"; fi
-  xorriso -dev "$out" -map "$conf" /limine.conf -commit >/dev/null 2>&1 || die "cannot patch limine.conf in the test ISO"
+  xorriso -indev "$iso" -outdev "$out" -boot_image any replay -map "$conf" /limine.conf -commit >/dev/null 2>&1 || die "cannot build the test ISO"
   [ -s "$out" ] || die "the test ISO is empty"
 }
 
