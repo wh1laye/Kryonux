@@ -7,6 +7,8 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- `iso.yml`: the bootloader boot check builds the UEFI test ISO with `xorriso -indev/-outdev ... -boot_image any replay` (the in-place edit dropped the EFI boot image), keeps the in-place copy for BIOS, adds `kernel_path` and a 1 second Limine timeout, and passes OVMF only as a pflash drive instead of `-bios`
+- `syslog-ng.initd`: `checkconfig` and `reload` return early when `/usr/sbin/syslog-ng` is missing, so the live ISO never prints `syslog-ng: not found`
 - `test-iso-e2e.sh`: a failed e2e step prints the last 80 lines of its serial log, so the cause of an installer failure is visible in the CI output
 - `mkiso-inside.sh`, `test-iso-e2e.sh`, `iso.yml`: the live Limine entries also carry `kernel_path`, because the UEFI boot of the ISO panicked with `linux: KERNEL_PATH not specified`; the e2e and bootpath test configs also get `serial: yes`, `verbose: yes` and `earlycon`
 - `test-iso-e2e.sh`, `iso.yml`: the UEFI test ISOs with `console=ttyS0` are built with `xorriso -indev/-outdev ... -boot_image any replay` (the in-place `xorriso -dev` edit dropped the EFI boot image and OVMF fell through to the EFI shell); the BIOS check keeps the in-place copy; the e2e install chain boots the patched ISO with a 1 second Limine timeout, because without a serial console the `kryonux-e2e: firmware uefi` marker never reached the log and the install step timed out; the rescue test ISO is built the same way

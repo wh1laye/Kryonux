@@ -32,8 +32,9 @@ depend() {
 }
 
 checkconfig() {
+	[ -x "${command}" ] || return 0
 	ebegin "Checking your configfile (${SYSLOG_NG_CONFIGFILE})"
-	syslog-ng -s -f "${SYSLOG_NG_CONFIGFILE}"
+	"${command}" -s -f "${SYSLOG_NG_CONFIGFILE}"
 	eend $? "Configuration error. Please fix your configfile (${SYSLOG_NG_CONFIGFILE})"
 }
 
@@ -65,6 +66,7 @@ stop_pre() {
 }
 
 reload() {
+	[ -x "${command}" ] || return 0
 	checkconfig || return 1
 	ebegin "Reloading configuration and re-opening log files"
 	start-stop-daemon --signal HUP --pidfile "${pidfile}"
