@@ -26,6 +26,7 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `linux: KERNEL_PATH not specified`, `загрузка iso через загрузчик: failure` | the Limine entries had only `path` | the entries carry `kernel_path` too |
 | `syslog-ng: not found` again in an ISO built from an older stage 3 | the init script came from the base | `mkiso-inside.sh` installs the current `syslog-ng.initd` |
 | `Failed to connect to mirrors.edge.kernel.org port 443`, `download failed` for `system/kmod-33` | the mirror is unreachable from the build host | use `cdn.kernel.org` in the `kmod` recipe in `kpkg-recipes`, then rerun with `RESUME=1` |
+| `тест не пройден: fallback entry lost the cmdline` | the test read only 4 lines of the entry, which now has `kernel_path` | the test reads 5 lines and checks `kernel_path` |
 
 ## Recipes (`kpkg-recipes`)
 

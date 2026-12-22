@@ -26,6 +26,7 @@
 | `linux: KERNEL_PATH not specified`, `загрузка iso через загрузчик: failure` | в записях Limine был только `path` | в записях есть и `kernel_path` |
 | снова `syslog-ng: not found` в ISO из старой stage 3 | init-скрипт брался из базы | `mkiso-inside.sh` ставит актуальный `syslog-ng.initd` |
 | `Failed to connect to mirrors.edge.kernel.org port 443`, `download failed` для `system/kmod-33` | зеркало недоступно с машины сборки | в рецепте `kmod` в `kpkg-recipes` указать `cdn.kernel.org`, затем `RESUME=1` |
+| `тест не пройден: fallback entry lost the cmdline` | тест читал только 4 строки записи, а в ней появился `kernel_path` | тест читает 5 строк и проверяет `kernel_path` |
 
 ## Рецепты (`kpkg-recipes`)
 
