@@ -205,12 +205,14 @@ timeout: 3
 /Kryonux ${ver:-rescue}
     protocol: linux
     path: boot():/vmlinuz
+    kernel_path: boot():/vmlinuz
 ${mod:+$mod
 }    cmdline: $opts rootfstype=$fst rw quiet
 
 /Kryonux ${ver:-rescue} (verbose)
     protocol: linux
     path: boot():/vmlinuz
+    kernel_path: boot():/vmlinuz
 ${mod:+$mod
 }    cmdline: $opts rootfstype=$fst rw
 EOC

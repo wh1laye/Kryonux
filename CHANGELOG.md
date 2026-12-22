@@ -7,6 +7,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- ISO, installer, rescue, `kryonux-kernel`: Limine entries now really carry `kernel_path` next to `path`
+- ISO: the build installs the current `syslog-ng.initd` over the one from an older stage 3 base
+- `iso.yml`: the UEFI bootloader check boots its own test ISO built with `-boot_image any replay`, and OVMF is never passed with `-bios`
 - `iso.yml`: the bootloader boot check builds the UEFI test ISO with `xorriso -indev/-outdev ... -boot_image any replay` (the in-place edit dropped the EFI boot image), keeps the in-place copy for BIOS, adds `kernel_path` and a 1 second Limine timeout, and passes OVMF only as a pflash drive instead of `-bios`
 - `syslog-ng.initd`: `checkconfig` and `reload` return early when `/usr/sbin/syslog-ng` is missing, so the live ISO never prints `syslog-ng: not found`
 - `test-iso-e2e.sh`: a failed e2e step prints the last 80 lines of its serial log, so the cause of an installer failure is visible in the CI output

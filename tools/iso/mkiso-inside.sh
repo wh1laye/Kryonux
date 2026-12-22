@@ -101,12 +101,14 @@ default_entry: 1
 /Kryonux Live
     protocol: linux
     path: boot():/boot/vmlinuz
+    kernel_path: boot():/boot/vmlinuz
     cmdline: $CMDLINE
     module_path: boot():/boot/initramfs.img
 
 /Kryonux Rescue / Recovery Mode
     protocol: linux
     path: boot():/boot/vmlinuz
+    kernel_path: boot():/boot/vmlinuz
     cmdline: $CMDLINE kryonux.rescue
     module_path: boot():/boot/initramfs.img
 CONF
@@ -176,7 +178,13 @@ firewall_install() {
   ln -sf /etc/init.d/nftables /etc/runlevels/default/nftables
 }
 
+syslog_refresh() {
+  [ -f /etc/init.d/syslog-ng ] || return 0
+  install -m755 "$ISOFILES/syslog-ng.initd" /etc/init.d/syslog-ng
+}
+
 kernel_hardening
+syslog_refresh
 say "installing the firewall"
 firewall_install
 say "installing the rescue tool"

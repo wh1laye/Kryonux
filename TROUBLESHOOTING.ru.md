@@ -23,6 +23,9 @@
 | `/lib/rc/sh/openrc-run.sh: 36: syslog-ng: not found` и `ERROR: syslog-ng failed to start` в логе живого ISO | `admin/syslog-ng` — необязательный дополнительный пакет и не был установлен, а init-скрипт включён в default runlevel | `syslog-ng.initd` теперь пропускает запуск и остановку с предупреждением, если `/usr/sbin/syslog-ng` отсутствует |
 | `iso.yml`, `загрузка iso через загрузчик`: `bios: не дошла до openrc` или `uefi: не дошла до openrc` | путь к OVMF был жёстко задан, изменённый тестовый ISO не фиксировался явно; тихий сбой `limine bios-install` оставлял ISO без загрузки в BIOS | шаг ищет OVMF как `test-iso-e2e.sh`, использует `-commit` и выводит конец лога загрузки; `mkiso-inside.sh` завершается с ошибкой, если `limine bios-install` не прошёл |
 | `qemu: could not load PC BIOS '/usr/share/OVMF/OVMF_CODE_4M.fd'` в `iso.yml` или `test-iso-e2e.sh` и `bios: не дошла до openrc` с пустым логом | `OVMF_CODE_4M.fd` содержит только код и не подходит для `-bios`; тестовый ISO пересобирался через `xorriso -outdev`, что сдвигает `limine-bios.sys` и ломает загрузочный сектор BIOS, пропатченный `limine bios-install` | UEFI запускается через `-drive if=pflash` с копией `OVMF_VARS`; тестовый ISO — копия ISO, изменённая на месте через `xorriso -dev` |
+| `linux: KERNEL_PATH not specified`, `загрузка iso через загрузчик: failure` | в записях Limine был только `path` | в записях есть и `kernel_path` |
+| снова `syslog-ng: not found` в ISO из старой stage 3 | init-скрипт брался из базы | `mkiso-inside.sh` ставит актуальный `syslog-ng.initd` |
+| `Failed to connect to mirrors.edge.kernel.org port 443`, `download failed` для `system/kmod-33` | зеркало недоступно с машины сборки | в рецепте `kmod` в `kpkg-recipes` указать `cdn.kernel.org`, затем `RESUME=1` |
 
 ## Рецепты (`kpkg-recipes`)
 

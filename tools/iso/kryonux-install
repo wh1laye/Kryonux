@@ -445,11 +445,13 @@ timeout: 3
 /Kryonux ${VER}
     protocol: linux
     path: boot():/vmlinuz
+    kernel_path: boot():/vmlinuz
     cmdline: $CMD $EXTRA
 
 /Kryonux ${VER} (verbose)
     protocol: linux
     path: boot():/vmlinuz
+    kernel_path: boot():/vmlinuz
     cmdline: $ROOTARG rootfstype=$FS rw $HARDEN $EXTRA
 EOC
 if [ "$LUKS" = 1 ]; then
