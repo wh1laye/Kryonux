@@ -136,7 +136,8 @@ chain_fs() {
   make_plan "$WORK/plan-upgrade.iso" upgrade "$fs"
   l=$LOGS/e2e-$fs-upgrade.log
   qrun 2400 "$l" -m 3072 "${FWARGS[@]}" -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
-    -drive "file=$disk,format=raw,if=virtio" -drive "file=$WORK/plan-upgrade.iso,format=raw,if=virtio,readonly=on" -boot c
+    -drive "file=$disk,format=raw,if=none,id=hd0" -device "virtio-blk-pci,drive=hd0,bootindex=0" \
+    -drive "file=$WORK/plan-upgrade.iso,format=raw,if=none,id=plan0,readonly=on" -device "virtio-blk-pci,drive=plan0"
   reject "$l" "upgrade $fs" || return 1
   local m
   for m in "booted installed system $fs" 'booted openrc' 'kpkg sync ok' 'kpkg upgrade ok' 'upgrade ok'; do

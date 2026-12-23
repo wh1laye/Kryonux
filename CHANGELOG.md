@@ -7,6 +7,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- e2e: the upgrade step booted the UEFI Shell, because `-boot c` is ignored by OVMF and the disk was behind the shell in the saved boot order; the disk now has `bootindex=0`
 - e2e: OVMF kept the disk first in its boot order and ignored `-boot d`, so the rescue step booted the installed system; the CD now has `bootindex=0`
 - e2e: the rescue report did not reach the serial console, so its result lines could not be checked
 - ISO: the base lists manual and info pages in the `kpkg` database but does not ship them, so `kpkg doctor` failed; the ISO build drops the missing entries
