@@ -7,6 +7,8 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- ISO: the whole `glibc` of the base points to the new one, the new loader with the old `libc.so.6` crashed programs
+- e2e: the installer log goes to the serial console while the installer runs
 - Installer: users and groups are read from `/etc/passwd` and `/etc/group`, because `getent` in the image aborts with `stack smashing detected`
 - ISO: the old `util-linux` library files of the base are removed, so `ldconfig` cannot restore them
 - ISO: the old `util-linux` libraries of the base point to the new ones, so `lsblk` runs and the installer sees the disk

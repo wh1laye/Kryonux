@@ -64,7 +64,7 @@ check "ISO writes sha256 of rootfs.squashfs for kryonux.verify" "grep -q 'rootfs
 check "installer reads vmlinuz from the ISO boot directory" "grep -q 'BS=\${KRYONUX_BOOTSRC:-/media/cdrom/boot}' '$INS'"
 check "installer partitions uefi as gpt and bios as dos" "grep -q 'label: gpt' '$INS' && grep -q 'label: dos' '$INS'"
 check "installer does not require the 32-bit uefi loader" "! grep -q 'for f in .*BOOTIA32' '$INS'"
-check "iso build points the seed util-linux libraries at the new ones" "grep -q '^util_linux_libs$' '$HERE/iso/mkiso-inside.sh'"
+check "iso build points the seed libc and util-linux libraries at the new ones" "grep -q '^seed_libs$' '$HERE/iso/mkiso-inside.sh'"
 check "installer reads users and groups without getent" "! grep -q getent '$INS'"
 check "installer installs limine for uefi and bios" "grep -q 'BOOTX64.EFI' '$INS' && grep -q 'limine bios-install' '$INS'"
 check "installer checks a bios boot partition on gpt" "grep -q '21686148-6449-6E6F-744E-656564454649' '$INS'"

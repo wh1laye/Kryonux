@@ -183,9 +183,10 @@ syslog_refresh() {
   install -m755 "$ISOFILES/syslog-ng.initd" /etc/init.d/syslog-ng
 }
 
-util_linux_libs() {
+seed_libs() {
   local root=${1:-} d n new
-  for n in libblkid.so.1 libfdisk.so.1 libmount.so.1 libsmartcols.so.1 libuuid.so.1; do
+  for n in libc.so.6 libm.so.6 libmvec.so.1 libdl.so.2 libpthread.so.0 librt.so.1 libutil.so.1 libresolv.so.2 libanl.so.1 \
+    libnss_files.so.2 libnss_dns.so.2 libnss_compat.so.2 libthread_db.so.1 libblkid.so.1 libfdisk.so.1 libmount.so.1 libsmartcols.so.1 libuuid.so.1; do
     [ -e "$root/usr/lib/$n" ] || continue
     new=$(readlink -f "$root/usr/lib/$n")
     for d in "$root/lib/x86_64-linux-gnu" "$root/usr/lib/x86_64-linux-gnu"; do
@@ -198,11 +199,11 @@ util_linux_libs() {
 }
 
 kernel_hardening
-util_linux_libs
+seed_libs
 ldconfig
 lsblk --version >/dev/null || { ldd "$(command -v lsblk)" >&2; false; } || die "lsblk does not run, the util-linux libraries do not match"
 syslog_refresh
-getent group root >/dev/null || { say "warning: getent does not work"; ldd "$(command -v getent)" >&2 || true; grep -E '^(passwd|group|hosts):' /etc/nsswitch.conf >&2 || true; }
+getent group root >/dev/null || { ldd "$(command -v getent)" >&2; false; } || die "getent does not work, the C libraries do not match"
 say "installing the firewall"
 firewall_install
 say "installing the rescue tool"

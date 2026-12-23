@@ -80,7 +80,14 @@ phase_install() {
   export KRYONUX_KEYMAP=us KRYONUX_TZ=UTC KRYONUX_LOCALE=C.UTF-8
   export KRYONUX_CMDLINE_EXTRA="console=ttyS0"
   export KRYONUX_POST_HOOK=/usr/sbin/kryonux-e2e
-  kryonux-install > /var/log/kryonux-e2e-install.log 2>&1 || { tail -n 40 /var/log/kryonux-e2e-install.log > "$TTY" 2>/dev/null; fail "install on $FS failed"; }
+  local log=/var/log/kryonux-e2e-install.log tp rc=0
+  : > "$log"
+  tail -f "$log" > "$TTY" 2>/dev/null &
+  tp=$!
+  kryonux-install < /dev/null > "$log" 2>&1 || rc=$?
+  sleep 1
+  kill "$tp" 2>/dev/null || true
+  [ "$rc" = 0 ] || fail "install on $FS failed"
   emit "install $FS ok"
   finish
 }

@@ -30,6 +30,7 @@
 | `error: no /usr/share/limine/BOOTIA32.EFI`, `install on ext4 failed` | установщик требовал загрузчик, который пакет `limine` не собирает | 32-битный загрузчик копируется, только если он есть |
 | `SMARTCOLS_2.40' not found`, затем `/dev/vda is not a whole disk` | `lsblk` брал старую библиотеку базы из `x86_64-linux-gnu` | `mkiso-inside.sh` направляет её на библиотеку из `/usr/lib` |
 | `stack smashing detected`, затем `group 'wheel' already exists` при установке | `getent` в образе аварийно завершается | установщик читает `/etc/passwd` и `/etc/group` |
+| `warning: getent does not work`, `stack smashing detected` | новый загрузчик брал старую `libc.so.6` из `x86_64-linux-gnu` | `mkiso-inside.sh` направляет её на `/usr/lib` |
 
 ## Рецепты (`kpkg-recipes`)
 
