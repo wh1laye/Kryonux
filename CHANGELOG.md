@@ -7,6 +7,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- ISO: the loader in `/lib64` is switched together with `libc`, through the new loader, so no program runs with a mixed pair
 - ISO: the whole `glibc` of the base points to the new one, the new loader with the old `libc.so.6` crashed programs
 - e2e: the installer log goes to the serial console while the installer runs
 - Installer: users and groups are read from `/etc/passwd` and `/etc/group`, because `getent` in the image aborts with `stack smashing detected`

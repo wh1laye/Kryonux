@@ -184,18 +184,34 @@ syslog_refresh() {
 }
 
 seed_libs() {
-  local root=${1:-} d n new
-  for n in libc.so.6 libm.so.6 libmvec.so.1 libdl.so.2 libpthread.so.0 librt.so.1 libutil.so.1 libresolv.so.2 libanl.so.1 \
-    libnss_files.so.2 libnss_dns.so.2 libnss_compat.so.2 libthread_db.so.1 libblkid.so.1 libfdisk.so.1 libmount.so.1 libsmartcols.so.1 libuuid.so.1; do
+  local root=${1:-} d n new f ld ln_bin rm_bin i
+  local -a to=() at=() old=()
+  ld=$root/usr/lib/ld-linux-x86-64.so.2
+  [ -x "$ld" ] && [ -e "$root/usr/lib/libc.so.6" ] || return 0
+  for n in ld-linux-x86-64.so.2 libc.so.6 libm.so.6 libmvec.so.1 libdl.so.2 libpthread.so.0 librt.so.1 libutil.so.1 \
+    libresolv.so.2 libanl.so.1 libnss_files.so.2 libnss_dns.so.2 libnss_compat.so.2 libthread_db.so.1 \
+    libblkid.so.1 libfdisk.so.1 libmount.so.1 libsmartcols.so.1 libuuid.so.1; do
     [ -e "$root/usr/lib/$n" ] || continue
     new=$(readlink -f "$root/usr/lib/$n")
-    for d in "$root/lib/x86_64-linux-gnu" "$root/usr/lib/x86_64-linux-gnu"; do
+    for d in "$root/lib/x86_64-linux-gnu" "$root/usr/lib/x86_64-linux-gnu" "$root/usr/lib64"; do
       [ -e "$d/$n" ] || [ -L "$d/$n" ] || continue
       [ "$d" -ef "${new%/*}" ] && continue
-      rm -f "$d/$n".*
-      ln -sfn "${new#"$root"}" "$d/$n"
+      [ "$d/$n" -ef "$new" ] && continue
+      to+=("${new#"$root"}")
+      at+=("$d/$n")
+      for f in "$d/$n".*; do
+        [ -e "$f" ] || [ -L "$f" ] || continue
+        old+=("$f")
+      done
     done
   done
+  ln_bin=$(PATH=$root/usr/bin:$root/bin:$PATH type -P ln)
+  rm_bin=$(PATH=$root/usr/bin:$root/bin:$PATH type -P rm)
+  # between the loader and libc links only the new loader with the new libc can run a program
+  for i in "${!at[@]}"; do
+    "$ld" --library-path "$root/usr/lib" "$ln_bin" -sfn "${to[i]}" "${at[i]}"
+  done
+  [ ${#old[@]} = 0 ] || "$ld" --library-path "$root/usr/lib" "$rm_bin" -f "${old[@]}"
 }
 
 kernel_hardening
