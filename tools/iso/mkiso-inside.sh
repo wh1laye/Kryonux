@@ -183,7 +183,22 @@ syslog_refresh() {
   install -m755 "$ISOFILES/syslog-ng.initd" /etc/init.d/syslog-ng
 }
 
+util_linux_libs() {
+  local root=${1:-} d n new
+  for n in libblkid.so.1 libfdisk.so.1 libmount.so.1 libsmartcols.so.1 libuuid.so.1; do
+    [ -e "$root/usr/lib/$n" ] || continue
+    new=$(readlink -f "$root/usr/lib/$n")
+    for d in "$root/lib/x86_64-linux-gnu" "$root/usr/lib/x86_64-linux-gnu"; do
+      [ -e "$d/$n" ] || [ -L "$d/$n" ] || continue
+      [ "$d/$n" -ef "$new" ] || ln -sfn "${new#"$root"}" "$d/$n"
+    done
+  done
+}
+
 kernel_hardening
+util_linux_libs
+ldconfig
+lsblk --version >/dev/null || die "lsblk does not run, the util-linux libraries do not match"
 syslog_refresh
 say "installing the firewall"
 firewall_install

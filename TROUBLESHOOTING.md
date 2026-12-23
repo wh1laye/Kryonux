@@ -28,6 +28,7 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `Failed to connect to mirrors.edge.kernel.org port 443`, `download failed` for `system/kmod-33` | the mirror is unreachable from the build host | use `cdn.kernel.org` in the `kmod` recipe in `kpkg-recipes`, then rerun with `RESUME=1` |
 | `тест не пройден: fallback entry lost the cmdline` | the test read only 4 lines of the entry, which now has `kernel_path` | the test reads 5 lines and checks `kernel_path` |
 | `error: no /usr/share/limine/BOOTIA32.EFI`, `install on ext4 failed` | the installer required a loader that the `limine` package does not build | the 32-bit loader is copied only when present |
+| `SMARTCOLS_2.40' not found`, then `/dev/vda is not a whole disk` | `lsblk` loaded the older library of the base from `x86_64-linux-gnu` | `mkiso-inside.sh` points it to the library in `/usr/lib` |
 
 ## Recipes (`kpkg-recipes`)
 

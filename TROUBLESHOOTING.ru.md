@@ -28,6 +28,7 @@
 | `Failed to connect to mirrors.edge.kernel.org port 443`, `download failed` для `system/kmod-33` | зеркало недоступно с машины сборки | в рецепте `kmod` в `kpkg-recipes` указать `cdn.kernel.org`, затем `RESUME=1` |
 | `тест не пройден: fallback entry lost the cmdline` | тест читал только 4 строки записи, а в ней появился `kernel_path` | тест читает 5 строк и проверяет `kernel_path` |
 | `error: no /usr/share/limine/BOOTIA32.EFI`, `install on ext4 failed` | установщик требовал загрузчик, который пакет `limine` не собирает | 32-битный загрузчик копируется, только если он есть |
+| `SMARTCOLS_2.40' not found`, затем `/dev/vda is not a whole disk` | `lsblk` брал старую библиотеку базы из `x86_64-linux-gnu` | `mkiso-inside.sh` направляет её на библиотеку из `/usr/lib` |
 
 ## Рецепты (`kpkg-recipes`)
 

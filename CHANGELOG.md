@@ -7,6 +7,8 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- ISO: the old `util-linux` libraries of the base point to the new ones, so `lsblk` runs and the installer sees the disk
+- `iso.yml`: the bootloader check turns on the Limine serial console, so its log shows the loader errors
 - Installer: `BOOTIA32.EFI` is optional, the `limine` package builds only the x86-64 UEFI loader
 - `test-kernel-userspace.sh`: the previous kernel entry check covers the new `kernel_path` line
 - ISO, installer, rescue, `kryonux-kernel`: Limine entries now really carry `kernel_path` next to `path`
