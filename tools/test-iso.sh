@@ -65,6 +65,7 @@ check "installer reads vmlinuz from the ISO boot directory" "grep -q 'BS=\${KRYO
 check "installer partitions uefi as gpt and bios as dos" "grep -q 'label: gpt' '$INS' && grep -q 'label: dos' '$INS'"
 check "installer does not require the 32-bit uefi loader" "! grep -q 'for f in .*BOOTIA32' '$INS'"
 check "iso build points the seed util-linux libraries at the new ones" "grep -q '^util_linux_libs$' '$HERE/iso/mkiso-inside.sh'"
+check "installer reads users and groups without getent" "! grep -q getent '$INS'"
 check "installer installs limine for uefi and bios" "grep -q 'BOOTX64.EFI' '$INS' && grep -q 'limine bios-install' '$INS'"
 check "installer checks a bios boot partition on gpt" "grep -q '21686148-6449-6E6F-744E-656564454649' '$INS'"
 check "installer boots without initramfs unless luks" "grep -q 'root=PARTUUID' '$INS' && grep -q 'rd.luks.uuid' '$INS' && grep -q 'module_path: boot():/initramfs.img' '$INS' && grep -q 'rm -f \"\$T/boot/initramfs.img\"' '$INS'"

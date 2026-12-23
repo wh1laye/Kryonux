@@ -52,7 +52,7 @@ in_live() { [ -f /media/cdrom/kryonux/rootfs.squashfs ]; }
 wait_net() {
   local n=0
   while [ "$n" -lt 30 ]; do
-    if getent hosts example.com >/dev/null 2>&1; then return 0; fi
+    if curl -s --max-time 5 -o /dev/null https://example.com; then return 0; fi
     n=$((n + 1))
     sleep 2
   done

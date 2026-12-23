@@ -202,6 +202,7 @@ util_linux_libs
 ldconfig
 lsblk --version >/dev/null || { ldd "$(command -v lsblk)" >&2; false; } || die "lsblk does not run, the util-linux libraries do not match"
 syslog_refresh
+getent group root >/dev/null || { say "warning: getent does not work"; ldd "$(command -v getent)" >&2 || true; grep -E '^(passwd|group|hosts):' /etc/nsswitch.conf >&2 || true; }
 say "installing the firewall"
 firewall_install
 say "installing the rescue tool"

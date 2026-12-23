@@ -7,6 +7,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- Installer: users and groups are read from `/etc/passwd` and `/etc/group`, because `getent` in the image aborts with `stack smashing detected`
 - ISO: the old `util-linux` library files of the base are removed, so `ldconfig` cannot restore them
 - ISO: the old `util-linux` libraries of the base point to the new ones, so `lsblk` runs and the installer sees the disk
 - `iso.yml`: the bootloader check turns on the Limine serial console, so its log shows the loader errors

@@ -530,11 +530,11 @@ rm -f "$T/etc/init.d/kryonux-smoke" "$T/etc/runlevels/default/kryonux-smoke" "$T
   "$T/etc/ssh/sshd_config.d/05-kryonux-live.conf" "$T/etc/machine-id" "$T/var/lib/dbus/machine-id"
 rm -f "$T"/etc/ssh/ssh_host_*
 if inroot id kryonux >/dev/null 2>&1; then inroot userdel -r kryonux >/dev/null 2>&1 || inroot userdel kryonux; fi
-for g in wheel users video audio netdev; do inroot getent group "$g" >/dev/null || inroot groupadd "$g"; done
-if inroot getent passwd "$USERN" >/dev/null 2>&1; then
+for g in wheel users video audio netdev; do grep -q "^$g:" "$T/etc/group" || inroot groupadd "$g"; done
+if grep -q "^$USERN:" "$T/etc/passwd"; then
   say "user $USERN is already in the image: $(grep "^$USERN:" "$T/etc/passwd" | head -n1)"
   inroot usermod -s "$LOGINSH" -aG wheel,users,video,audio,netdev "$USERN"
-  UH=$(inroot getent passwd "$USERN" | cut -d: -f6)
+  UH=$(awk -F: -v u="$USERN" '$1 == u { print $6; exit }' "$T/etc/passwd")
   [ -d "$T$UH" ] || { inroot install -d -m 0700 -o "$USERN" -g "$(inroot id -gn "$USERN")" "$UH"; cp -a "$T"/etc/skel/. "$T$UH"/ 2>/dev/null || true; inroot chown -R "$USERN:$(inroot id -gn "$USERN")" "$UH"; }
 else
   inroot useradd -m -G wheel,users,video,audio,netdev -s "$LOGINSH" "$USERN"
