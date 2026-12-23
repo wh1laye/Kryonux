@@ -7,6 +7,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- Installer: on btrfs without an initramfs the root device is named `/dev/root`, which does not exist, so `kpkg snapshot` could not mount the top level; a new `kryonux-devroot` service creates the link
+- ISO: the build stops early when `mkfs.btrfs` or `btrfs` does not run
+- `iso.yml`: the btrfs chain also runs when the ext4 chain fails, so one run shows both results
 - e2e: the upgrade step booted the UEFI Shell, because `-boot c` is ignored by OVMF and the disk was behind the shell in the saved boot order; the disk now has `bootindex=0`
 - e2e: OVMF kept the disk first in its boot order and ignored `-boot d`, so the rescue step booted the installed system; the CD now has `bootindex=0`
 - e2e: the rescue report did not reach the serial console, so its result lines could not be checked

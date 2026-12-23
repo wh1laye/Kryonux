@@ -485,6 +485,27 @@ else
   printf 'rc_parallel="YES"\n' >> "$T/etc/rc.conf"
 fi
 
+if [ "$FS" = btrfs ] && [ "$LUKS" = 0 ]; then
+  install -d "$T/etc/init.d" "$T/etc/runlevels/boot"
+  cat > "$T/etc/init.d/kryonux-devroot" <<'EOS'
+#!/sbin/openrc-run
+description="Link /dev/root to the root device for btrfs tools"
+
+depend() {
+	before localmount
+}
+
+start() {
+	[ -e /dev/root ] && return 0
+	uuid=$(awk '$2 == "/" && $1 ~ /^UUID=/ { print substr($1, 6); exit }' /etc/fstab)
+	dev=$(blkid -U "$uuid") || return 1
+	ln -s "$dev" /dev/root
+}
+EOS
+  chmod 755 "$T/etc/init.d/kryonux-devroot"
+  ln -sf /etc/init.d/kryonux-devroot "$T/etc/runlevels/boot/kryonux-devroot"
+fi
+
 say "removing live traces and creating users"
 mount --rbind /dev "$T/dev"; mount --make-rslave "$T/dev"
 mount -t proc proc "$T/proc"

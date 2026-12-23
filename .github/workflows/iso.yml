@@ -247,7 +247,7 @@ jobs:
 
       - name: цепочка e2e btrfs (UEFI)
         id: chain_btrfs
-        if: ${{ inputs.install_test_btrfs }}
+        if: ${{ !cancelled() && inputs.install_test_btrfs && (success() || steps.chain_ext4.outcome == 'failure') }}
         timeout-minutes: 140
         env:
           VERSION: ${{ inputs.version }}

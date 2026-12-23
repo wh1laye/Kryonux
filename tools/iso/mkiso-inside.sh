@@ -256,6 +256,7 @@ db_prune_docs
 seed_libs
 ldconfig
 lsblk --version >/dev/null || { ldd "$(command -v lsblk)" >&2; false; } || die "lsblk does not run, the util-linux libraries do not match"
+mkfs.btrfs --version >/dev/null && btrfs --version >/dev/null || die "btrfs-progs does not run"
 syslog_refresh
 getent group root >/dev/null || { ldd "$(command -v getent)" >&2; false; } || die "getent does not work, the C libraries do not match"
 say "installing the firewall"
