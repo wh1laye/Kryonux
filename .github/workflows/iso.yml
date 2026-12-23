@@ -58,7 +58,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -140,6 +140,16 @@ jobs:
           sudo -E env WORK=/mnt/iso OUT="$PWD/out" VERSION="$VERSION" KVER="$KVER" KRYONK_VER="$KRYONK_VER" BASE="$PWD/dl/kryonux-stage3-amd64-$BASE_VERSION.tar.xz" \
             bash tools/mkiso.sh 2>&1 | tee "$RUNNER_TEMP/build.log"
           ls -lh out
+
+      - name: доступ к kvm
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+            sudo udevadm settle
+          fi
+          if [ -w /dev/kvm ]; then echo "kvm доступен"; else echo "::warning::kvm недоступен, qemu будет работать в режиме tcg и заметно медленнее"; fi
 
       - name: проверочная загрузка в qemu
         id: smoke
@@ -229,7 +239,7 @@ jobs:
       - name: цепочка e2e ext4 (UEFI)
         id: chain_ext4
         if: ${{ inputs.install_test }}
-        timeout-minutes: 90
+        timeout-minutes: 140
         env:
           VERSION: ${{ inputs.version }}
           E2E_LOGS: ${{ github.workspace }}/e2e-logs
@@ -241,7 +251,7 @@ jobs:
       - name: цепочка e2e btrfs (UEFI)
         id: chain_btrfs
         if: ${{ inputs.install_test_btrfs }}
-        timeout-minutes: 90
+        timeout-minutes: 140
         env:
           VERSION: ${{ inputs.version }}
           E2E_LOGS: ${{ github.workspace }}/e2e-logs

@@ -74,7 +74,10 @@ reject() {
 qrun() {
   local limit=$1 log=$2
   shift 2
-  timeout "$limit" qemu-system-x86_64 "${ACCEL[@]}" -cpu max -smp 2 -display none -serial stdio -no-reboot "$@" > "$log" 2>&1
+  local rc=0
+  [ "${#ACCEL[@]}" -gt 0 ] || limit=$((limit * 3))
+  timeout "$limit" qemu-system-x86_64 "${ACCEL[@]}" -cpu max -smp 2 -display none -serial stdio -no-reboot "$@" > "$log" 2>&1 || rc=$?
+  [ "$rc" != 124 ] || echo "e2e: qemu timed out after ${limit}s, log $log"
   return 0
 }
 

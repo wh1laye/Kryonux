@@ -7,6 +7,8 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- `iso.yml`: the runner gets access to `/dev/kvm`, without it QEMU ran in software emulation and the test install hit its time limit
+- e2e: without KVM the QEMU time limits are three times longer, a time-out is named in the log; the chain step and job limits are raised
 - ISO: the initramfs gets its own `ld.so.cache` and the program loader paths, so `bash` finds `libreadline.so.8`; the build checks every program in it
 - ISO: the loader in `/lib64` is switched together with `libc`, through the new loader, so no program runs with a mixed pair
 - ISO: the whole `glibc` of the base points to the new one, the new loader with the old `libc.so.6` crashed programs
