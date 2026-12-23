@@ -27,7 +27,7 @@ case $MARCH in x86-64|x86-64-v2|x86-64-v3|x86-64-v4) ;; *) die "MARCH: x86-64, x
 [ "$(uname -m)" = x86_64 ] || die "x86_64 is required"
 for c in curl tar xz sha256sum unshare mount chroot awk; do command -v "$c" >/dev/null || die "missing command: $c"; done
 case $WORK in /|/usr*|/etc*|/home|/root|/var|/boot) die "unsafe work directory: $WORK" ;; esac
-for f in iso/init iso/mkiso-inside.sh iso/kryonux-install iso/kryonux-rescue iso/kryonux-e2e iso/kryonux-kernel iso/kryonux-secureboot iso/kryonux-uki iso/kryonux-tpm2 iso/dracut-tpm2/module-setup.sh iso/dracut-tpm2/kryonux-tpm2-unlock.sh iso/sysctl-perf.conf stage3/kryonux-audit stage3/nftables.initd stage3/nftables.conf stage3/nftables.local stage3/syslog-ng.initd; do
+for f in iso/init iso/mkiso-inside.sh iso/kryonux-install iso/kryonux-rescue iso/kryonux-e2e iso/kryonux-kernel iso/kryonux-secureboot iso/kryonux-uki iso/kryonux-tpm2 iso/dracut-tpm2/module-setup.sh iso/dracut-tpm2/kryonux-tpm2-unlock.sh iso/sysctl-perf.conf stage3/kryonux-audit stage3/nftables.initd stage3/nftables.conf stage3/nftables.local stage3/syslog-ng.initd stage3/dhcpcd.initd; do
   [ -f "$HERE/$f" ] || die "no $HERE/$f"
 done
 
@@ -103,7 +103,13 @@ mkdir -p "$ROOT/var/tmp/isosrc" "$ROOT/var/tmp/isofiles"
 cp "$WORK/kryonk/$CK-vmlinuz" "$WORK/kryonk/$CK-modules.tar.zst" "$WORK/kryonk/$CK-config" "$WORK/kryonk/$CK-krel.txt" "$ROOT/var/tmp/isosrc/"
 cp -R "$HERE"/iso/. "$ROOT/var/tmp/isofiles/"
 cp "$HERE/stage3/kryonux-audit" "$ROOT/var/tmp/isofiles/"
-cp "$HERE/stage3/nftables.initd" "$HERE/stage3/nftables.conf" "$HERE/stage3/nftables.local" "$HERE/stage3/syslog-ng.initd" "$ROOT/var/tmp/isofiles/"
+cp "$HERE/stage3/nftables.initd" "$HERE/stage3/nftables.conf" "$HERE/stage3/nftables.local" "$HERE/stage3/syslog-ng.initd" "$HERE/stage3/dhcpcd.initd" "$ROOT/var/tmp/isofiles/"
+CA=
+for f in /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt /etc/ssl/ca-bundle.pem; do
+  if [ -s "$f" ]; then CA=$f; break; fi
+done
+[ -n "$CA" ] || die "no CA bundle on the build host, install ca-certificates"
+cp -L "$CA" "$ROOT/var/tmp/isofiles/ca-certificates.crt"
 
 enter() {
   unshare -m sh -c '

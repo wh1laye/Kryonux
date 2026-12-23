@@ -184,6 +184,22 @@ firewall_install() {
   ln -sf /etc/init.d/nftables /etc/runlevels/default/nftables
 }
 
+network_install() {
+  [ -f "$ISOFILES/dhcpcd.initd" ] || die "no dhcpcd.initd"
+  command -v dhcpcd >/dev/null || die "no dhcpcd in the base, the dhcpcd package is missing"
+  if [ ! -f /etc/init.d/dhcpcd ]; then install -Dm755 "$ISOFILES/dhcpcd.initd" /etc/init.d/dhcpcd; fi
+  install -d /etc/runlevels/default
+  ln -sf /etc/init.d/dhcpcd /etc/runlevels/default/dhcpcd
+}
+
+ca_install() {
+  if [ ! -s /etc/ssl/certs/ca-certificates.crt ]; then
+    [ -s "$ISOFILES/ca-certificates.crt" ] || die "no CA bundle"
+    install -Dm644 "$ISOFILES/ca-certificates.crt" /etc/ssl/certs/ca-certificates.crt
+  fi
+  [ -s /etc/ssl/cert.pem ] || ln -sfn certs/ca-certificates.crt /etc/ssl/cert.pem
+}
+
 syslog_refresh() {
   [ -f /etc/init.d/syslog-ng ] || return 0
   install -m755 "$ISOFILES/syslog-ng.initd" /etc/init.d/syslog-ng
@@ -228,6 +244,8 @@ syslog_refresh
 getent group root >/dev/null || { ldd "$(command -v getent)" >&2; false; } || die "getent does not work, the C libraries do not match"
 say "installing the firewall"
 firewall_install
+network_install
+ca_install
 say "installing the rescue tool"
 rescue_install
 say "installing kernel modules"

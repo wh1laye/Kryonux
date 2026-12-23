@@ -7,6 +7,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- ISO: the base has no OpenRC script for `dhcpcd`, so neither the live nor the installed system had network; the ISO adds `/etc/init.d/dhcpcd` and enables it
+- ISO: the base has no CA certificates, so HTTPS failed; the ISO takes the bundle from the build host
+- e2e: smoke checks the `dhcpcd` service and the CA bundle, a network failure prints addresses, routes, DNS and the `curl` error
 - `iso.yml`: the runner gets access to `/dev/kvm`, without it QEMU ran in software emulation and the test install hit its time limit
 - e2e: without KVM the QEMU time limits are three times longer, a time-out is named in the log; the chain step and job limits are raised
 - ISO: the initramfs gets its own `ld.so.cache` and the program loader paths, so `bash` finds `libreadline.so.8`; the build checks every program in it

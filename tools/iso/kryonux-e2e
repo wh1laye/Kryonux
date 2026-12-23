@@ -66,6 +66,8 @@ phase_smoke() {
   if command -v kryntal >/dev/null; then kryntal -c true || fail "smoke: kryntal does not start"; fi
   [ -x /usr/sbin/kryonux-install ] || fail "smoke: no installer"
   [ -x /usr/sbin/kryonux-rescue ] || fail "smoke: no rescue tool"
+  [ -x /etc/init.d/dhcpcd ] || fail "smoke: no dhcpcd service"
+  [ -s /etc/ssl/certs/ca-certificates.crt ] || fail "smoke: no CA certificates"
   emit "booted openrc"
   emit "smoke ok"
   finish
@@ -97,7 +99,10 @@ phase_upgrade() {
   emit "booted installed system $FS"
   emit "booted openrc"
   command -v kpkg >/dev/null || fail "upgrade: no kpkg"
-  wait_net || fail "upgrade: no network"
+  if ! wait_net; then
+    { ip addr; ip route; cat /etc/resolv.conf; rc-service dhcpcd status; curl -sS --max-time 5 -o /dev/null https://example.com; date; } > "$TTY" 2>&1
+    fail "upgrade: no network"
+  fi
   local n=0
   until kpkg sync; do
     n=$((n + 1))
