@@ -187,7 +187,7 @@ firewall_install() {
 network_install() {
   [ -f "$ISOFILES/dhcpcd.initd" ] || die "no dhcpcd.initd"
   command -v dhcpcd >/dev/null || die "no dhcpcd in the base, the dhcpcd package is missing"
-  if [ ! -f /etc/init.d/dhcpcd ]; then install -Dm755 "$ISOFILES/dhcpcd.initd" /etc/init.d/dhcpcd; fi
+  install -Dm755 "$ISOFILES/dhcpcd.initd" /etc/init.d/dhcpcd
   install -d /etc/runlevels/default
   ln -sf /etc/init.d/dhcpcd /etc/runlevels/default/dhcpcd
 }

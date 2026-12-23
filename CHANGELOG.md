@@ -7,6 +7,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- ISO: `udevd` does not run in the system, so `dhcpcd` ignored every interface and there was no network; the service starts it with `--nodev` when `udevd` is absent, and the ISO always installs this script
+- Installer: a loopback-only `resolv.conf` copied from the live system is replaced with a public resolver
+- `iso.yml`: the BIOS boot path test edited the ISO without replaying the boot records, so it could not boot; BIOS and UEFI now use the same replayed image
 - ISO: the base has no OpenRC script for `dhcpcd`, so neither the live nor the installed system had network; the ISO adds `/etc/init.d/dhcpcd` and enables it
 - ISO: the base has no CA certificates, so HTTPS failed; the ISO takes the bundle from the build host
 - e2e: smoke checks the `dhcpcd` service and the CA bundle, a network failure prints addresses, routes, DNS and the `curl` error

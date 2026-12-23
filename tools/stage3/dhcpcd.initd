@@ -5,6 +5,10 @@ command_args="-B -q"
 command_background=yes
 pidfile="/run/dhcpcd-openrc.pid"
 
+start_pre() {
+	[ -S /run/udev/control ] || command_args="$command_args --nodev"
+}
+
 depend() {
 	provide net
 	need localmount

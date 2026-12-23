@@ -492,7 +492,7 @@ mount --rbind /sys "$T/sys"; mount --make-rslave "$T/sys"
 mount -t tmpfs tmpfs "$T/run"
 rm -f "$T/etc/resolv.conf"
 cat /etc/resolv.conf > "$T/etc/resolv.conf" 2>/dev/null || true
-grep -q '^nameserver' "$T/etc/resolv.conf" || echo 'nameserver 1.1.1.1' > "$T/etc/resolv.conf"
+grep '^nameserver' "$T/etc/resolv.conf" | grep -qvE '[[:space:]](127\.|::1)' || echo 'nameserver 1.1.1.1' > "$T/etc/resolv.conf"
 inroot() { chroot "$T" /usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root TERM="${TERM:-linux}" LANG=C.UTF-8 "$@"; }
 
 if [ "$LUKS" = 0 ]; then rm -f "$T/boot/initramfs.img"; fi
