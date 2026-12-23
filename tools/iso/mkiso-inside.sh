@@ -190,7 +190,9 @@ util_linux_libs() {
     new=$(readlink -f "$root/usr/lib/$n")
     for d in "$root/lib/x86_64-linux-gnu" "$root/usr/lib/x86_64-linux-gnu"; do
       [ -e "$d/$n" ] || [ -L "$d/$n" ] || continue
-      [ "$d/$n" -ef "$new" ] || ln -sfn "${new#"$root"}" "$d/$n"
+      [ "$d" -ef "${new%/*}" ] && continue
+      rm -f "$d/$n".*
+      ln -sfn "${new#"$root"}" "$d/$n"
     done
   done
 }
@@ -198,7 +200,7 @@ util_linux_libs() {
 kernel_hardening
 util_linux_libs
 ldconfig
-lsblk --version >/dev/null || die "lsblk does not run, the util-linux libraries do not match"
+lsblk --version >/dev/null || { ldd "$(command -v lsblk)" >&2; false; } || die "lsblk does not run, the util-linux libraries do not match"
 syslog_refresh
 say "installing the firewall"
 firewall_install
