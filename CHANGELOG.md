@@ -7,6 +7,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- Installer: `BOOTIA32.EFI` is optional, the `limine` package builds only the x86-64 UEFI loader
 - `test-kernel-userspace.sh`: the previous kernel entry check covers the new `kernel_path` line
 - ISO, installer, rescue, `kryonux-kernel`: Limine entries now really carry `kernel_path` next to `path`
 - ISO: the build installs the current `syslog-ng.initd` over the one from an older stage 3 base

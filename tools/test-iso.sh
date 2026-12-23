@@ -63,6 +63,7 @@ check "ISO is BIOS and UEFI bootable" "grep -q 'limine-bios-cd.bin' '$MI' && gre
 check "ISO writes sha256 of rootfs.squashfs for kryonux.verify" "grep -q 'rootfs.squashfs.sha256' '$MI'"
 check "installer reads vmlinuz from the ISO boot directory" "grep -q 'BS=\${KRYONUX_BOOTSRC:-/media/cdrom/boot}' '$INS'"
 check "installer partitions uefi as gpt and bios as dos" "grep -q 'label: gpt' '$INS' && grep -q 'label: dos' '$INS'"
+check "installer does not require the 32-bit uefi loader" "! grep -q 'for f in .*BOOTIA32' '$INS'"
 check "installer installs limine for uefi and bios" "grep -q 'BOOTX64.EFI' '$INS' && grep -q 'limine bios-install' '$INS'"
 check "installer checks a bios boot partition on gpt" "grep -q '21686148-6449-6E6F-744E-656564454649' '$INS'"
 check "installer boots without initramfs unless luks" "grep -q 'root=PARTUUID' '$INS' && grep -q 'rd.luks.uuid' '$INS' && grep -q 'module_path: boot():/initramfs.img' '$INS' && grep -q 'rm -f \"\$T/boot/initramfs.img\"' '$INS'"

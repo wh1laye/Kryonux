@@ -78,7 +78,7 @@ for c in sfdisk wipefs blkid lsblk findmnt mount umount unsquashfs mkfs.vfat mkf
 done
 [ -f "$SQ" ] || die "no $SQ, boot from the kryonux live iso"
 [ -f "$BS/vmlinuz" ] || die "no $BS/vmlinuz"
-for f in limine-bios.sys BOOTX64.EFI BOOTIA32.EFI; do [ -f "$LS/$f" ] || die "no $LS/$f"; done
+for f in limine-bios.sys BOOTX64.EFI; do [ -f "$LS/$f" ] || die "no $LS/$f"; done
 MARK=.kryonux-install-incomplete
 if findmnt -rn "$T" >/dev/null 2>&1; then
   if [ -e "$T/$MARK" ]; then
@@ -462,7 +462,9 @@ if [ "$FW" = uefi ]; then
     cp -p "$T/boot/EFI/BOOT/BOOTX64.EFI" "$T/boot/EFI/BOOT/BOOTX64.EFI.bak"
   fi
   install -D -m644 "$LS/BOOTX64.EFI" "$T/boot/EFI/BOOT/BOOTX64.EFI"
-  install -D -m644 "$LS/BOOTIA32.EFI" "$T/boot/EFI/BOOT/BOOTIA32.EFI"
+  if [ -f "$LS/BOOTIA32.EFI" ]; then
+    install -D -m644 "$LS/BOOTIA32.EFI" "$T/boot/EFI/BOOT/BOOTIA32.EFI"
+  fi
 else
   install -m644 "$LS/limine-bios.sys" "$T/boot/limine/limine-bios.sys"
   limine bios-install "$DISK" >/dev/null || die "limine bios-install failed on $DISK, for gpt create a bios boot partition"
