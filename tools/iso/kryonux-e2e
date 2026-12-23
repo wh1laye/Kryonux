@@ -136,7 +136,7 @@ phase_rescue() {
   emit "booted rescue entry"
   [ -b "$DISK" ] || fail "rescue: no disk $DISK"
   kryonux-rescue --auto --root "$(first_root)" > /var/log/kryonux-e2e-rescue.log 2>&1 || { tail -n 40 /var/log/kryonux-e2e-rescue.log > "$TTY" 2>/dev/null; fail "rescue failed"; }
-  cat /var/log/kryonux-e2e-rescue.log
+  cat /var/log/kryonux-e2e-rescue.log > "$TTY" 2>/dev/null
   grep -q 'kryonux-rescue: auto doctor ok' /var/log/kryonux-e2e-rescue.log || fail "rescue: kpkg doctor --fix did not pass"
   if [ "$FS" = btrfs ]; then
     grep -q 'kryonux-rescue: auto rollback ok' /var/log/kryonux-e2e-rescue.log || fail "rescue: kpkg rollback did not pass"

@@ -100,6 +100,10 @@ smoke() {
   echo "smoke: ok"
 }
 
+cdboot() {
+  CDARGS=(-drive "file=$1,media=cdrom,if=none,id=cd0,readonly=on" -device "ide-cd,drive=cd0,bootindex=0")
+}
+
 patch_iso_conf() {
   local iso=$1 out=$2 rescue=$3 conf=$WORK/limine.conf
   xorriso -osirrox on -indev "$iso" -extract /limine.conf "$conf" >/dev/null 2>&1 || die "no limine.conf in the ISO"
@@ -122,7 +126,8 @@ chain_fs() {
   qemu-img create -f raw "$disk" 6G >/dev/null || die "cannot create the disk"
   make_plan "$WORK/plan-install.iso" install "$fs"
   l=$LOGS/e2e-$fs-install.log
-  qrun 1800 "$l" -m 3072 "${FWARGS[@]}" -cdrom "$WORK/live.iso" -boot d \
+  cdboot "$WORK/live.iso"
+  qrun 1800 "$l" -m 3072 "${FWARGS[@]}" "${CDARGS[@]}" \
     -drive "file=$disk,format=raw,if=virtio" -drive "file=$WORK/plan-install.iso,format=raw,if=virtio,readonly=on"
   reject "$l" "install $fs" || return 1
   expect "$l" 'kryonux-e2e: firmware uefi' "install $fs" || return 1
@@ -141,7 +146,8 @@ chain_fs() {
 
   make_plan "$WORK/plan-rescue.iso" rescue "$fs"
   l=$LOGS/e2e-$fs-rescue.log
-  qrun 900 "$l" -m 2048 "${FWARGS[@]}" -cdrom "$WORK/rescue.iso" -boot d -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
+  cdboot "$WORK/rescue.iso"
+  qrun 900 "$l" -m 2048 "${FWARGS[@]}" "${CDARGS[@]}" -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
     -drive "file=$disk,format=raw,if=virtio" -drive "file=$WORK/plan-rescue.iso,format=raw,if=virtio,readonly=on"
   reject "$l" "rescue $fs" || return 1
   expect "$l" 'kryonux-e2e: booted rescue entry' "rescue $fs" || return 1
