@@ -31,6 +31,7 @@
 | `SMARTCOLS_2.40' not found`, затем `/dev/vda is not a whole disk` | `lsblk` брал старую библиотеку базы из `x86_64-linux-gnu` | `mkiso-inside.sh` направляет её на библиотеку из `/usr/lib` |
 | `stack smashing detected`, затем `group 'wheel' already exists` при установке | `getent` в образе аварийно завершается | установщик читает `/etc/passwd` и `/etc/group` |
 | `warning: getent does not work`, `stack smashing detected` | новый загрузчик брал старую `libc.so.6` из `x86_64-linux-gnu` | `mkiso-inside.sh` направляет её на `/usr/lib` |
+| `libreadline.so.8: cannot open shared object file`, `Attempted to kill init` | новый загрузчик без кэша не ищет в `x86_64-linux-gnu` | `mkiso-inside.sh` пишет `ld.so.cache` в initramfs и запускает в нём каждую программу |
 
 ## Рецепты (`kpkg-recipes`)
 

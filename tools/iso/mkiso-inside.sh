@@ -77,11 +77,17 @@ initramfs_build() {
   for b in bash mount umount blkid sleep switch_root cat mkdir sha256sum find grep; do
     command -v "$b" >/dev/null || die "no $b for the initramfs"
     cp -L "$(command -v "$b")" "$r/bin/$b"
-    ldd "$(command -v "$b")" 2>/dev/null | awk '/=> \//{print $3} /^\t?\/lib/{print $1}' | while read -r lib; do
+    ldd "$(command -v "$b")" 2>/dev/null | awk '$1 ~ /^\//{print $1} $2 == "=>" && $3 ~ /^\//{print $3}' | while read -r lib; do
       [ -f "$lib" ] && install -D -m755 "$(readlink -f "$lib")" "$r$lib"
     done
   done
   ln -sf bash "$r/bin/sh"
+  mkdir -p "$r/etc"
+  printf '%s\n' /usr/lib /lib/x86_64-linux-gnu /usr/lib/x86_64-linux-gnu > "$r/etc/ld.so.conf"
+  ldconfig -r "$r" || die "no library cache for the initramfs"
+  for b in bash mount umount blkid sleep switch_root cat mkdir sha256sum find grep; do
+    chroot "$r" "/bin/$b" --version >/dev/null || die "$b does not run in the initramfs"
+  done
   install -m755 "$ISOFILES/init" "$r/init"
   ( cd "$r" && find . | cpio -o -H newc --quiet | zstd -19 -q -c ) > "$ISOOUT/boot/initramfs.img" || die "initramfs was not created"
   [ -s "$ISOOUT/boot/initramfs.img" ] || die "initramfs is empty"

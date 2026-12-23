@@ -31,6 +31,7 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `SMARTCOLS_2.40' not found`, then `/dev/vda is not a whole disk` | `lsblk` loaded the older library of the base from `x86_64-linux-gnu` | `mkiso-inside.sh` points it to the library in `/usr/lib` |
 | `stack smashing detected`, then `group 'wheel' already exists` during installation | `getent` of the image aborts | the installer reads `/etc/passwd` and `/etc/group` |
 | `warning: getent does not work`, `stack smashing detected` | the new loader loaded the old `libc.so.6` from `x86_64-linux-gnu` | `mkiso-inside.sh` points it to `/usr/lib` |
+| `libreadline.so.8: cannot open shared object file`, `Attempted to kill init` | the new loader does not search `x86_64-linux-gnu` without a cache | `mkiso-inside.sh` writes `ld.so.cache` into the initramfs and runs each program in it |
 
 ## Recipes (`kpkg-recipes`)
 
