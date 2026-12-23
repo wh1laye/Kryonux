@@ -236,7 +236,23 @@ seed_libs() {
   [ ${#old[@]} = 0 ] || "$ld" --library-path "$root/usr/lib" "$rm_bin" -f "${old[@]}"
 }
 
+db_prune_docs() {
+  local root=${1:-} f p
+  for f in "$root"/var/db/kpkg/installed/*/*/*/files; do
+    [ -f "$f" ] || continue
+    while IFS= read -r p; do
+      case $p in
+        usr/share/man/*|usr/share/doc/*|usr/share/info/*) [ -e "$root/$p" ] || [ -L "$root/$p" ] || continue ;;
+      esac
+      printf '%s\n' "$p"
+    done < "$f" > "$f.new"
+    cat "$f.new" > "$f"
+    rm -f "$f.new"
+  done
+}
+
 kernel_hardening
+db_prune_docs
 seed_libs
 ldconfig
 lsblk --version >/dev/null || { ldd "$(command -v lsblk)" >&2; false; } || die "lsblk does not run, the util-linux libraries do not match"

@@ -7,6 +7,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- ISO: the base lists manual and info pages in the `kpkg` database but does not ship them, so `kpkg doctor` failed; the ISO build drops the missing entries
+- Stage 3: removing the seed deleted the documentation installed by `kpkg`; only files no package owns are removed now
+- e2e: the `kpkg doctor` output goes to the serial console when it fails
 - ISO: `udevd` does not run in the system, so `dhcpcd` ignored every interface and there was no network; the service starts it with `--nodev` when `udevd` is absent, and the ISO always installs this script
 - Installer: a loopback-only `resolv.conf` copied from the live system is replaced with a public resolver
 - `iso.yml`: the BIOS boot path test edited the ISO without replaying the boot records, so it could not boot; BIOS and UEFI now use the same replayed image

@@ -57,10 +57,22 @@ seed_root() {
   SEEDED=1
 }
 
+remove_seed_docs() {
+  local d p owned
+  owned=$(mktemp) || die "mktemp failed"
+  cat "$ROOT"/var/db/kpkg/installed/*/*/*/files 2>/dev/null | LC_ALL=C sort -u > "$owned"
+  for d in usr/share/doc usr/share/man usr/share/info; do
+    [ -d "$ROOT/$d" ] || continue
+    ( cd "$ROOT" && find "$d" ! -type d | LC_ALL=C sort | LC_ALL=C comm -23 - "$owned" ) | while IFS= read -r p; do rm -f "$ROOT/$p"; done
+  done
+  rm -f "$owned"
+}
+
 unseed() {
   say "removing the seed package manager"
   rm -rf "$ROOT/var/lib/dpkg" "$ROOT/var/lib/apt" "$ROOT/var/cache/apt" "$ROOT/var/log/apt" \
-    "$ROOT/etc/apt" "$ROOT/etc/dpkg" "$ROOT/usr/share/doc" "$ROOT/usr/share/man" "$ROOT/usr/share/info"
+    "$ROOT/etc/apt" "$ROOT/etc/dpkg"
+  remove_seed_docs
   for b in apt apt-get apt-cache apt-config apt-key apt-mark apt-cdrom dpkg dpkg-deb dpkg-query dpkg-divert dpkg-split dpkg-trigger dpkg-statoverride dpkg-maintscript-helper; do
     rm -f "$ROOT/usr/bin/$b" "$ROOT/usr/sbin/$b"
   done

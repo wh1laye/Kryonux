@@ -116,7 +116,8 @@ phase_upgrade() {
     kpkg snapshot e2e || fail "kpkg snapshot failed"
     emit "kpkg snapshot ok"
   fi
-  kpkg doctor || fail "kpkg doctor failed"
+  local dlog=/var/log/kryonux-e2e-doctor.log
+  kpkg doctor > "$dlog" 2>&1 || { tail -n 60 "$dlog" > "$TTY" 2>/dev/null; fail "kpkg doctor failed"; }
   emit "upgrade ok"
   finish
 }
