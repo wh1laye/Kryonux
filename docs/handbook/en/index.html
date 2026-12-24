@@ -90,7 +90,7 @@
 <p>There is no graphics. Scripts for secure boot with your own keys, a signed uki and luks2 with tpm2 exist (see 5.6), but they have not been tested on real hardware yet. AppArmor is built into the kernel, no profiles are shipped. A cis check profile exists, selinux does not. Honestly: no system is unhackable, Kryonux gives a hardened baseline, not a guarantee.</p>
 <h2 id="prep">2. Preparation</h2>
 <h3 id="s2-1">2.1 Writing the iso to a stick</h3>
-<p>Ready-made binary images are not published yet: they will appear in GitHub Releases after stage 3 v0.0.1 is stable. For now the ISO is built from source with <code>tools/iso/</code>. When an image is published, download the iso and checksum from the <a href="../../releases/">releases</a> page and verify:</p>
+<p>The live ISO 0.0.1 is published in GitHub Releases; it can also be built from source with <code>tools/iso/</code>. Download the iso and checksum from the <a href="../../releases/">releases</a> page and verify:</p>
 <pre><code>sha256sum -c kryonux-live-amd64-0.0.1.iso.sha256</code></pre>
 <p>Write the image to the stick (careful: pick the stick, its data will be erased):</p>
 <pre><code>sudo dd if=kryonux-live-amd64-0.0.1.iso of=/dev/sdX bs=4M status=progress conv=fsync</code></pre>
@@ -186,7 +186,6 @@ df -h</code></pre>
 <p>Quit (<code>q</code>) unmounts everything; then remove the stick and run <code>reboot</code>. For an encrypted disk the script asks for the passphrase. You can name the partition yourself: <code>doas kryonux-rescue --root /dev/nvme0n1p2</code>.</p>
 <h2 id="errors">8. Errors and fixes</h2>
 <div class="sc"><table><tr><th>Problem</th><th>What to do</th></tr>
-<tr><td>Installer says mkfs.btrfs is missing</td><td>This iso has no btrfs-progs, choose ext4</td></tr>
 <tr><td>Installer sees no disk</td><td>Check <code>lsblk</code>. The iso media is excluded on purpose</td></tr>
 <tr><td>UEFI does not boot after install</td><td>Pick the disk in the firmware boot menu. The file must be at <code>/boot/EFI/BOOT/BOOTX64.EFI</code></td></tr>
 <tr><td>Kernel panic: unable to mount root</td><td>Compare <code>root=PARTUUID=</code> in <code>limine.conf</code> with <code>blkid</code>. Controllers other than sata, nvme, virtio and usb storage may need your own kernel, see 7</td></tr>
@@ -195,7 +194,7 @@ df -h</code></pre>
 <tr><td>A package failed to build</td><td><code>doas kpkg sync</code> and retry. If it fails, post the last log lines on the forum</td></tr>
 </table></div>
 <h3 id="s8-1">Known issues</h3>
-<ul><li>Ready-made images are not published yet, the ISO is built from source</li><li>Secure Boot with own keys, signed UKI and LUKS2 with TPM2 are not tested on real hardware</li><li>Snapshots and kpkg rollback work only on btrfs; on ext4 make backups</li><li>Disk controllers other than sata, nvme, virtio and usb may need your own kernel</li><li>AppArmor profiles are not shipped and the kryonk kernel has not been independently audited</li></ul>
+<ul><li>The ready-made live ISO 0.0.1 is published in releases and can also be built from source</li><li>Secure Boot with own keys, signed UKI and LUKS2 with TPM2 are not tested on real hardware</li><li>Snapshots and kpkg rollback work only on btrfs; on ext4 make backups</li><li>Disk controllers other than sata, nvme, virtio and usb may need your own kernel</li><li>AppArmor profiles are not shipped and the kryonk kernel has not been independently audited</li></ul>
 <h2 id="cheat">9. Cheat sheet</h2>
 <div class="sc"><table><tr><th>Command</th><th>What it does</th></tr>
 <tr><td><code>doas kryonux-install</code></td><td>Install to disk</td></tr>
@@ -500,7 +499,7 @@ duration_min = 2000</code></pre>
 <h3 id="s10-1">Can it run on a server</h3>
 <p>Yes, with honest limits in mind: updates are manual. kpkg update verifies signatures, but no apparmor profiles or userspace tools are shipped: you add and enable your own. For critical systems judge the risks yourself.</p>
 <h3 id="s10-2">Where to download the image</h3>
-<p>The live iso and checksums are published in the releases on the <a href="../../releases/">releases</a> page, the current project version is 0.0.0. The installer is already inside the image, no separate archives are needed.</p>
+<p>The live iso and checksums are published in the releases on the <a href="../../releases/">releases</a> page, the current project version is 0.0.1. The installer is already inside the image, no separate archives are needed.</p>
 <h3 id="s10-3">Is secure boot available</h3>
 <p>The scripts exist: KRYONUX_SECUREBOOT=1 in the installer and the kryonux-secureboot command (own keys, signed limine, kernel hashes). A signed unified kernel image is added with KRYONUX_UKI=1. This chain has not been tested on real hardware yet.</p>
 <footer>

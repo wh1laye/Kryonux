@@ -31,7 +31,7 @@ Kryonux is an independent Linux distribution built from scratch on an LFS-style 
 | 🍳 **kpkg-recipes** | Package recipes in `.kpkg` format | [separate repository](https://github.com/wh1laye/kpkg-recipes) |
 | 🐚 **Kryntal** | Kryonux command shell: Flow, Context, Recovery, `/bin/sh` fallback | [kryntal/README.md](kryntal/README.md) |
 | 🗜️ **Stage 3** | Minimal base root filesystem archive | `kryonux-stage3-amd64-0.0.1.tar.xz` |
-| 💿 **Live ISO** | Bootable installer image, built from source for now, see Quick start | `kryonux-live-amd64-0.0.1.iso` |
+| 💿 **Live ISO** | Bootable installer image, published in Releases | `kryonux-live-amd64-0.0.1.iso` |
 
 ## 🛡️ Highlights
 
@@ -45,7 +45,7 @@ Kryonux is an independent Linux distribution built from scratch on an LFS-style 
 
 ## 🚀 Quick start
 
-> **Status:** ready-made binary images are not published yet. They will appear in [Releases](https://github.com/wh1laye/Kryonux/releases) after stage 3 `v0.0.1` is stable. Until then the ISO is built from source with the scripts in `tools/iso/` (entry point `tools/mkiso.sh`). Requirements: x86_64, 2 GB RAM, 10 GB disk (20 GB to build packages), UEFI or Legacy BIOS.
+> **Status:** the live ISO 0.0.1 is published in [Releases](https://github.com/wh1laye/Kryonux/releases). It can also be built from source with the scripts in `tools/iso/` (entry point `tools/mkiso.sh`). Requirements: x86_64, 2 GB RAM, 10 GB disk (20 GB to build packages), UEFI or Legacy BIOS.
 
 1. Build the image from source (`bash tools/mkiso.sh`), or wait for a published image.
 2. When a binary image is published, download `kryonux-live-amd64-0.0.1.iso` with its `.sha256` and `.minisig` files and verify it:
@@ -148,12 +148,10 @@ The recipe tree has its own checks in [kpkg-recipes](https://github.com/wh1laye/
 
 ## ⚠️ Known issues
 
-- Ready-made images are not published yet; the ISO is built from source
 - Secure Boot with own keys, signed UKI and LUKS2 with TPM2 are not tested on real hardware
 - AppArmor is built into the kernel, no profiles are shipped
 - `kpkg` snapshots and `kpkg rollback` need btrfs; on ext4 use backups
 - Storage controllers other than SATA, NVMe, virtio and USB storage may need your own kernel
-- The ISO has no `btrfs-progs`, choose ext4 in the installer
 - `kryonk` has not been independently audited
 
 ## 🖥️ Supported hardware

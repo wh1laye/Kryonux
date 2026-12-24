@@ -87,7 +87,7 @@ async function render(){
 
   if(!path.length){
     app.innerHTML='<p class="crumbs">releases</p><h1>релизы</h1><p class="mu">архивы и образы Kryonux. файлы хранятся в github releases и скачиваются напрямую оттуда.</p><div class="rlist">'+
-      (groups.map(g=>'<a class="rrow" href="'+link([g.n])+'"><span class="nm">'+IC.d+'<span><strong>'+esc(g.n)+'</strong><em>'+esc(g.d)+'</em></span></span><span class="mu">'+rels.filter(r=>groupOf(r)===g.n).length+'</span></a>').join('')||'<p class="mu">образов Kryonux пока нет. первый релиз будет v0.0.0.</p>')+'</div>';
+      (groups.map(g=>'<a class="rrow" href="'+link([g.n])+'"><span class="nm">'+IC.d+'<span><strong>'+esc(g.n)+'</strong><em>'+esc(g.d)+'</em></span></span><span class="mu">'+rels.filter(r=>groupOf(r)===g.n).length+'</span></a>').join('')||'<p class="mu">список образов пуст. текущий релиз: v0.0.1.</p>')+'</div>';
     return;
   }
 

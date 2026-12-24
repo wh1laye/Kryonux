@@ -6,6 +6,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### 📚 Docs
+- README, website and handbook say that the live ISO 0.0.1 is published; the outdated note about missing `btrfs-progs` is removed
+
 ### 🐛 Fixed
 - `iso.yml`: the bootloader check stops QEMU as soon as OpenRC starts instead of waiting 300 s in each mode
 - Installer: on btrfs without an initramfs the root device is named `/dev/root`, which does not exist, so `kpkg snapshot` could not mount the top level; a new `kryonux-devroot` service creates the link
