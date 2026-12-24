@@ -47,7 +47,7 @@ kernel_hardening() {
     CONFIG_MODULE_SIG; do
     grep -q "^$sym=" "$cfg" || die "kernel config has no $sym"
   done
-  for o in CONFIG_SQUASHFS CONFIG_SQUASHFS_XZ CONFIG_ISO9660_FS CONFIG_BLK_DEV_LOOP; do
+  for o in CONFIG_SQUASHFS CONFIG_SQUASHFS_XZ CONFIG_ISO9660_FS CONFIG_BLK_DEV_LOOP CONFIG_USB_STORAGE CONFIG_SYSFB_SIMPLEFB CONFIG_DRM_SIMPLEDRM CONFIG_FRAMEBUFFER_CONSOLE; do
     grep -q "^$o=y" "$cfg" || die "kernel config has no $o=y (the live image cannot boot), rebuild kryonk"
   done
   grep -qE '^CONFIG_(MITIGATION_)?PAGE_TABLE_ISOLATION=y' "$cfg" || die "kernel config has no PAGE_TABLE_ISOLATION"

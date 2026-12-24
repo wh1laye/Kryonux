@@ -6,6 +6,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### 🐛 Fixed
+- Kernel: black screen and no boot from a USB stick on real hardware. `USB_STORAGE` was a module that the initramfs does not carry, and there was no early framebuffer console; both are now built in, and the kernel and ISO builds check it
+
 ### 📚 Docs
 - README, website and handbook say that the live ISO 0.0.1 is published; the outdated note about missing `btrfs-progs` is removed
 
