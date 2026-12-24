@@ -215,7 +215,13 @@ jobs:
                 FW="-drive if=pflash,format=raw,readonly=on,file=$OVMF -drive if=pflash,format=raw,file=$PWD/vars.fd"
               fi
             fi
-            timeout 300 qemu-system-x86_64 $ACCEL -cpu max -m 2048 -smp 2 -display none -serial stdio -no-reboot $FW -cdrom "$ISO" -boot d > "$PWD/bootpath-$mode.log" 2>&1 || true
+            timeout 300 qemu-system-x86_64 $ACCEL -cpu max -m 2048 -smp 2 -display none -serial stdio -no-reboot $FW -cdrom "$ISO" -boot d > "$PWD/bootpath-$mode.log" 2>&1 < /dev/null &
+            qpid=$!
+            while kill -0 "$qpid" 2>/dev/null; do
+              if grep -aq 'is starting up' "bootpath-$mode.log" 2>/dev/null; then kill "$qpid" 2>/dev/null || true; break; fi
+              sleep 2
+            done
+            wait "$qpid" || true
             if grep -aq 'is starting up' "bootpath-$mode.log"; then echo "$mode: загрузка через загрузчик дошла до openrc"; else echo "$mode: не дошла до openrc"; tr -d '\033' < "bootpath-$mode.log" | tail -n 40; RC=1; fi
           done
           rm -f "$PWD/out/bootpath.iso"
