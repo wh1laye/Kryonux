@@ -7,16 +7,16 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- `kryonux-uki build` and `kryonux-tpm2 enroll` exited with an error after success (`w: unbound variable` in the EXIT trap), so `kryonux-kernel` and the initramfs rebuild stopped before secure boot signing
+- `kryonux-tpm2 enroll`: a failed TPM sealing no longer leaves LUKS slot 7 occupied
+- `kryonux-kernel rollback`: a full `/boot` no longer aborts the rollback while saving the failed kernel
+- `kryonux-firewall remove`: the rule is restored when `nft` rejects the new ruleset
+- `kryonux-audit`: an empty root password is reported as an error, not as a locked account
+- `kryonux-rescue`: `resolv.conf.rescue` is no longer left in the repaired system
+- Changelog: repeated headings in the unreleased section are merged
 - ISO and installed system: boot stopped after `Starting local` with no login prompt, because `openrc-init` starts no terminals by itself; `agetty` is now enabled on tty1 to tty3, and the live session logs in as root
 - ISO: `chmod` was missing from the initramfs
-
-### 🐛 Fixed
 - Kernel: black screen and no boot from a USB stick on real hardware. `USB_STORAGE` was a module that the initramfs does not carry, and there was no early framebuffer console; both are now built in, and the kernel and ISO builds check it
-
-### 📚 Docs
-- README, website and handbook say that the live ISO 0.0.1 is published; the outdated note about missing `btrfs-progs` is removed
-
-### 🐛 Fixed
 - `iso.yml`: the bootloader check stops QEMU as soon as OpenRC starts instead of waiting 300 s in each mode
 - Installer: on btrfs without an initramfs the root device is named `/dev/root`, which does not exist, so `kpkg snapshot` could not mount the top level; a new `kryonux-devroot` service creates the link
 - ISO: the build stops early when `mkfs.btrfs` or `btrfs` does not run
@@ -58,6 +58,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - `iso.yml`: the bootloader boot check now boots a copy of the ISO with `console=ttyS0` in `limine.conf`, because without a serial console the openrc output never reached the log and the check always failed; the shipped ISO is unchanged
 - `iso.yml`: removed the legacy `itest` install step that waited for the `kryonux-smoke: itest ok` marker nobody prints and failed every run after a successful smoke; install checks are covered by the e2e ext4 and btrfs chains
 
+### 📚 Docs
+- README, website and handbook say that the live ISO 0.0.1 is published; the outdated note about missing `btrfs-progs` is removed
+
 ### 🗂️ Repository
 #### Added
 - `TROUBLESHOOTING.md` and `TROUBLESHOOTING.ru.md`: causes of CI and build failures and their fixes, linked from `README.md` and `AGENTS.md`
@@ -82,6 +85,20 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - `tools/test-iso.sh`: the shellcheck checks print the shellcheck output to stderr when they fail, so the exact `SCxxxx` lines show in the CI log
 - `.github/workflows/iso.yml` now runs `tools/test-iso-e2e.sh` (smoke, ext4 chain, btrfs chain) and publishes only after the publication gate passes, as `tools/test-iso.sh` requires
 - `.github/workflows/iso.yml`: the e2e scripts get `bash -n` and `shellcheck`, the e2e smoke, ext4 and btrfs UEFI chains are separate gating steps, and the release step runs only after the `ворота публикации` step passes; publishing now also requires `install_test_btrfs`
+#### Added
+- `tools/iso/kryonux-e2e` harness (service `kryonux-smoke` in the live image, plan disk labelled `E2EPLAN`) and `tools/test-iso-e2e.sh`: UEFI live boot, install on ext4 and btrfs, boot of the installed system with `kpkg sync` and `kpkg upgrade`, boot of the Kryonux Rescue / Recovery Mode entry with `kpkg rollback` and `kpkg doctor --fix`, without manual steps
+- `kryonux-rescue --auto` runs `kpkg rollback -y` (btrfs) and `kpkg doctor --fix` unattended; `kryonux-install` supports `KRYONUX_POST_HOOK`
+#### Fixed
+- `iso.yml`: the `kryonux.smoke` and `kryonux.itest` markers waited for by the workflow were not produced by anything; the UEFI chain is now a gating step, publication needs smoke, the ext4 chain and the btrfs chain, and the release step runs only after the explicit gate
+- `tools/test-iso.sh` checks the harness, the runner, `--auto` and the publication gate
+#### Fixed
+- `mkiso-inside.sh` builds the layout the installer, `init` and the workflow expect: `kryonux/rootfs.squashfs` (with `.sha256`), `boot/vmlinuz` and a new `boot/initramfs.img` (cpio of the live `init` and its tools); Limine entries use `boot():/boot/...` paths and the ISO stays BIOS and UEFI bootable
+- `kryonux-install` cleans up a mount and an open `kryonuxcrypt` left by an interrupted install (marker `.kryonux-install-incomplete`), so a repeated run works
+- login shell is `kryntal` only when it starts (`kryntal -c true`) and is listed in `/etc/shells`; otherwise `/bin/sh` is used for the user and root
+- LUKS: dracut uses the `kryonk` kernel version; a stale `initramfs.img` is removed for non-LUKS installs
+- a manual BIOS install on GPT checks the BIOS boot partition before anything is formatted
+- the installed system has `dhcpcd` and `nftables` enabled, the `kpkg` directories (`/var/db/kpkg`, `/var/lib/kpkg`, cache, build directory owned by `kpkg-build`), a non-empty `resolv.conf`, and the installer checks `kpkg` and its keys, so `kpkg sync` and `kpkg upgrade` work right after the first boot
+- `kryonux-rescue` writes `rd.luks.uuid` and the initramfs module for encrypted roots
 
 ### 🔧 kpkg
 #### Fixed
@@ -90,6 +107,13 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - remote `BINHOST`: `binhost` and `binhost_key` in `kpkg.conf`; a binary package is downloaded only over `https`, and installed only when the `.minisig` signatures of the package and its metadata verify, the metadata says `arch=x86_64` on an `x86_64` host, and the cache key and SHA256 match; otherwise `kpkg` builds from source
 - binary package metadata records `arch`; `tools/binhost-sign.sh` signs a cache directory for publication
 - `tools/test-kpkg.sh`: signed package used, bad signature, missing package, empty host, wrong architecture, unsigned metadata, opt-out and rejected `http://` URLs
+#### Added
+- `kpkg upgrade` upgrades `kpkg` first, then `glibc`, `linux-headers`, `binutils`, `gcc`, then `openrc`, the kernel and the bootloader, then everything else; the Btrfs snapshot is taken before the first package and a failed upgrade points to `kpkg rollback`
+- existing files are replaced atomically (staged next to the target, `fsync`, `rename`), so a library such as `glibc` is never missing for a new process and running processes keep the old file; `ldconfig` runs after the merge
+- `tools/test-kpkg.sh`: upgrade order, no gap while a library is replaced, a running process keeps the old library, `ldconfig`, a failing critical package leaves the old files and stops the rest, snapshot before the upgrade, rollback afterwards
+- `tools/kpkg-stress-test.sh`: scenarios 11 to 16 cover SIGKILL and SIGTERM in `src_compile`, `src_install`, `pkg_preinst` and `pkg_postinst`, removal of stale files and directories on upgrade, damaged database records, upgrade of `kpkg` itself inside a mass `kpkg upgrade`, and ENOSPC while unpacking sources and while merging into the root
+#### Fixed
+- build phase processes are killed when `kpkg` dies from SIGKILL, so an orphaned build no longer keeps the lock and blocks the next `kpkg` run
 
 ### 🛠️ tools
 #### Added
@@ -100,27 +124,22 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - hardware compatibility matrix (CPU, GPU, Wi-Fi, Ethernet, NVMe, SATA, UEFI and more) with `Tested`, `Untested` and `Known Issues` statuses on the hardware page and in `README.md`
 #### Changed
 - removed unconfirmed speed claims ("fast", "fast install", boot and runtime "speed") from the website and README until real measurements exist
-
-### 💿 ISO
 #### Added
-- `tools/iso/kryonux-e2e` harness (service `kryonux-smoke` in the live image, plan disk labelled `E2EPLAN`) and `tools/test-iso-e2e.sh`: UEFI live boot, install on ext4 and btrfs, boot of the installed system with `kpkg sync` and `kpkg upgrade`, boot of the Kryonux Rescue / Recovery Mode entry with `kpkg rollback` and `kpkg doctor --fix`, without manual steps
-- `kryonux-rescue --auto` runs `kpkg rollback -y` (btrfs) and `kpkg doctor --fix` unattended; `kryonux-install` supports `KRYONUX_POST_HOOK`
-#### Fixed
-- `iso.yml`: the `kryonux.smoke` and `kryonux.itest` markers waited for by the workflow were not produced by anything; the UEFI chain is now a gating step, publication needs smoke, the ext4 chain and the btrfs chain, and the release step runs only after the explicit gate
-- `tools/test-iso.sh` checks the harness, the runner, `--auto` and the publication gate
+- full Russian versions `CODE_OF_CONDUCT.ru.md`, `kryntal/README.ru.md`, `tools/README.ru.md` and `tools/kernel/README.ru.md` with the language switcher; links in all `.ru.md` files point to Russian siblings
+- the website rewrites links to documentation in the GitHub repository to `.ru.md` for `RU` and to `.md` for `EN`
+- `tools/test-site.js` checks that every documentation `.md` has a `.ru.md` pair, both have the language switcher and every link and anchor inside is valid
+- full Russian versions `README.ru.md`, `CONTRIBUTING.ru.md`, `SECURITY.ru.md`, `SUPPORT.ru.md`, `ACCESSIBILITY.ru.md`, `kpkg/README.ru.md`, `kpkg/CONFIG.ru.md` and `kpkg/RECIPES.ru.md`; internal links in them point to the `.ru.md` siblings
+- a language switcher `🌐 [English](...) · [Русский](...)` as the first line of all these files, English and Russian
+- `tools/test-release.sh` checks the switchers, the links and the version numbers of the Russian files
+#### Changed
+- `README.md`, `kpkg/README.md`, `kpkg/RECIPES.md`, `kpkg/CONFIG.md` and `tools/kernel/README.md` match the current project: kpkg architecture, overlays (`repos.conf`), distfiles and binary caches, sandbox, rollback and `self-rollback`, a recipe build walkthrough, the Kryntal shell (Flow, Context, Recovery, `kryntal-login` fallback), recovery with `kryonux-rescue`, known issues and a supported hardware table; kernel checks are listed
+- handbook (Russian and `handbook/en/`): new 11.7 "Overlays, cache, sandbox and rollback", new section 15 "The kryntal shell", new 8.1 "Known issues", contents updated, FAQ is section 16
+- `hardware/` has a supported hardware table; `releases/` describes release files, verification, recovery and known issues; `docs/README.md` lists the content; English strings are in `I18N_EXTRA`
+- `docs/sw.js` cache version `50`
 
 ### 🐚 kryntal
 #### Added
 - `kryntal/tests/resilience.sh` and `kryntal/tests/resilience.py`, run by `make -C kryntal check`: damaged, binary, truncated, huge and unreadable config, damaged history, damaged profiles and a binary `.kryntal` file, a 600 command session with pipelines and subshells without descriptor leaks or memory growth, unusual `TERM` values and bursts of window resizes
-
-### 🔧 kpkg
-#### Added
-- `kpkg upgrade` upgrades `kpkg` first, then `glibc`, `linux-headers`, `binutils`, `gcc`, then `openrc`, the kernel and the bootloader, then everything else; the Btrfs snapshot is taken before the first package and a failed upgrade points to `kpkg rollback`
-- existing files are replaced atomically (staged next to the target, `fsync`, `rename`), so a library such as `glibc` is never missing for a new process and running processes keep the old file; `ldconfig` runs after the merge
-- `tools/test-kpkg.sh`: upgrade order, no gap while a library is replaced, a running process keeps the old library, `ldconfig`, a failing critical package leaves the old files and stops the rest, snapshot before the upgrade, rollback afterwards
-- `tools/kpkg-stress-test.sh`: scenarios 11 to 16 cover SIGKILL and SIGTERM in `src_compile`, `src_install`, `pkg_preinst` and `pkg_postinst`, removal of stale files and directories on upgrade, damaged database records, upgrade of `kpkg` itself inside a mass `kpkg upgrade`, and ENOSPC while unpacking sources and while merging into the root
-#### Fixed
-- build phase processes are killed when `kpkg` dies from SIGKILL, so an orphaned build no longer keeps the lock and blocks the next `kpkg` run
 
 ### 🐧 kryonk
 #### Added
@@ -129,14 +148,6 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - `kryonk.config` enables `SQUASHFS`, `SQUASHFS_XZ`, `ISO9660_FS`, `OVERLAY_FS`, `BTRFS_FS`, and `build-kryonk.sh` checks them after `olddefconfig`; the live ISO needs a rebuilt kryonk
 - `kryonux-kernel install` stages the kernel and initramfs first, adds the fallback entry before the boot files are replaced, no longer overwrites the previous kernel when the same kernel is installed again, and adds the previous initramfs to an existing fallback entry
 
-### 📚 docs
-#### Added
-- full Russian versions `CODE_OF_CONDUCT.ru.md`, `kryntal/README.ru.md`, `tools/README.ru.md` and `tools/kernel/README.ru.md` with the language switcher; links in all `.ru.md` files point to Russian siblings
-- the website rewrites links to documentation in the GitHub repository to `.ru.md` for `RU` and to `.md` for `EN`
-- `tools/test-site.js` checks that every documentation `.md` has a `.ru.md` pair, both have the language switcher and every link and anchor inside is valid
-- full Russian versions `README.ru.md`, `CONTRIBUTING.ru.md`, `SECURITY.ru.md`, `SUPPORT.ru.md`, `ACCESSIBILITY.ru.md`, `kpkg/README.ru.md`, `kpkg/CONFIG.ru.md` and `kpkg/RECIPES.ru.md`; internal links in them point to the `.ru.md` siblings
-- a language switcher `🌐 [English](...) · [Русский](...)` as the first line of all these files, English and Russian
-- `tools/test-release.sh` checks the switchers, the links and the version numbers of the Russian files
 ### 🚀 release
 #### Added
 - `tools/test-release.sh`, run by `tools/test-all.sh`: checks that `kpkg`, `kryntal`, `kryonk`, stage 3, the ISO, `AGENTS.md`, `README.md`, `CHANGELOG.md`, the website and the bug template carry one version; that `kpkg` and `kryntal` binaries report it; that `kryonk`, stage 3 and ISO artifacts are checksummed and signed through `tools/sign.sh`; a `sign.sh` round trip with a temporary key when `minisign` is installed, including a tampered file; and the policy files
@@ -144,13 +155,6 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - `tools/test-all.sh`: the sanitizer run of the fsync failure tests no longer fails on the ASan link order, and `kpkg/binpkg.c` has no source comments again
 #### Changed
 - `SECURITY.md` and `SUPPORT.md`: versioning policy, update procedure between releases, rollback and rescue, plain text bug report template; the bug form asks for the component
-
-### 📚 docs
-#### Changed
-- `README.md`, `kpkg/README.md`, `kpkg/RECIPES.md`, `kpkg/CONFIG.md` and `tools/kernel/README.md` match the current project: kpkg architecture, overlays (`repos.conf`), distfiles and binary caches, sandbox, rollback and `self-rollback`, a recipe build walkthrough, the Kryntal shell (Flow, Context, Recovery, `kryntal-login` fallback), recovery with `kryonux-rescue`, known issues and a supported hardware table; kernel checks are listed
-- handbook (Russian and `handbook/en/`): new 11.7 "Overlays, cache, sandbox and rollback", new section 15 "The kryntal shell", new 8.1 "Known issues", contents updated, FAQ is section 16
-- `hardware/` has a supported hardware table; `releases/` describes release files, verification, recovery and known issues; `docs/README.md` lists the content; English strings are in `I18N_EXTRA`
-- `docs/sw.js` cache version `50`
 
 ### 📦 kpkg
 #### Added
@@ -161,6 +165,19 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - per-package build options in `/etc/kpkg/package.kpkg` (`category/name KEY=value ...`: `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `BUILD_FLAGS`, `JOBS`, `BINPKG=no`), the file must be owned by root and not writable by others, flags use the same checks as `config.kpkg`
 - `kpkg deptree package` prints the dependency tree (installed state, cycles and unresolved dependencies marked); `kpkg revdeps [-a] package` lists installed packages, or with `-a` all recipes, that depend on it
 - `tools/test-kpkg.sh` covers `binpkgs`, per-package options, `deptree` and `revdeps`
+#### Fixed
+- `allow_root_build=yes`, `strict_sandbox=no` and `network_sandbox=no` in the configuration files no longer weaken the build: they are ignored with a warning that names the explicit flag, so a missing sandbox fails the build unless `--no-strict-sandbox` is passed
+- every distfile is checked against its SHA256 again immediately before extraction, and a changed file stops the build before anything is unpacked
+- the build phases set `no_new_privs` before they drop to the build user, so setuid programs cannot regain root
+- a run with `--no-network-sandbox` prints a warning
+- `SIGINT`/`SIGTERM`/`SIGHUP`/`SIGQUIT` now kill the whole build process group before `kpkg` exits, so an interrupted build no longer leaves an orphaned process that keeps the lock
+- `kpkg remove` keeps `/etc` files changed since install (checksums stored in the database entry as `etcsums`); entries without checksums keep every `/etc` file
+- `kpkg rollback` checks for a btrfs root before asking for confirmation
+- a staged image with real `/bin`, `/sbin`, `/lib` or `/lib64` directories is merged into `/usr` before it is copied when the system root uses symlinks for them, so installs no longer fail with `cannot overwrite non-directory`
+- installing a package over a running binary no longer fails with `Text file busy` (`cp -a --remove-destination`), which stopped `system/coreutils`
+#### Changed
+- The package record in the database is now written as one atomic unit: `files`, `dirs` and `meta` are written and synced in a `.stg-<version>` staging entry and published with a single `rename`; `txn.journal` gets a new `db_staged` state, so recovery rolls an unfinished write back (`db_commit`) or completes it (`db_staged`) and never mixes old and new data; `kpkg doctor` reports leftover staging entries and `kpkg doctor --fix` removes them
+- The build sandbox now remounts every mount point listed in `/proc/self/mountinfo` read-only, keeping the original `nosuid`, `nodev` and `noexec` flags; only `/tmp` and the package work directory stay writable
 
 ### 🖥️ desktop
 #### Added
@@ -185,6 +202,11 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 #### Added
 - `tools/test-kernel-patches.sh` runs offline on a kernel skeleton: applies and reverses the series, re-applies it to a reused tree, checks the lock for races, balanced mutex use and `single_release`, checks the config for hardware, power, Secure Boot, LUKS2 and TPM2 options and for contradictions between fragments, and tests `kryonux-kernel` (update, rollback, refusals, UKI and Secure Boot refresh); the kernel.org download and PGP checks run when the network is reachable
 - `tools/test-kernel-userspace.sh` covers the guard, lock and oops checks of the verdict, reproducible and large initramfs images and a missing busybox
+#### Added
+- `tools/test-iso.sh` has 25 more checks: ISO layout, BIOS/UEFI boot, installer partitioning, Limine, LUKS2, shell fallback, rerun safety, network and `kpkg` readiness, rescue
+#### Added
+- `tools/test-kpkg.sh` has security tests: SHA256 mismatch stops before any phase and extracts nothing, tampered cached and source files, writes outside the build directory, dropped privileges and `no_new_privs`, scrubbed environment, weaker isolation in the configuration, runs without root, forged recipe tree signatures
+- `tools/test-kpkg.sh` covers dependency cycles, multi-source SHA256, unreachable repository, corrupt database and journal, `SIGINT`/`SIGTERM` during a build, user data on remove, `rollback`, `snapshot` and `doctor` failures
 
 ### 🐚 Kryntal
 #### Added
@@ -194,56 +216,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 #### Changed
 - `root` keeps `/bin/sh`; new users and the installer user get `kryntal-login` as the login shell (`/etc/default/useradd`, `/etc/shells`); stage 3 and `kryonux-install` fall back to `/bin/sh` when `kryntal` does not start
 - `kryonux-rescue` has a menu item that resets broken login shells to `/bin/sh` and the chroot opens `/bin/sh`
-
-### 💿 ISO
-#### Fixed
-- `mkiso-inside.sh` builds the layout the installer, `init` and the workflow expect: `kryonux/rootfs.squashfs` (with `.sha256`), `boot/vmlinuz` and a new `boot/initramfs.img` (cpio of the live `init` and its tools); Limine entries use `boot():/boot/...` paths and the ISO stays BIOS and UEFI bootable
-- `kryonux-install` cleans up a mount and an open `kryonuxcrypt` left by an interrupted install (marker `.kryonux-install-incomplete`), so a repeated run works
-- login shell is `kryntal` only when it starts (`kryntal -c true`) and is listed in `/etc/shells`; otherwise `/bin/sh` is used for the user and root
-- LUKS: dracut uses the `kryonk` kernel version; a stale `initramfs.img` is removed for non-LUKS installs
-- a manual BIOS install on GPT checks the BIOS boot partition before anything is formatted
-- the installed system has `dhcpcd` and `nftables` enabled, the `kpkg` directories (`/var/db/kpkg`, `/var/lib/kpkg`, cache, build directory owned by `kpkg-build`), a non-empty `resolv.conf`, and the installer checks `kpkg` and its keys, so `kpkg sync` and `kpkg upgrade` work right after the first boot
-- `kryonux-rescue` writes `rd.luks.uuid` and the initramfs module for encrypted roots
-
-### 🧪 repository
-#### Added
-- `tools/test-iso.sh` has 25 more checks: ISO layout, BIOS/UEFI boot, installer partitioning, Limine, LUKS2, shell fallback, rerun safety, network and `kpkg` readiness, rescue
-
-### 🧱 stage 3
-#### Added
-- `tools/test-stage3-gate.sh` runs `base_layout` and `kryonux-users.sh` twice in a seed chroot (root only), compares the state after both runs, and checks `pwck -r`, `grpck -r`, the `kpkg-build` account, `ldconfig` and `/lib64`
-- `build-inside.sh` has a `kryonux-base-layout` step: base directories and merged-`/usr` symlinks, `/etc/ld.so.conf` and `ldconfig`, `passwd`/`group`/`shadow`/`gshadow` with correct modes, base groups and the `kpkg-build` user via `kryonux-users.sh`, OpenRC runlevel directories and `/sbin/init`
-- `tools/test-stage3-gate.sh` checks the build scripts and, with `--root DIR` or `STAGE3_DEEP=1` on an archive, the base system: `/etc`, `/usr`, `/var`, `/lib` layout, symlinks, dynamic linker, libraries, `ldconfig`, OpenRC, account files, `kpkg-build`, kernel modules directory and headers; `STAGE3_IDEMPOTENCE=1` checks that `RESUME=1` skips finished steps
-#### Fixed
-- `nogroup` gets a `gshadow` entry, so `grpck -r` is clean
-- the base layout creates `/usr/lib64`, so `/lib64` is never a dangling symlink
-- the stage 3 gate no longer fails when a library exists in only one of the checked directories (`ls` with several paths) or when OpenRC runlevel links are absolute
-- `build_user` is no longer appended to `/etc/kpkg/kpkg.conf` twice when the setup runs again
-- the stage 3 archive check requires `etc/passwd`, `etc/group`, `etc/shadow` and `etc/ld.so.conf`
-
-### 🧪 repository
-#### Added
-- `tools/test-kpkg.sh` has security tests: SHA256 mismatch stops before any phase and extracts nothing, tampered cached and source files, writes outside the build directory, dropped privileges and `no_new_privs`, scrubbed environment, weaker isolation in the configuration, runs without root, forged recipe tree signatures
-- `tools/test-kpkg.sh` covers dependency cycles, multi-source SHA256, unreachable repository, corrupt database and journal, `SIGINT`/`SIGTERM` during a build, user data on remove, `rollback`, `snapshot` and `doctor` failures
-
-### 🐚 Kryntal
 #### Changed
 - `root` and users created by the installer get `kryntal` as the login shell when it is installed
 - stage 3 builds and installs `kryntal` to `/usr/bin`, lists it in `/etc/shells` and makes it the default login shell for new users; `/bin/sh` and `/bin/bash` stay untouched and the build falls back to bash when kryntal does not build
-
-### 📦 kpkg
-#### Fixed
-- `allow_root_build=yes`, `strict_sandbox=no` and `network_sandbox=no` in the configuration files no longer weaken the build: they are ignored with a warning that names the explicit flag, so a missing sandbox fails the build unless `--no-strict-sandbox` is passed
-- every distfile is checked against its SHA256 again immediately before extraction, and a changed file stops the build before anything is unpacked
-- the build phases set `no_new_privs` before they drop to the build user, so setuid programs cannot regain root
-- a run with `--no-network-sandbox` prints a warning
-- `SIGINT`/`SIGTERM`/`SIGHUP`/`SIGQUIT` now kill the whole build process group before `kpkg` exits, so an interrupted build no longer leaves an orphaned process that keeps the lock
-- `kpkg remove` keeps `/etc` files changed since install (checksums stored in the database entry as `etcsums`); entries without checksums keep every `/etc` file
-- `kpkg rollback` checks for a btrfs root before asking for confirmation
-- a staged image with real `/bin`, `/sbin`, `/lib` or `/lib64` directories is merged into `/usr` before it is copied when the system root uses symlinks for them, so installs no longer fail with `cannot overwrite non-directory`
-- installing a package over a running binary no longer fails with `Text file busy` (`cp -a --remove-destination`), which stopped `system/coreutils`
-
-### 🐚 Kryntal
 #### Fixed
 - `make check` no longer fails the 59 PTY tests in CI: `tests/run.sh` sets `TERM` when it is unset or `dumb`, pins a Git identity and ignores the global Git config; the workflow runs the suite with `dash`, `LC_ALL=C` and prints every `FAIL` line
 - `install.sh` and `uninstall.sh` pass `shellcheck` (SC1007)
@@ -382,10 +357,17 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 - `$#`, `$@`, `$*` and `$1` to `$9` now expand instead of staying literal
 - `cd`, `exit` and `lang` report `too many arguments` with their own name; the built-ins moved to `builtin.c`
 
-### 📦 kpkg
-#### Changed
-- The package record in the database is now written as one atomic unit: `files`, `dirs` and `meta` are written and synced in a `.stg-<version>` staging entry and published with a single `rename`; `txn.journal` gets a new `db_staged` state, so recovery rolls an unfinished write back (`db_commit`) or completes it (`db_staged`) and never mixes old and new data; `kpkg doctor` reports leftover staging entries and `kpkg doctor --fix` removes them
-- The build sandbox now remounts every mount point listed in `/proc/self/mountinfo` read-only, keeping the original `nosuid`, `nodev` and `noexec` flags; only `/tmp` and the package work directory stay writable
+### 🧱 stage 3
+#### Added
+- `tools/test-stage3-gate.sh` runs `base_layout` and `kryonux-users.sh` twice in a seed chroot (root only), compares the state after both runs, and checks `pwck -r`, `grpck -r`, the `kpkg-build` account, `ldconfig` and `/lib64`
+- `build-inside.sh` has a `kryonux-base-layout` step: base directories and merged-`/usr` symlinks, `/etc/ld.so.conf` and `ldconfig`, `passwd`/`group`/`shadow`/`gshadow` with correct modes, base groups and the `kpkg-build` user via `kryonux-users.sh`, OpenRC runlevel directories and `/sbin/init`
+- `tools/test-stage3-gate.sh` checks the build scripts and, with `--root DIR` or `STAGE3_DEEP=1` on an archive, the base system: `/etc`, `/usr`, `/var`, `/lib` layout, symlinks, dynamic linker, libraries, `ldconfig`, OpenRC, account files, `kpkg-build`, kernel modules directory and headers; `STAGE3_IDEMPOTENCE=1` checks that `RESUME=1` skips finished steps
+#### Fixed
+- `nogroup` gets a `gshadow` entry, so `grpck -r` is clean
+- the base layout creates `/usr/lib64`, so `/lib64` is never a dangling symlink
+- the stage 3 gate no longer fails when a library exists in only one of the checked directories (`ls` with several paths) or when OpenRC runlevel links are absolute
+- `build_user` is no longer appended to `/etc/kpkg/kpkg.conf` twice when the setup runs again
+- the stage 3 archive check requires `etc/passwd`, `etc/group`, `etc/shadow` and `etc/ld.so.conf`
 
 ### 🧪 Tests
 #### Added

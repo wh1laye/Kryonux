@@ -74,7 +74,7 @@ build() {
   cl=$(cmdline)
   [ -n "$cl" ] || die "пустые параметры ядра"
   w=$(mktemp -d)
-  trap 'rm -rf "$w"' EXIT
+  trap "rm -rf '$w'" EXIT
   printf '%s' "$cl" > "$w/cmdline"
   say "сборка uki"
   local args=(--add-section .osrel="$OSREL" --change-section-vma .osrel=0x20000

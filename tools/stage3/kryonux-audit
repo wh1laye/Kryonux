@@ -66,7 +66,7 @@ else
 fi
 if [ -r "$R/etc/shadow" ]; then
   r=$(awk -F: '$1 == "root" { print $2 }' "$R/etc/shadow")
-  case $r in '!'*|'*'*|'') good "root без пароля для входа (заблокирован)" ;; *) note "у root задан пароль" ;; esac
+  case $r in '') fail "у root пустой пароль" ;; '!'*|'*'*) good "root без пароля для входа (заблокирован)" ;; *) note "у root задан пароль" ;; esac
 fi
 grep -qs 'pam_faillock.so' "$R/etc/pam.d/system-auth" && good "pam: блокировка после 5 неудачных входов" || note "pam_faillock не включён"
 [ -e "$R/etc/modprobe.d/kryonux.conf" ] && good "modprobe: редкие протоколы и fs отключены" || note "нет /etc/modprobe.d/kryonux.conf"

@@ -99,10 +99,10 @@ do_install() {
 
 do_rollback() {
   [ -s "$B/vmlinuz.old" ] || die "no previous kernel ($B/vmlinuz.old)"
-  put "$B/vmlinuz" "$B/vmlinuz.bad" 2>/dev/null || true
+  ( put "$B/vmlinuz" "$B/vmlinuz.bad" ) 2>/dev/null || rm -f "$B/vmlinuz.bad.new"
   put "$B/vmlinuz.old" "$B/vmlinuz"
   if [ -s "$B/initramfs.img.old" ]; then
-    put "$B/initramfs.img" "$B/initramfs.img.bad" 2>/dev/null || true
+    ( put "$B/initramfs.img" "$B/initramfs.img.bad" ) 2>/dev/null || rm -f "$B/initramfs.img.bad.new"
     put "$B/initramfs.img.old" "$B/initramfs.img"
   fi
   refresh

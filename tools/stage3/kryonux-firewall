@@ -106,7 +106,13 @@ case $cmd in
     resolve "$1"
     f=$DIR/20-allow-$P-$N.nft
     [ -e "$f" ] || die "правила нет: $P/$N"
+    prev=$(cat "$f")
     rm -f "$f"
-    apply && echo "убрано: $P/$N" ;;
+    if apply; then
+      echo "убрано: $P/$N"
+    else
+      printf '%s\n' "$prev" > "$f"
+      die "nft отклонил правила, изменение отменено"
+    fi ;;
   *) usage; [ -z "$cmd" ] || exit 1 ;;
 esac

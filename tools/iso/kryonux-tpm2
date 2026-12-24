@@ -57,11 +57,12 @@ enroll() {
   umask 077
   install -d -m700 "$D"
   w=$(mktemp -d)
-  trap 'rm -rf "$w"' EXIT
+  trap "rm -rf '$w'" EXIT
   head -c 64 /dev/urandom > "$w/key.bin"
   cryptsetup luksDump "$dev" | grep -q "^  7: luks2" && die "слот 7 занят, освободи его: cryptsetup luksKillSlot $dev 7"
   say "новый слот luks 7 (потребуется текущий пароль)"
   cryptsetup luksAddKey --new-key-slot 7 "$dev" "$w/key.bin"
+  trap "cryptsetup --batch-mode luksRemoveKey '$dev' '$w/key.bin' || echo 'слот 7 не удалён: cryptsetup luksKillSlot $dev 7' >&2; rm -rf '$w'" EXIT
   say "запечатывание ключа в tpm2 (pcr $PCR)"
   tpm2_createprimary -C o -g sha256 -G ecc -c "$w/prim.ctx" -Q
   tpm2_createpolicy --policy-pcr -l "sha256:$PCR" -L "$w/pcr.policy" -Q
@@ -70,6 +71,7 @@ enroll() {
   printf '%s\n' "$dev" > "$D/device"
   printf '7\n' > "$D/slot"
   chmod 600 "$D"/*
+  trap "rm -rf '$w'" EXIT
   shred -u "$w/key.bin"
   rebuild
   say "готово: при следующей загрузке пароль не спросят, если состояние secure boot не менялось"

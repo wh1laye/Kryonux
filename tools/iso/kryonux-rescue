@@ -32,6 +32,7 @@ EOT
 cleanup() {
   [ "$MOUNTED" = 1 ] || return 0
   say "unmounting $R"
+  rm -f "$R/etc/resolv.conf.rescue" 2>/dev/null
   sync
   umount -R "$R" 2>/dev/null || { sleep 1; umount -R -l "$R" 2>/dev/null || true; }
   if [ -n "$MAPPER" ]; then cryptsetup close "$MAPPER" 2>/dev/null || true; fi
