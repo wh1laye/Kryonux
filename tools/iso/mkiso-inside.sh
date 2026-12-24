@@ -74,7 +74,7 @@ initramfs_build() {
   local r=/var/tmp/initramfs-root b lib
   rm -rf "$r"
   mkdir -p "$r"/bin "$r"/lib64 "$r"/proc "$r"/sys "$r"/dev "$r"/run "$r"/mnt/iso "$r"/mnt/sq "$r"/mnt/rw "$r"/mnt/new
-  for b in bash mount umount blkid sleep switch_root cat mkdir sha256sum find grep; do
+  for b in bash mount umount blkid sleep switch_root cat mkdir sha256sum find grep chmod; do
     command -v "$b" >/dev/null || die "no $b for the initramfs"
     cp -L "$(command -v "$b")" "$r/bin/$b"
     ldd "$(command -v "$b")" 2>/dev/null | awk '$1 ~ /^\//{print $1} $2 == "=>" && $3 ~ /^\//{print $3}' | while read -r lib; do
@@ -85,7 +85,7 @@ initramfs_build() {
   mkdir -p "$r/etc"
   printf '%s\n' /usr/lib /lib/x86_64-linux-gnu /usr/lib/x86_64-linux-gnu > "$r/etc/ld.so.conf"
   ldconfig -r "$r" || die "no library cache for the initramfs"
-  for b in bash mount umount blkid sleep switch_root cat mkdir sha256sum find grep; do
+  for b in bash mount umount blkid sleep switch_root cat mkdir sha256sum find grep chmod; do
     chroot "$r" "/bin/$b" --version >/dev/null || die "$b does not run in the initramfs"
   done
   install -m755 "$ISOFILES/init" "$r/init"
@@ -256,6 +256,13 @@ db_prune_docs
 seed_libs
 ldconfig
 lsblk --version >/dev/null || { ldd "$(command -v lsblk)" >&2; false; } || die "lsblk does not run, the util-linux libraries do not match"
+[ -x /etc/init.d/agetty ] && command -v agetty >/dev/null || die "no agetty, the system would have no login prompt"
+install -d /etc/runlevels/default /etc/conf.d
+for t in tty1 tty2 tty3; do
+  ln -sf agetty "/etc/init.d/agetty.$t"
+  ln -sf "/etc/init.d/agetty.$t" "/etc/runlevels/default/agetty.$t"
+done
+echo 'agetty_options="--autologin root"' > /etc/conf.d/agetty.tty1
 mkfs.btrfs --version >/dev/null && btrfs --version >/dev/null || die "btrfs-progs does not run"
 syslog_refresh
 getent group root >/dev/null || { ldd "$(command -v getent)" >&2; false; } || die "getent does not work, the C libraries do not match"

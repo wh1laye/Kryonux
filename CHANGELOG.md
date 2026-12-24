@@ -7,6 +7,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ## [Unreleased]
 
 ### 🐛 Fixed
+- ISO and installed system: boot stopped after `Starting local` with no login prompt, because `openrc-init` starts no terminals by itself; `agetty` is now enabled on tty1 to tty3, and the live session logs in as root
+- ISO: `chmod` was missing from the initramfs
+
+### 🐛 Fixed
 - Kernel: black screen and no boot from a USB stick on real hardware. `USB_STORAGE` was a module that the initramfs does not carry, and there was no early framebuffer console; both are now built in, and the kernel and ISO builds check it
 
 ### 📚 Docs
