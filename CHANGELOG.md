@@ -6,6 +6,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### ✨ Changed
+- Stage 3: `neofetch` is added with the same blue logo, and the Kryonux `fastfetch` configuration is always installed
+- Stage 3: new large `fastfetch` logo built from the shape of `logo.svg`; the previous one is kept in `/etc/xdg/fastfetch/logo-classic.txt`
+
 ### 🐛 Fixed
 - `kryonux-uki build` and `kryonux-tpm2 enroll` exited with an error after success (`w: unbound variable` in the EXIT trap), so `kryonux-kernel` and the initramfs rebuild stopped before secure boot signing
 - `kryonux-tpm2 enroll`: a failed TPM sealing no longer leaves LUKS slot 7 occupied

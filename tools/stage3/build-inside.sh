@@ -368,7 +368,8 @@ layout() {
   [ -f "$F/logo.png" ] && install -m644 "$F/logo.png" /usr/share/kryonux/logo.png
   local f src
   install -d /etc/xdg/fastfetch
-  [ -f /etc/xdg/fastfetch/config.jsonc ] || install -m644 "$F/fastfetch.jsonc" /etc/xdg/fastfetch/config.jsonc
+  install -m644 "$F/fastfetch.jsonc" /etc/xdg/fastfetch/config.jsonc
+  install -m644 "$F/logo-classic.txt" /etc/xdg/fastfetch/logo-classic.txt
   install -d /etc/kpkg
   install -m644 "$PKG/etc/kpkg/config.kpkg" /etc/kpkg/config.kpkg
   grep -qx fastfetch /etc/kpkg/hold 2>/dev/null || printf 'fastfetch\n' >> /etc/kpkg/hold

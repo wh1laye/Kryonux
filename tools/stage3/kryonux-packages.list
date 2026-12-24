@@ -69,6 +69,7 @@ init/openrc
 boot/limine
 tools/cpio
 tools/fastfetch
+tools/neofetch
 tools/libisoburn
 tools/minisign
 tools/mtools

@@ -2,14 +2,12 @@
     "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
     "logo": {
         "type": "data",
-        "source": "$1████      ████ \n$1████     ████  \n$2████    ████   \n$2████   ████    \n$3████  ████     \n$3████████       \n$4████  ████     \n$4████   ████    \n$5████    ████   \n$5████     ████  \n$6████      ████ ",
+        "source": "$1oooooooo            +oooooooo+\n$1oddddddo$4:::$1       +oddddddo+$4::::\n$1oddddddo$4:::$1     +oddddddo+$4::::\n$1oddddddo$4:::$1   yoddddddo+$4::::\n$1oddddddo$4:::$1 yoddddddo+$4::::\n$1oddddddo$4::$1yodddddoo+$4::::\n$2odddddddyoddddddy+$4::::\n$2odddddddddddddd+$4::::\n$2odddddddddddddddy$4:\n$2odddddddoddddddddo+\n$2oddddddo$4:$2yoddddddddy+\n$2oddddddo$4:::$2yodddddmmoy$4:\n$3oddddddo$4:::$3  yoddmmmmmoy\n$3oddddddo$4:::$3    yommmmmmmo+\n$3oddddddo$4:::$3      yommmmmmmy+\n$3oddddddo$4:::$3        yommmmmmoy$4:\n$3oooooooo$4:::$3          yooooooooy\n$3  $4:::::::::$3            $4::::::::::",
         "color": {
-            "1": "38;5;159",
-            "2": "38;5;117",
-            "3": "38;5;75",
-            "4": "38;5;39",
-            "5": "38;5;33",
-            "6": "38;5;27"
+            "1": "38;5;117",
+            "2": "38;5;75",
+            "3": "38;5;33",
+            "4": "38;5;24"
         },
         "padding": {
             "top": 1,

@@ -94,7 +94,7 @@ run "no source comments in kpkg C files" bash -c "! grep -nE '^[[:space:]]*(//|/
 
 section "fastfetch"
 run "config is valid JSON" python3 -c "import json,re;json.loads(re.sub(r'^\\s*//.*\$','',open('tools/stage3/fastfetch.jsonc').read(),flags=re.M))"
-run "logo is the K in blue shades" bash -c "grep -q '████      ████' tools/stage3/fastfetch.jsonc && grep -q '38;5;39' tools/stage3/fastfetch.jsonc"
+run "logo is the K in blue shades" bash -c "grep -q 'oddddddo' tools/stage3/fastfetch.jsonc && grep -q '38;5;75' tools/stage3/fastfetch.jsonc"
 run "stage 3 keeps fastfetch held" bash -c "grep -q \"kpkg/hold\" tools/stage3/build-inside.sh && grep -q fastfetch tools/stage3/build-inside.sh"
 
 section "website"
