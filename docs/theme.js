@@ -59,7 +59,7 @@
     'фон сайта':'site background','включить градиент фона':'enable background gradient',
     'угол':'angle','норд':'nord','дракула':'dracula','пресеты':'presets','включить светлую тему':'switch to light theme',
     'включить серую тему':'switch to gray theme','светлая тема':'light theme','серая тема':'gray theme',
-    'вид':'look','текст':'text','ещё':'more','жидкое стекло':'liquid glass','стиль':'style','чистое':'clear','матовое':'frosted','глубокое':'deep','размытие':'blur','насыщенность':'saturation','тонировка':'tint','блик':'shine','тень':'shadow','цветные пятна на фоне':'colored background blobs','анимация пятен':'animate blobs','свет за курсором':'cursor light','сбросить стекло':'reset glass','авто':'auto','чтение':'reading','размер текста':'text size','обычный':'normal','крупнее':'larger','ещё крупнее':'largest','высокий контраст':'high contrast','только команды в справочнике':'commands only in the handbook','предпросмотр':'preview','кнопка':'button','ночь':'night','сепия':'sepia','матрица':'matrix','янтарь':'amber','стекло':'glass'
+    'вид':'look','интерфейс':'interface','текст':'text','ещё':'more','жидкое стекло':'liquid glass','стиль':'style','чистое':'clear','матовое':'frosted','глубокое':'deep','размытие':'blur','насыщенность':'saturation','тонировка':'tint','блик':'shine','тень':'shadow','цветные пятна на фоне':'colored background blobs','анимация пятен':'animate blobs','свет за курсором':'cursor light','сбросить стекло':'reset glass','авто':'auto','чтение':'reading','размер текста':'text size','обычный':'normal','крупнее':'larger','ещё крупнее':'largest','высокий контраст':'high contrast','только команды в справочнике':'commands only in the handbook','предпросмотр':'preview','кнопка':'button','ночь':'night','сепия':'sepia','матрица':'matrix','янтарь':'amber','стекло':'glass'
   };
   function lang(){
     try{var l=localStorage.getItem('lang');if(l==='ru'||l==='en')return l}catch(e){}
@@ -220,13 +220,14 @@
   });
   function dot(t){return '<i class="dt" style="background:'+(t==='auto'?'linear-gradient(90deg,#f6f8fc 50%,#1a1c20 50%)':BG[t])+'"></i>'}
   function extra(){var o='',k,L=['night','nord','dracula','sepia'];if(secOn())L=L.concat(['matrix','amber']);for(k=0;k<L.length;k++)o+='<button type="button" data-th="'+L[k]+'">'+dot(L[k])+T(NM[L[k]])+'</button>';return o}
-  var TABS=[['look','вид'],['color','цвета'],['text','чтение'],['fx','эффекты'],['more','оформление']];
+  var TABS=[['look','тема'],['color','цвета'],['text','текст'],['fx','эффекты'],['more','интерфейс']];
   function tabGet(){try{var v=localStorage.getItem('sptab');if(/^(look|color|text|fx|more)$/.test(v))return v}catch(e){}return 'look'}
   function setTab(v){
     if(!sp)return;
     var b=sp.querySelector('.spb');
     if(!b)return;
     try{localStorage.setItem('sptab',v)}catch(e){}
+    assign();
     b.setAttribute('data-tab',v);
     [].forEach.call(sp.querySelectorAll('[data-tb]'),function(n){var on=n.getAttribute('data-tb')===v;n.classList.toggle('on',on);n.setAttribute('aria-selected',on?'true':'false')});
     b.scrollTop=0;
@@ -236,8 +237,11 @@
     var b=sp.querySelector('.spb');
     if(!b)return;
     [].forEach.call(b.children,function(n){
-      if(!n.classList||!n.classList.contains('sps')||n.hasAttribute('data-t'))return;
-      n.setAttribute('data-t',n.classList.contains('zss')||n.classList.contains('fns')?'fx':'more');
+      var c=n.classList;
+      if(!c||!c.contains('sps'))return;
+      var h4=n.querySelector('h4'),name=h4?h4.textContent.toLowerCase():'';
+      var t=c.contains('mot')?'text':c.contains('mos')||c.contains('moc')||name==='интерфейс'||name==='interface'?'more':c.contains('zss')||c.contains('fns')?'fx':n.getAttribute('data-t')||'more';
+      if(n.getAttribute('data-t')!==t)n.setAttribute('data-t',t);
     });
   }
   function fill(){
@@ -270,7 +274,7 @@
     x+='<button type="button" class="spq" data-a="rbg">'+T('сбросить')+'</button></div>';
     x+='<div class="spf"><button type="button" class="spq" data-a="rall">'+T('сбросить все настройки')+'</button></div>';
     x+='</div>';
-    sp.innerHTML=x;rdSync();setTab(tabGet());assign();
+    sp.innerHTML=x;rdSync();setTab(tabGet());assign();if(window.MutationObserver&&!sp.mo){sp.mo=new MutationObserver(assign);sp.mo.observe(sp,{childList:true,subtree:true})}
   }
   function q(k){return sp.querySelector('[data-k="'+k+'"]')}
   function refresh(){

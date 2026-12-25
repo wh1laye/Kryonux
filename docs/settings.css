@@ -170,3 +170,20 @@ html[data-mdn="2"] :is(th,td){padding:14px 20px}
 .spf .spq{width:100%;justify-content:center;padding:12px;color:var(--ink)}
 .pr{width:38px;height:38px}
 @media(max-width:640px){.spt button{font-size:13px;padding:9px 2px}}
+
+.sp .spb{background:color-mix(in srgb,var(--ac) 5%,var(--surf));border:1px solid color-mix(in srgb,var(--ac) 28%,var(--line));border-radius:28px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 8%,transparent),0 0 48px -8px color-mix(in srgb,var(--ac) 45%,transparent),0 24px 64px -24px rgba(0,0,0,.6)}
+.sp .sph{background:color-mix(in srgb,var(--ac) 5%,var(--surf))}
+.sp .sphr b{font-size:22px;font-weight:600}
+.sp .spt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.sp .spt button{position:relative;min-width:0;padding:12px 2px;font-size:12px;background:none;border:0;border-radius:12px 12px 0 0;color:var(--mute);box-shadow:none}
+.sp .spt button:hover{background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.sp .spt button.on{background:none;color:var(--ac)}
+.sp .spt button.on::after{content:"";position:absolute;left:22%;right:22%;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--ac);box-shadow:0 0 12px var(--ac)}
+.sp .sps{margin:12px;padding:16px;border:0;border-radius:20px;background:color-mix(in srgb,var(--ac) 9%,var(--surf))}
+.sp .sps h4{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0}
+.sp .spm{font-size:13px;color:var(--mute)}
+.sp .sgm{display:flex;flex-wrap:wrap;gap:8px;padding:0;background:none;border:0}
+.sp .sgm button,.sp .spq{min-height:40px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:transparent}
+.sp .sgm button.on,.sp .sgm button.on:hover{border-color:transparent;background:var(--ac);color:var(--onac);box-shadow:0 0 18px -2px color-mix(in srgb,var(--ac) 70%,transparent)}
+.sp .spb{flex-direction:column;flex-wrap:nowrap}.sp .spb>*{flex-shrink:0}.sp .spb>.spf{order:1}
+html.sp-open .sp .spb{display:flex}
