@@ -170,20 +170,31 @@ html[data-mdn="2"] :is(th,td){padding:14px 20px}
 .spf .spq{width:100%;justify-content:center;padding:12px;color:var(--ink)}
 .pr{width:38px;height:38px}
 @media(max-width:640px){.spt button{font-size:13px;padding:9px 2px}}
-
-.sp .spb{background:color-mix(in srgb,var(--ac) 5%,var(--surf));border:1px solid color-mix(in srgb,var(--ac) 28%,var(--line));border-radius:28px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 8%,transparent),0 0 48px -8px color-mix(in srgb,var(--ac) 45%,transparent),0 24px 64px -24px rgba(0,0,0,.6)}
-.sp .sph{background:color-mix(in srgb,var(--ac) 5%,var(--surf))}
-.sp .sphr b{font-size:22px;font-weight:600}
-.sp .spt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0}
-.sp .spt button{position:relative;min-width:0;padding:12px 2px;font-size:12px;background:none;border:0;border-radius:12px 12px 0 0;color:var(--mute);box-shadow:none}
-.sp .spt button:hover{background:color-mix(in srgb,var(--ac) 10%,transparent)}
-.sp .spt button.on{background:none;color:var(--ac)}
-.sp .spt button.on::after{content:"";position:absolute;left:22%;right:22%;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--ac);box-shadow:0 0 12px var(--ac)}
-.sp .sps{margin:12px;padding:16px;border:0;border-radius:20px;background:color-mix(in srgb,var(--ac) 9%,var(--surf))}
-.sp .sps h4{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0}
-.sp .spm{font-size:13px;color:var(--mute)}
-.sp .sgm{display:flex;flex-wrap:wrap;gap:8px;padding:0;background:none;border:0}
-.sp .sgm button,.sp .spq{min-height:40px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:transparent}
-.sp .sgm button.on,.sp .sgm button.on:hover{border-color:transparent;background:var(--ac);color:var(--onac);box-shadow:0 0 18px -2px color-mix(in srgb,var(--ac) 70%,transparent)}
-.sp .spb{flex-direction:column;flex-wrap:nowrap}.sp .spb>*{flex-shrink:0}.sp .spb>.spf{order:1}
+.sp .spb{background:var(--surf);color:var(--ink);border:0;border-radius:28px;box-shadow:0 0 32px -6px color-mix(in srgb,var(--ac) 30%,transparent),0 8px 24px rgba(0,0,0,.3);flex-direction:column;flex-wrap:nowrap}
 html.sp-open .sp .spb{display:flex}
+.sp .spb>*{flex-shrink:0}
+.sp .spb>.spf{order:1;padding:16px 24px;border:0}
+.sp .sph{background:var(--surf);padding:0;border:0}
+.sp .sphr{padding:20px 16px 12px 24px}
+.sp .sphr b{font-size:22px;line-height:28px;font-weight:400}
+.sp .spx{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--mute)}
+.sp .spt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0;padding:0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.sp .spt button,.sp .spt button.on{position:relative;min-width:0;height:48px;padding:0 2px;border:0;border-radius:0;background:none;box-shadow:none;font-size:13px;font-weight:500;color:var(--mute)}
+.sp .spt button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.sp .spt button.on{color:var(--ac)}
+.sp .spt button.on::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--ac)}
+.sp .sps{margin:0;padding:20px 24px;border:0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:0;background:none;box-shadow:none}
+.sp .sps h4{margin:0 0 4px;font-size:16px;line-height:24px;font-weight:500;letter-spacing:.15px;color:var(--ink);text-transform:none}
+.sp :is(.spm,.zsn){margin:0 0 12px;font-size:14px;line-height:20px;letter-spacing:.25px;color:var(--mute)}
+.sp .sgm{display:flex;flex-wrap:wrap;gap:8px;padding:0;border:0;border-radius:0;background:none}
+.sp .sgm button,.sp .sgm button.on,.sp .sgm button.on:hover,.sp .spq{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;min-height:32px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:transparent;box-shadow:none;font-size:14px;font-weight:500;color:var(--mute)}
+.sp .sgm button:hover,.sp .spq:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.sp .sgm button.on,.sp .sgm button.on:hover{border-color:transparent;background:color-mix(in srgb,var(--ac) 30%,var(--surf));color:var(--ink)}
+.sp .sgm button.on::before{content:"✓"}
+.sp .spq{height:40px;border-radius:999px;color:var(--ac)}
+.sp .spf .spq{width:100%}
+.sp .spc{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin:0;font-size:16px;letter-spacing:.5px}
+.sp .spv{background:var(--side);border:0;border-radius:12px}
+.sp details.mdg{margin:0;border:0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:0;background:none}
+.sp details.mdg>summary{min-height:56px;display:flex;align-items:center;justify-content:space-between;padding:0;font-size:16px;font-weight:400;background:none;border:0}
+.sp .spr input[type=color]{border-radius:8px}
