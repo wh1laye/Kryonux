@@ -55,3 +55,9 @@
 | `w: unbound variable` у `kryonux-uki build` или `kryonux-tpm2 enroll` | trap EXIT читал локальную переменную после выхода из функции (`set -u`) | путь подставляется при установке trap |
 | `syslog-ng: not found` и `ERROR: syslog-ng failed to start` при загрузке live ISO | необязательный пакет `admin/syslog-ng` не установлен, а `checkconfig` всё равно запускал `syslog-ng` | `syslog-ng.initd`: `start`, `stop`, `checkconfig` и `reload` сразу выходят, если `/usr/sbin/syslog-ng` отсутствует |
 | `загрузка iso через загрузчик` падает в `iso.yml`, хотя прямая smoke-загрузка ядра проходит | UEFI-образ правился на месте (`xorriso -dev`), из-за чего пропадал EFI-образ; OVMF подключался через `-bios` | UEFI-образ собирается через `-indev/-outdev ... -boot_image any replay`, с `kernel_path` и таймаутом 1 с; OVMF подключается как pflash |
+
+## Рецепты (`release.yml`)
+
+| Симптом | Причина | Решение |
+| --- | --- | --- |
+| `SHA256 mismatch for https://gitlab.freedesktop.org/…/shared-mime-info-2.4.tar.bz2` | архив, создаваемый GitLab, изменился | `SHA256` в рецепте заменён на значение из лога запуска |

@@ -45,6 +45,8 @@ Kryonux — независимый дистрибутив Linux, собранн�
 
 ## 🚀 Быстрый старт
 
+> **Последние отдельные релизы:** Live ISO 0.0.3, Stage 3 0.0.4, ядро `kryonk` 0.0.5.
+
 > **Статус:** Live ISO 0.0.1 опубликован в [Релизах](https://github.com/wh1laye/Kryonux/releases). Его также можно собрать из исходников скриптами из `tools/iso/` (точка входа `tools/mkiso.sh`). Требования: x86_64, 2 ГБ ОЗУ, 10 ГБ диска (20 ГБ для сборки пакетов), UEFI или Legacy BIOS.
 
 1. Скачайте готовый образ из [Релизов](https://github.com/wh1laye/Kryonux/releases) или соберите из исходников (`bash tools/mkiso.sh`).

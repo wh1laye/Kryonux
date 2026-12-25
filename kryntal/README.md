@@ -2,7 +2,7 @@
 
 # 🐚 Kryntal
 
-Kryntal is the Kryonux command shell. This is stage 3.1A of 6: a source build, an interactive read-eval-print loop, the config reader, the language engine, a command line parser with variable expansion, pipes, redirects, command chains, the environment built-ins, aliases, functions, script mode with POSIX and Bash hand-off, a persistent command history and an interactive line editor with incremental history search, live syntax highlighting, `Tab` completion, history suggestions, a live Git indicator in the prompt, colour themes, named flows and project contexts.
+Kryntal is the Kryonux command shell. All stages are done (6 of 6): a source build, an interactive read-eval-print loop, the config reader, the language engine, a command line parser with variable expansion, pipes, redirects, command chains, the environment built-ins, aliases, functions, script mode with POSIX and Bash hand-off, a persistent command history and an interactive line editor with incremental history search, live syntax highlighting, `Tab` completion, history suggestions, a live Git indicator in the prompt, colour themes, named flows and project contexts.
 
 ## Platforms
 
@@ -181,7 +181,7 @@ The built-in `theme` lists every theme with its source (built-in, system or user
 
 ## Shell
 
-Built-ins: `help`, `exit [CODE]`, `cd [DIR|-]`, `pwd`, `export [NAME[=VALUE]...]`, `unset [-v|-f] NAME...`, `env`, `alias`, `unalias`, `return`, `local`, `:`, `command`, `builtin`, `echo [-n]`, `lang [en|ru]`, `config`, `history [N|clear]`, `prompt [-c]`, `theme [NAME]` and `version`. Any other command is started as an external program through `PATH`. `env` with arguments runs the external `env`. `Ctrl+C` returns to the prompt and `Ctrl+D` on an empty line leaves the shell. The exit status of the last command is kept and returned by `exit`.
+Built-ins: `help`, `exit [CODE]`, `cd [DIR|-]`, `pwd`, `export [NAME[=VALUE]...]`, `unset [-v|-f] NAME...`, `env`, `alias`, `unalias`, `return`, `local`, `:`, `command`, `builtin`, `echo [-n]`, `lang [en|ru]`, `config`, `history [N|clear]`, `prompt [-c]`, `theme [NAME]`, `version` and `type NAME...`. Any other command is started as an external program through `PATH`. `env` with arguments runs the external `env`. `Ctrl+C` returns to the prompt and `Ctrl+D` on an empty line leaves the shell. The exit status of the last command is kept and returned by `exit`.
 
 Options: `-c COMMAND [NAME [ARGS...]]`, `--lang LANG`, `-V`, `-h`, and `SCRIPT [ARGS...]` (see Scripts). `--` ends the options.
 

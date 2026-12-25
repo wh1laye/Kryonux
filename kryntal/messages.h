@@ -44,6 +44,29 @@
 	  "  theme [ИМЯ]         показать цветовые темы или сменить тему") \
 	X(M_HELP_VERSION, "  version             print the version", \
 	  "  version             показать версию") \
+	X(M_HELP_TYPE, "  type NAME...        show what a name runs", \
+	  "  type ИМЯ...         показать, что запускается по имени") \
+	X(M_TYPE_BUILTIN, "{} is a built-in command", \
+	  "{} - встроенная команда") \
+	X(M_TYPE_NONE, "type: {}: not found", \
+	  "type: {}: не найдено") \
+	X(M_HP_TYPE, \
+	  "type - show what a name runs\n" \
+	  "\n" \
+	  "Usage: type NAME...\n" \
+	  "\n" \
+	  "Reports an alias, function, built-in or program in PATH.\n" \
+	  "\n" \
+	  "Examples:\n" \
+	  "  type cd ls", \
+	  "type - показать, что запускается по имени\n" \
+	  "\n" \
+	  "Использование: type ИМЯ...\n" \
+	  "\n" \
+	  "Сообщает: псевдоним, функция, встроенная команда или программа из PATH.\n" \
+	  "\n" \
+	  "Примеры:\n" \
+	  "  type cd ls") \
 	X(M_HELP_TAIL, "Any other command is started as an external program.", \
 	  "Любая другая команда запускается как внешняя программа.") \
 	X(M_HELP_SYNTAX, \

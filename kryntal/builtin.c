@@ -524,6 +524,32 @@ static int bi_version(struct state *st, int argc, char **argv)
 	return 0;
 }
 
+static int bi_type(struct state *st, int argc, char **argv)
+{
+	char full[PATH_MAX];
+	const char *val;
+	int rc = 0;
+	int i;
+
+	for (i = 1; i < argc; i++) {
+		const char *n = argv[i];
+
+		if ((val = alias_get(st, n)) != NULL) {
+			say2(stdout, M_HELP_IS_ALIAS, n, val);
+		} else if (func_find(st, n)) {
+			say(stdout, M_HELP_IS_FUNC, n);
+		} else if (builtin_find(n, 1)) {
+			say(stdout, M_TYPE_BUILTIN, n);
+		} else if (path_find_exec(n, full, sizeof(full))) {
+			say2(stdout, M_HELP_IS_EXT, n, full);
+		} else {
+			say(stderr, M_TYPE_NONE, n);
+			rc = 1;
+		}
+	}
+	return rc;
+}
+
 static const struct builtin builtins[] = {
 	{ "help", help_builtin },
 	{ "exit", bi_exit },
@@ -547,6 +573,7 @@ static const struct builtin builtins[] = {
 	{ "flow", flow_builtin },
 	{ "context", context_builtin },
 	{ "version", bi_version },
+	{ "type", bi_type },
 };
 
 builtin_fn builtin_find(const char *name, int argc)

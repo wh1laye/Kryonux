@@ -38,6 +38,7 @@ static const struct topic topics[] = {
 	{ "flow", DOC_COMMAND, M_HELP_FLOW, M_HP_FLOW },
 	{ "context", DOC_COMMAND, M_HELP_CONTEXT, M_HP_CONTEXT },
 	{ "version", DOC_COMMAND, M_HELP_VERSION, M_HP_VERSION },
+	{ "type", DOC_COMMAND, M_HELP_TYPE, M_HP_TYPE },
 	{ "syntax", DOC_TOPIC, M_HELP_SYNTAX, M_HP_SYNTAX },
 	{ "editing", DOC_TOPIC, M_HELP_EDIT, M_HP_EDITING },
 	{ "functions", DOC_TOPIC, M_HELP_FUNC, M_HP_FUNCTIONS },

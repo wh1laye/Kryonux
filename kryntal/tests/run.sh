@@ -2559,6 +2559,11 @@ lacks "a failing flow stops before the next step" "$out" "second"
 out=$(printf 'false\nretry -n\necho still-here\n' | sb 2>&1)
 has "recovery after an error keeps the session alive" "$out" "still-here"
 
+out=$(sb -c 'type cd' 2>&1)
+has "type reports a built-in" "$out" "cd is a built-in command"
+out=$(sb -c 'type no-such-cmd-zz; echo rc=$?' 2>&1)
+has "type fails for an unknown name" "$out" "rc=1"
+
 rm -rf "$ST"
 
 printf '%s: %s tests, %s failed\n' "$0" "$N" "$FAILS"

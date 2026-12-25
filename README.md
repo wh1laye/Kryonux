@@ -45,6 +45,8 @@ Kryonux is an independent Linux distribution built from scratch on an LFS-style 
 
 ## 🚀 Quick start
 
+> **Latest separate releases:** live ISO 0.0.3, stage 3 0.0.4, kernel `kryonk` 0.0.5.
+
 > **Status:** the live ISO 0.0.1 is published in [Releases](https://github.com/wh1laye/Kryonux/releases). It can also be built from source with the scripts in `tools/iso/` (entry point `tools/mkiso.sh`). Requirements: x86_64, 2 GB RAM, 10 GB disk (20 GB to build packages), UEFI or Legacy BIOS.
 
 1. Build the image from source (`bash tools/mkiso.sh`), or wait for a published image.
