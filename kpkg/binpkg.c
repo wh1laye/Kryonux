@@ -3,6 +3,9 @@
 char binpkgdir[256] = "/var/cache/kpkg/binpkgs";
 int cfg_binpkgs = 0; int opt_nobinpkg;
 char cfg_extra_build_flags[512];
+int opt_bin; static char **need; static int nneed;
+char cfg_binrepo[512] = BINREPO_URL;
+char cfg_binfiles[512] = BINFILES_URL;
 char cfg_binhost[512]; char cfg_binhost_key[256] = BINHOST_PUBKEY;
 static int sha_cmd(const char *script, const char *arg, char *out)
 {
@@ -19,7 +22,7 @@ static int file_sha(const char *path, char *out)
 int binpkg_key(const struct recipe *r, char *key)
 {
 	char dh[72], text[2600];
-	if (!sha_cmd("find \"$1\" -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-64", r->dir, dh)) return 0;
+	if (!sha_cmd("cd \"$1\" && find . -type f ! -name '*.kpkbin*' | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-64", r->dir, dh)) return 0;
 	snprintf(text, sizeof text, "%s|%s/%s-%s|%s|%s|%s|%s", dh, r->category, r->name, r->version, cfg_cflags, cfg_cxxflags, cfg_ldflags, r->build_flags);
 	return sha_cmd("printf %s \"$1\" | sha256sum | cut -c1-64", text, key);
 }
@@ -152,11 +155,109 @@ bad:
 	bh_clean(tp, mp, ts, ms);
 	return 0;
 }
+void binpkg_require(const char *catname)
+{
+	list_add(&need, &nneed, catname);
+}
+int binpkg_required(const char *cat, const char *name)
+{
+	char k[260];
+	snprintf(k, sizeof k, "%s/%s", cat, name);
+	return opt_bin > 1 || list_has(need, nneed, k);
+}
+static int repo_get(const char *url, const char *out)
+{
+	char *a[16];
+	int n = 0;
+	if (!binhost_url_ok(url)) return 0;
+	a[n++] = "curl"; a[n++] = "-fsSL"; a[n++] = "--proto"; a[n++] = "=https"; a[n++] = "--proto-redir"; a[n++] = "=https";
+	a[n++] = "--max-redirs"; a[n++] = "5"; a[n++] = "--connect-timeout"; a[n++] = "10"; a[n++] = "--max-time"; a[n++] = "3600";
+	a[n++] = "-o"; a[n++] = (char *)out; a[n++] = (char *)url; a[n] = NULL;
+	return run(a) == 0;
+}
+static int append_file(FILE *to, const char *from)
+{
+	char buf[65536];
+	size_t got;
+	int ok = 1;
+	FILE *f = fopen(from, "rb");
+	if (!f) return 0;
+	while ((got = fread(buf, 1, sizeof buf, f)) > 0)
+		if (fwrite(buf, 1, got, to) != got) { ok = 0; break; }
+	if (ferror(f)) ok = 0;
+	fclose(f);
+	return ok;
+}
+static int repo_meta(const struct recipe *r, const char *key, char *base, size_t bn, const char *mp)
+{
+	char url[BUF + 700], sp[BUF + 300], k[72], s[72], arch[72], pkg[600], want[600];
+	int ok;
+	if (!cfg_binrepo[0] || !have("minisign") || access(cfg_binhost_key, R_OK) != 0 || !mkdirs(binpkgdir)) return 0;
+	snprintf(base, bn, "%s/%s/%s/%s-%s/%s-%s.kpkbin", cfg_binrepo, r->category, r->name, r->name, r->version, r->name, r->version);
+	snprintf(sp, sizeof sp, "%s.minisig", mp);
+	snprintf(url, sizeof url, "%s.meta", base);
+	ok = repo_get(url, mp);
+	snprintf(url, sizeof url, "%s.meta.minisig", base);
+	ok = ok && repo_get(url, sp) && verify_sig_with(cfg_binhost_key, mp, sp);
+	unlink(sp);
+	snprintf(want, sizeof want, "%s/%s-%s", r->category, r->name, r->version);
+	ok = ok && meta_read(mp, k, s) && !strcmp(k, key) && meta_field(mp, "package", pkg, sizeof pkg) && !strcmp(pkg, want)
+		&& meta_field(mp, "arch", arch, sizeof arch) && !strcmp(arch, "x86_64");
+	if (!ok) unlink(mp);
+	return ok;
+}
+static int repo_pull(const struct recipe *r, const char *key, const char *tar, const char *meta)
+{
+	char base[BUF + 600], file[256], url[BUF + 900], mp[BUF + 270], tp[BUF + 270], pp[BUF + 280], num[16], k[72], s[72], got[72];
+	FILE *out;
+	long parts;
+	int i, ok = 1;
+	snprintf(mp, sizeof mp, "%s.rp", meta);
+	snprintf(tp, sizeof tp, "%s.rp", tar);
+	snprintf(pp, sizeof pp, "%s.part.rp", tar);
+	if (!repo_meta(r, key, base, sizeof base, mp)) return 0;
+	parts = meta_field(mp, "parts", num, sizeof num) ? strtol(num, NULL, 10) : 1;
+	if (!meta_field(mp, "file", file, sizeof file) || !file[0] || file[0] == '.'
+		|| strspn(file, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-") != strlen(file)) {
+		unlink(mp);
+		return 0;
+	}
+	out = parts >= 1 && parts <= 100 ? fopen(tp, "wb") : NULL;
+	if (!out) { unlink(mp); return 0; }
+	printf("kpkg: downloading binary package %s/%s-%s\n", r->category, r->name, r->version);
+	for (i = 0; i < parts && ok; i++) {
+		if (parts == 1) snprintf(url, sizeof url, "%s/%s", cfg_binfiles, file);
+		else snprintf(url, sizeof url, "%s/%s.%02d", cfg_binfiles, file, i);
+		ok = repo_get(url, pp) && append_file(out, pp);
+		unlink(pp);
+	}
+	if (fclose(out) != 0) ok = 0;
+	ok = ok && meta_read(mp, k, s) && file_sha(tp, got) && !strcmp(got, s) && rename(tp, tar) == 0 && rename(mp, meta) == 0;
+	if (!ok) {
+		fprintf(stderr, "kpkg: binary package download or checksum check failed\n");
+		unlink(tp); unlink(mp);
+		return 0;
+	}
+	printf("kpkg: signature and SHA256 verified\n");
+	return 1;
+}
+int binpkg_available(const struct recipe *r)
+{
+	char key[72], tar[BUF + 256], meta[BUF + 262], base[BUF + 600], mp[BUF + 270];
+	if (recipe_phase(r, "pkg_preinst") || (opt_nobinpkg & 1) || !binpkg_key(r, key)) return 0;
+	bp_paths(r, key, tar, meta, sizeof tar);
+	if (tar_verify(tar, meta, key)) return 1;
+	snprintf(mp, sizeof mp, "%s.rp", meta);
+	if (!repo_meta(r, key, base, sizeof base, mp)) return 0;
+	unlink(mp);
+	return 1;
+}
 int binpkg_use(const struct recipe *r, const char *key, const char *image)
 {
 	char tar[BUF + 256], meta[BUF + 262], *a[8];
-	if (!cfg_binpkgs || opt_nobinpkg || recipe_phase(r, "pkg_preinst") || recipe_phase(r, "pkg_postinst")) return 0;
+	if (!cfg_binpkgs || opt_nobinpkg || recipe_phase(r, "pkg_preinst") || (!opt_bin && recipe_phase(r, "pkg_postinst"))) return 0;
 	bp_paths(r, key, tar, meta, sizeof tar);
+	if (!exists(tar) && opt_bin) repo_pull(r, key, tar, meta);
 	if (!exists(tar) && cfg_binhost[0]) binhost_pull(key, tar, meta);
 	if (!exists(tar)) return 0;
 	if (!tar_verify(tar, meta, key)) {
@@ -176,7 +277,7 @@ void binpkg_store(const struct recipe *r, const char *key, const char *image)
 {
 	char tar[BUF + 256], meta[BUF + 262], part[BUF + 270], mp[BUF + 270], sum[72], *a[9];
 	FILE *f;
-	if (!cfg_binpkgs || opt_nobinpkg || recipe_phase(r, "pkg_preinst") || recipe_phase(r, "pkg_postinst")) return;
+	if (!cfg_binpkgs || opt_nobinpkg || recipe_phase(r, "pkg_preinst") || (!opt_bin && recipe_phase(r, "pkg_postinst"))) return;
 	if (!mkdirs(binpkgdir)) return;
 	bp_paths(r, key, tar, meta, sizeof tar);
 	snprintf(part, sizeof part, "%s.part", tar);

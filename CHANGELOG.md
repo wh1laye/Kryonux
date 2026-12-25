@@ -6,6 +6,11 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### 📦 Binary packages
+- `kpkg`: `name-bin`, `--bin` and `--bin-only` install signed `.kpkbin` packages from the recipe repository; `kpkg binkey` prints a package key
+- `kpkg`: the binary package key no longer depends on the directory the tree is in
+- The installer downloads the desktop software as binaries instead of compiling it
+
 ### ✨ Changed
 - Stage 3: `neofetch` is added with the same blue logo, and the Kryonux `fastfetch` configuration is always installed
 - Stage 3: new large `fastfetch` logo built from the shape of `logo.svg`; the previous one is kept in `/etc/xdg/fastfetch/logo-classic.txt`

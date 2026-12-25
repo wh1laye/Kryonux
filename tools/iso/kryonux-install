@@ -43,7 +43,7 @@ variables for unattended install:
   KRYONUX_LUKSPASS=password      disk encryption password
   KRYONUX_PROFILE=balanced|secure|fast  secure: no smt, lockdown, init_on_free; fast: no watchdog and audit
   KRYONUX_DESKTOP=1|0            desktop profile (Wayland): seatd/elogind, dbus, PipeWire, NetworkManager, BlueZ, CUPS services, user groups, environment, XDG directories
-  KRYONUX_DESKTOP_PKGS=1         with the desktop profile: also install the desktop software with kpkg (needs network)
+  KRYONUX_DESKTOP_PKGS=1|0       with the desktop profile (default 1): download the desktop software as signed binaries (needs network)
   KRYONUX_SECUREBOOT=1           own secure boot keys, signed limine, kernel hashes (uefi only)
   KRYONUX_UKI=1                  signed unified kernel image as first entry (needs KRYONUX_SECUREBOOT=1)
   KRYONUX_KEYMAP=us|ru|name      keyboard: us (english only, default), ru (english + russian, english by default), or any kbd keymap
@@ -276,7 +276,7 @@ if [ -z "$DESKTOP" ]; then
   if [ "${KRYONUX_YES:-0}" = 1 ]; then DESKTOP=0; else ask DESKTOP "desktop profile, wayland (yes/no)" no; fi
 fi
 case $DESKTOP in 1|yes|y) DESKTOP=1 ;; 0|no|n) DESKTOP=0 ;; *) die "KRYONUX_DESKTOP: 1 or 0" ;; esac
-DESKTOP_PKGS=${KRYONUX_DESKTOP_PKGS:-0}
+DESKTOP_PKGS=${KRYONUX_DESKTOP_PKGS:-$DESKTOP}
 case $DESKTOP_PKGS in 0|1) ;; *) die "KRYONUX_DESKTOP_PKGS: 1 or 0" ;; esac
 PROFILE=${KRYONUX_PROFILE:-balanced}
 case $PROFILE in
@@ -570,7 +570,7 @@ if [ "$DESKTOP" = 1 ]; then
   [ -f "$T/etc/profile.d/kryonux-desktop.sh" ] || die "desktop environment file was not written"
   if [ "$DESKTOP_PKGS" = 1 ]; then
     cp -L /etc/resolv.conf "$T/etc/resolv.conf" 2>/dev/null || true
-    inroot /usr/sbin/kryonux-desktop install -y || echo "warning: desktop software was not installed, run later: doas kryonux-desktop install"
+    inroot /usr/sbin/kryonux-desktop install -y --binary-only || echo "warning: desktop software was not installed, run later: doas kryonux-desktop install"
   fi
 fi
 say "network and kpkg"

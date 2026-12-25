@@ -124,6 +124,7 @@ CONF
   ensure_build_user
   install -m644 "$PKG/etc/kpkg/kryonux.pub" /etc/kpkg/kryonux.pub
   install -m644 "$PKG/etc/kpkg/recipes.pub" /etc/kpkg/recipes.pub
+  [ ! -f "$PKG/etc/kpkg/binhost.pub" ] || install -m644 "$PKG/etc/kpkg/binhost.pub" /etc/kpkg/binhost.pub
   [ -e /etc/kpkg/config.kpkg ] || install -m644 "$PKG/etc/kpkg/config.kpkg" /etc/kpkg/config.kpkg
   if [ -d /var/lib/dpkg ]; then
     printf 'CFLAGS="-O2 -U_FORTIFY_SOURCE"\nCXXFLAGS="-O2 -U_FORTIFY_SOURCE"\n' > /etc/kpkg/config.kpkg

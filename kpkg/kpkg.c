@@ -21,6 +21,7 @@ void usage(void)
 	     "  info    package\n"
 	     "  deptree package                print the dependency tree of a recipe\n"
 	     "  revdeps [-a] package           list installed packages (-a: all recipes) that depend on it\n"
+	     "  binkey package                 print the binary package key of a recipe\n"
 	     "  binpkgs list|verify|clean      inspect the local binary package cache\n"
 	     "  repos                          list recipe repositories by priority (/etc/kpkg/repos.conf)\n"
 	     "  list\n"
@@ -34,6 +35,7 @@ void usage(void)
 	     "  rollback [-y] [name]\n"
 	     "  version, help\n\n"
 	     "package forms: name, category/name, name@version\n"
+	     "--bin use signed binary packages when they exist, --bin-only never compile; name-bin asks for the binary of name\n"
 	     "-p dry run, -y do not ask, -o keep the package out of the world set,\n"
 	     "--jobs N parallel build jobs, --force ignore reverse dependencies and failed file removals, --overwrite replace files owned by other packages or untracked (--force implies it).\n"
 	     "--allow-root-build build as root when the build user does not exist (stage 3 chroot bootstrap only).\n"
@@ -157,6 +159,8 @@ int main(int argc, char **argv)
 		r = cmd_search(argc - 2, argv + 2);
 	} else if (!strcmp(c, "info")) {
 		r = cmd_info(argc - 2, argv + 2);
+	} else if (!strcmp(c, "binkey")) {
+		r = cmd_binkey(argc - 2, argv + 2);
 	} else if (!strcmp(c, "binpkgs")) {
 		r = cmd_binpkgs(argc - 2, argv + 2);
 	} else if (!strcmp(c, "deptree")) {

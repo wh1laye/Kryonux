@@ -41,6 +41,8 @@ static int parse_opts(int argc, char **argv, struct opts *o, char ***pkgs, int *
 		else if (!strcmp(argv[i], "--no-snapshot")) o->no_snapshot = 1;
 		else if (!strcmp(argv[i], "--no-binpkg")) opt_nobinpkg |= 1;
 		else if (!strcmp(argv[i], "--binpkg")) cfg_binpkgs = 1;
+		else if (!strcmp(argv[i], "--bin")) { cfg_binpkgs = 1; if (!opt_bin) opt_bin = 1; }
+		else if (!strcmp(argv[i], "--bin-only")) { cfg_binpkgs = 1; opt_bin = 2; }
 		else if (!strcmp(argv[i], "--jobs") && i + 1 < argc) {
 			jobs = atoi(argv[++i]);
 			if (jobs < 1) jobs = 1;
@@ -166,6 +168,22 @@ int cmd_hold(int argc, char **argv, int add)
 	free(keep);
 	return r;
 }
+static const char *bin_name(const char *req, char *buf, size_t n)
+{
+	char cat[128], full[128], key[260];
+	const char *sl = strrchr(req, '/'), *name = sl ? sl + 1 : req;
+	size_t l = strlen(name);
+	if (l < 5 || l >= sizeof full || strcmp(name + l - 4, "-bin") || strlen(req) >= n) return req;
+	if (find_category(name, cat, sizeof cat)) return req;
+	snprintf(full, sizeof full, "%.*s", (int)(l - 4), name);
+	if (!find_category(full, cat, sizeof cat)) return req;
+	snprintf(key, sizeof key, "%s/%s", cat, full);
+	binpkg_require(key);
+	cfg_binpkgs = 1;
+	if (!opt_bin) opt_bin = 1;
+	snprintf(buf, n, "%.*s", (int)(strlen(req) - 4), req);
+	return buf;
+}
 static int visit(const char *cat, const char *name, const char *ver, int explicit)
 {
 	char key[260], inst[64] = "", path[BUF + 256], dcat[128], dname[128], dver[64];
@@ -211,7 +229,24 @@ static int visit(const char *cat, const char *name, const char *ver, int explici
 	snprintf(desc, sizeof desc, "%.159s", r.description);
 	snprintf(srcs, sizeof srcs, "%.239s", r.src_uri);
 	snprintf(sums, sizeof sums, "%.16s", r.sha256);
-	dep_split(r.depend, &deps, &nd);
+	{
+		int bin = 0;
+		if (opt_bin) {
+			snprintf(r.category, sizeof r.category, "%s", cat);
+			snprintf(r.name, sizeof r.name, "%s", name);
+			snprintf(r.version, sizeof r.version, "%s", ver);
+			snprintf(r.dir, sizeof r.dir, "%.*s", (int)sizeof r.dir - 1, path);
+			if (strrchr(r.dir, '/')) *strrchr(r.dir, '/') = 0;
+			pkgopts_apply(cat, name);
+			bin = binpkg_available(&r);
+			pkgopts_restore();
+			if (!bin && binpkg_required(cat, name)) {
+				fprintf(stderr, "kpkg: no binary package for %s-%s, install it without -bin to compile\n", key, ver);
+				ok = 0;
+			}
+		}
+		if (!bin) dep_split(r.depend, &deps, &nd);
+	}
 	dep_split(r.rdepend, &deps, &nd);
 	for (i = 0; i < nd && ok; i++) {
 		slash = strchr(deps[i], '/');
@@ -460,7 +495,7 @@ int cmd_lint(int argc, char **argv)
 int cmd_install(int argc, char **argv)
 {
 	struct opts o;
-	char **pkgs = NULL, cat[128], name[128], ver[64];
+	char **pkgs = NULL, bn[260], cat[128], name[128], ver[64];
 	int npk = 0, i, r = 1;
 	if (!parse_opts(argc, argv, &o, &pkgs, &npk)) return 1;
 	if (!npk) {
@@ -475,7 +510,7 @@ int cmd_install(int argc, char **argv)
 			if (!visit(cat, name, ver, !o.oneshot)) goto out;
 			continue;
 		}
-		if (!resolve_name(pkgs[i], cat, sizeof cat, name, sizeof name, ver, sizeof ver)) goto out;
+		if (!resolve_name(bin_name(pkgs[i], bn, sizeof bn), cat, sizeof cat, name, sizeof name, ver, sizeof ver)) goto out;
 		if (!visit(cat, name, ver, !o.oneshot)) goto out;
 	}
 	if (!nplan) {
@@ -1021,4 +1056,32 @@ int cmd_sync(void)
 		return 1;
 	}
 	return sync_install(fin);
+}
+int cmd_binkey(int argc, char **argv)
+{
+	char cat[128], name[128], ver[64], path[BUF + 256], key[72];
+	struct recipe r;
+	int ok;
+	if (argc != 1) { fputs("kpkg: usage: kpkg binkey package\n", stderr); return 1; }
+	if (!ensure_tree() || !resolve_name(argv[0], cat, sizeof cat, name, sizeof name, ver, sizeof ver)) return 1;
+	recipe_init(&r);
+	ok = recipe_path(cat, name, ver, path, sizeof path) && recipe_load(path, &r);
+	if (ok) {
+		snprintf(r.category, sizeof r.category, "%s", cat);
+		snprintf(r.name, sizeof r.name, "%s", name);
+		snprintf(r.version, sizeof r.version, "%s", ver);
+		snprintf(r.dir, sizeof r.dir, "%.*s", (int)sizeof r.dir - 1, path);
+		if (strrchr(r.dir, '/')) *strrchr(r.dir, '/') = 0;
+		recipe_expand(&r);
+		pkgopts_apply(cat, name);
+		if (cfg_extra_build_flags[0]) {
+			size_t bl = strlen(r.build_flags);
+			snprintf(r.build_flags + bl, sizeof r.build_flags - bl, "%s%s", bl ? " " : "", cfg_extra_build_flags);
+		}
+		ok = binpkg_key(&r, key);
+		pkgopts_restore();
+	}
+	if (ok) printf("%s/%s %s %s\n", cat, name, ver, key);
+	recipe_free(&r);
+	return ok ? 0 : 1;
 }

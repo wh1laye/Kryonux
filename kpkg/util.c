@@ -252,7 +252,9 @@ void loadconf(void)
 			else if (!strcmp(k, "binhost")) {
 				if (binhost_url_ok(v)) snprintf(cfg_binhost, sizeof cfg_binhost, "%s", v);
 				else fprintf(stderr, "kpkg: binhost must be an https:// URL without unusual characters, ignored\n");
-			} else if (!strcmp(k, "binhost_key")) snprintf(cfg_binhost_key, sizeof cfg_binhost_key, "%s", v);
+			} else if (!strcmp(k, "binfiles")) { if (binhost_url_ok(v)) snprintf(cfg_binfiles, sizeof cfg_binfiles, "%s", v); }
+			else if (!strcmp(k, "binrepo")) { if (!*v || binhost_url_ok(v)) snprintf(cfg_binrepo, sizeof cfg_binrepo, "%s", v); }
+			else if (!strcmp(k, "binhost_key")) snprintf(cfg_binhost_key, sizeof cfg_binhost_key, "%s", v);
 			else if (!strcmp(k, "binpkgs")) cfg_binpkgs = !(!strcmp(v, "no") || !strcmp(v, "0"));
 			else if (!strcmp(k, "workdir")) snprintf(workdir, sizeof workdir, "%s", v);
 			else if (!strcmp(k, "jobs")) {

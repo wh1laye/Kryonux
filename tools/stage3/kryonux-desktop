@@ -1,7 +1,7 @@
 #!/bin/bash
 # kryonux-desktop: desktop (Wayland) profile for Kryonux
 #   kryonux-desktop setup [--user NAME] [--root DIR]   services, groups, environment, XDG directories
-#   kryonux-desktop install [-y]                       install the software list with kpkg
+#   kryonux-desktop install [-y] [--binary-only]       install the software list, signed binaries first
 #   kryonux-desktop list                               print the software list
 set -euo pipefail
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -20,11 +20,13 @@ USERN=
 cmd=${1:-}
 [ $# -eq 0 ] || shift
 YES=0
+BINARG=--bin
 while [ $# -gt 0 ]; do
   case $1 in
     --user) USERN=${2:-}; shift ;;
     --root) R=${2:-}; shift ;;
     -y|--yes) YES=1 ;;
+    --binary-only) BINARG=--bin-only ;;
     *) die "unknown option: $1" ;;
   esac
   shift
@@ -174,7 +176,7 @@ install_pkgs() {
   [ "$YES" = 1 ] && args+=(-y)
   for p in $(pkgs); do
     if kpkg info "$p" >/dev/null 2>&1; then
-      if kpkg install "${args[@]}" "$p"; then ok=$((ok+1)); else say "warning: $p failed"; skip=$((skip+1)); fi
+      if kpkg install "$BINARG" "${args[@]}" "$p"; then ok=$((ok+1)); else say "warning: $p failed"; skip=$((skip+1)); fi
     else
       say "skipped $p: no recipe in the tree (run kpkg sync)"; skip=$((skip+1))
     fi

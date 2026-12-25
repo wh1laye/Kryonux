@@ -745,6 +745,22 @@ if [ "$(id -u)" = 0 ]; then
   check binhost-http-rejected 0 "$(run binpkgs list)" "binhost must be an https:// URL"
   sed -i '/^binhost/d' "$T/kpkg.conf"
   KPKG_FORCE=1 run binpkgs clean >/dev/null
+  printf 'binfiles=https://files.example/dl\nbinrepo=https://repo.example/tree\nbinhost_key=%s/binhost.pub\n' "$T" >> "$T/kpkg.conf"
+  repo_reset() { KPKG_FORCE=1 run remove -y bpk >/dev/null || true; KPKG_FORCE=1 run binpkgs clean >/dev/null || true; rm -rf "$T/bh"; mkdir -p "$T/bh"; cp "$T"/bh.good/*.tar.gz "$T/bh/editors-bpk-1.0.kpkbin"; { cat "$T"/bh.good/*.meta; echo parts=1; echo file=editors-bpk-1.0.kpkbin; } > "$T/bh/bpk-1.0.kpkbin.meta"; printf 'SIG:%s' "$(sha256sum "$T/bh/bpk-1.0.kpkbin.meta" | cut -c1-64)" > "$T/bh/bpk-1.0.kpkbin.meta.minisig"; }
+  repo_reset
+  check binrepo-suffix-downloads 0 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y bpk-bin)" "signature and SHA256 verified"
+  if grep -q "using binary package" "$T/out" && ! bh_src; then printf 'PASS  binrepo-no-source-build\n'; pass=$((pass+1)); else printf 'FAIL  binrepo-no-source-build\n'; fail=$((fail+1)); fi
+  repo_reset
+  check binrepo-plain-name-compiles 0 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y bpk)" "phase src_compile"
+  repo_reset; printf x >> "$T/bh/editors-bpk-1.0.kpkbin"
+  check binrepo-damaged-refused 1 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y bpk-bin)" "checksum check failed"
+  repo_reset; rm -f "$T/bh/bpk-1.0.kpkbin.meta.minisig"
+  check binrepo-unsigned-refused 1 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y bpk-bin)" "no binary package"
+  repo_reset; rm -f "$T"/bh/*
+  check binrepo-only-never-compiles 1 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y --bin-only bpk)" "no binary package"
+  check binrepo-bin-falls-back 0 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y --bin bpk)" "phase src_compile"
+  KPKG_FORCE=1 run remove -y bpk >/dev/null || true
+  sed -i '/^bin[rhf]/d' "$T/kpkg.conf"
   rm -f /usr/bin/hello
 fi
 

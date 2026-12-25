@@ -41,6 +41,8 @@
 #endif
 #ifndef BINHOST_PUBKEY
 #define BINHOST_PUBKEY "/etc/kpkg/binhost.pub"
+#define BINFILES_URL "https://github.com/wh1laye/kpkg-recipes/releases/download/binpkgs"
+#define BINREPO_URL "https://raw.githubusercontent.com/wh1laye/kpkg-recipes/master"
 #endif
 #ifndef PKGOPTS
 #define PKGOPTS "/etc/kpkg/package.kpkg"
@@ -100,6 +102,8 @@ extern char cfg_binhost[512]; extern char cfg_binhost_key[256]; int binhost_url_
 extern char binpkgdir[256]; extern int cfg_binpkgs; extern int opt_nobinpkg; extern char cfg_extra_build_flags[512];
 int binpkg_key(const struct recipe *r, char *key); int binpkg_use(const struct recipe *r, const char *key, const char *image);
 void binpkg_store(const struct recipe *r, const char *key, const char *image);
+extern int opt_bin; extern char cfg_binrepo[512]; extern char cfg_binfiles[512];
+void binpkg_require(const char *catname); int binpkg_required(const char *cat, const char *name); int binpkg_available(const struct recipe *r); int cmd_binkey(int argc, char **argv);
 int cmd_binpkgs(int argc, char **argv); void pkgopts_apply(const char *cat, const char *name); void pkgopts_restore(void);
 int cmd_deptree(int argc, char **argv); int cmd_revdeps(int argc, char **argv);
 int resolve_name(const char *arg, char *cat, size_t cn, char *name, size_t nn, char *ver, size_t vn);

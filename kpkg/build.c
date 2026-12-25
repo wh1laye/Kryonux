@@ -1170,6 +1170,10 @@ static int pkg_build_install_inner(const char *cat, const char *name, const char
 		from_bin = 1;
 		goto staged;
 	}
+	if (binpkg_required(cat, name)) {
+		fputs("kpkg: the binary package is not available\n", stderr);
+		goto fail;
+	}
 	if (!fetch_distfiles(&c)) goto fail;
 	if (!extract_sources(&c)) goto fail;
 	if (!hand_over(&c)) goto fail;
