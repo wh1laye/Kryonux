@@ -37,6 +37,14 @@
 
 | Симптом | Причина | Исправление |
 | --- | --- | --- |
+| `cp: cannot overwrite non-directory '/./var/run'` | `cups` кладёт `/var/run` в образ | Удаляется в `install` |
+| `implicit declaration of function 'getipnodebyname'` | Флаг `--enable-wide-getaddrinfo` у `ruby` | Флаг убран |
+| `ERROR: Unknown options` | `networkmanager`, `pango` передают несуществующие опции meson | Опции убраны |
+| `'FF_PROFILE_UNKNOWN' undeclared` | FFmpeg 8 удалил `FF_PROFILE_*` | `mpv` использует `AV_PROFILE_*` |
+| `Dependency "gl" not found` | Mesa собрана без GLX | `xwayland` `-Dglx=false` |
+| `Program 'msgfmt' not found` | В дереве нет gettext | Добавлен `toolchain/gettext` |
+| `gtk-update-icon-cache' not found` | У `adwaita-icon-theme` нет зависимости `gtk3` | Зависимость добавлена |
+| `cbindgen`: `*** stack smashing detected ***` | Неизвестна, в логе нет backtrace | Пока не исправлено |
 | `SHA256 is missing` в `test-recipes.sh` на Pull Request | у новых рецептов суммы потом заполняет workflow `fill-checksums` | в проверке PR отсутствие `SHA256` допускается; `release.yml` ставит `REQUIRE_SHA256=1` и по-прежнему падает на нём |
 | `check-sources.sh` или `release` падает с `SHA256 is missing` | контрольные суммы не заполнены | запустите `fill-checksums`, дождитесь его коммита и перезапустите `release` |
 | `fill-checksums`: `download failed … 404` | неверный URL источника; `gtk3` берётся из `sources/gtk+/3.24/gtk+-3.24.41.tar.xz`, `xorgproto` лежит в `individual/proto/` | URL в рецептах исправлены |

@@ -6,6 +6,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### 📖 Website
+- The handbook describes binary packages (`name-bin`, `--bin`, `--bin-only`)
+
 ### 📦 Binary packages
 - `kpkg`: `name-bin`, `--bin` and `--bin-only` install signed `.kpkbin` packages from the recipe repository; `kpkg binkey` prints a package key
 - `kpkg`: the binary package key no longer depends on the directory the tree is in
