@@ -8,9 +8,6 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### Website
 - Versions now match the releases: live ISO 0.0.4, stage 3 0.0.5, kernel `kryonk` 0.0.5
-- Moved the site and the settings panel to Material 3 surfaces, components and the self-hosted Roboto font
-- Restyled the bot check page
-- Renamed the settings tabs and moved each section to its matching tab
 
 ### Kryntal
 - New `type NAME...` built-in; the README marks all 6 of 6 stages as done

@@ -10,12 +10,12 @@ var d=document,h=d.documentElement;
 h.classList.add('gl');
 var st=d.createElement('style');
 st.textContent='.gl body>*:not(.gate){visibility:hidden}.gl{overflow:hidden}'
-+'.gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(60% 50% at 50% 40%,#d9efff,#f7fbff);color:#10202c;font:400 15px/1.5 system-ui,sans-serif}'
-+'.gate .b{width:min(340px,100%);box-sizing:border-box;padding:28px 20px;text-align:center;border-radius:28px;background:#eef6fc;box-shadow:0 0 56px -8px rgba(60,170,255,.5)}'
-+'.gate p{margin:0 0 4px;font-size:17px;font-weight:600}'
-+'.gate small{display:block;margin-bottom:16px;opacity:.65;font-size:14px}'
-+'.gate #gw{min-height:65px;display:flex;justify-content:center}'
-+'@media(prefers-color-scheme:dark){.gate{background:radial-gradient(60% 50% at 50% 40%,#0f2a40,#07121c);color:#e9f8ff}.gate .b{background:#112232}}';
++'.gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;color:#e9f8ff;font:600 15px/1.6 "Comfortaa",system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:#07121c}'
+
++'.gate .b{position:relative;width:min(340px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:30px 24px;text-align:center;background:linear-gradient(160deg,rgba(150,225,255,.1),rgba(14,30,44,.88) 45%);border:1px solid rgba(140,215,255,.22);border-radius:18px;box-shadow:0 30px 80px -30px rgba(80,180,255,.4),inset 0 1px 0 rgba(220,248,255,.18)}'
++'.gate p{margin:0;font-size:18px;font-weight:700}'
++'.gate small{color:#8fb4c9;font-weight:500;font-size:13px}'
++'.gate #gw{min-height:65px;display:flex;align-items:center;justify-content:center}';
 d.head.appendChild(st);
 function ok(){
 try{localStorage.setItem('cg',String(Date.now()))}catch(e){}
@@ -26,16 +26,14 @@ if(g)g.remove();
 function build(){
 var g=d.createElement('div');
 g.className='gate';
-var ru=/^ru/i.test(navigator.language);
-g.setAttribute('lang',ru?'ru':'en');
-g.innerHTML='<div class="b"><p>kryonux</p><small>'+(ru?'Проверяем, что вы не бот.':'Checking that you are not a bot.')+'</small><div id="gw"></div></div>';
+g.setAttribute('lang','en');
+g.innerHTML='<div class="b"><p>Security check</p><div id="gw"></div><small>This takes a couple of seconds</small></div>';
 d.body.appendChild(g);
 var s=d.createElement('script');
 s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 s.async=true;
-s.onerror=function(){g.querySelector('small').textContent=ru?'Проверка не загрузилась. Обновите страницу.':'The check did not load. Reload the page.';};
 s.onload=function(){
-window.turnstile.render('#gw',{sitekey:KEY,callback:ok,theme:'auto'});
+window.turnstile.render('#gw',{sitekey:KEY,callback:ok,language:'en',theme:'dark'});
 };
 d.head.appendChild(s);
 }
