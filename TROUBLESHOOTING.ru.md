@@ -32,6 +32,13 @@
 | `stack smashing detected`, затем `group 'wheel' already exists` при установке | `getent` в образе аварийно завершается | установщик читает `/etc/passwd` и `/etc/group` |
 | `warning: getent does not work`, `stack smashing detected` | новый загрузчик брал старую `libc.so.6` из `x86_64-linux-gnu` | `mkiso-inside.sh` направляет её на `/usr/lib` |
 | `libreadline.so.8: cannot open shared object file`, `Attempted to kill init` | новый загрузчик без кэша не ищет в `x86_64-linux-gnu` | `mkiso-inside.sh` пишет `ld.so.cache` в initramfs и запускает в нём каждую программу |
+| `dependency ioning must be category/name` | `DEPEND` обрезался на 1024 байтах | Увеличены буферы kpkg |
+| `Could NOT find Qt6LinguistTools`, `Qt6Qml` | Не хватало зависимостей рецептов | Добавлены `libs/qttools` и `libs/qtdeclarative` |
+| `Could NOT find X11`, `Shiboken6` | Были включены X11 и Python-биндинги | Отключены в KDE-рецептах |
+| `No module named 'jinja2'` | Модули ставились в каталог Python 3.12 | Каталог берётся у текущего интерпретатора |
+| `conflicting declaration ... GEmblemClass` | glibmm 2.66 несовместим с новым GLib | Патч двух сгенерированных заголовков |
+| `Program 'cargo-cbuild' not found` | Не было `cargo-c`, крейты не вендорены | Добавлен `toolchain/cargo-c`, крейты вендорятся |
+| `Dependency "libsoup-2.4"/"gusb"/"gudev-1.0"/"libgcrypt" not found` | Не было рецептов или зависимостей | Добавлены, заданы опции meson |
 
 ## Рецепты (`kpkg-recipes`)
 

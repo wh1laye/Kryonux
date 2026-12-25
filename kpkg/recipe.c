@@ -238,7 +238,7 @@ static void expand_into(const char *in, const struct recipe *r, char *out, size_
 }
 void recipe_expand(struct recipe *r)
 {
-	char buf[2048];
+	char buf[4096];
 	expand_into(r->build_flags, r, buf, sizeof r->build_flags);
 	memcpy(r->build_flags, buf, sizeof r->build_flags);
 	expand_into(r->depend, r, buf, sizeof r->depend);
@@ -504,7 +504,7 @@ int resolve_dep(const char *token, char *cat, size_t cn, char *name, size_t nn, 
 }
 void dep_split(const char *deps, char ***out, int *n)
 {
-	char buf[2048], *tok, *save = NULL, *p, *slash, *dash;
+	char buf[4096], *tok, *save = NULL, *p, *slash, *dash;
 	char clean[256];
 	snprintf(buf, sizeof buf, "%s", deps);
 	for (tok = strtok_r(buf, " \t\n", &save); tok; tok = strtok_r(NULL, " \t\n", &save)) {
@@ -554,7 +554,7 @@ int recipe_ver_ok(const char *s)
 }
 static int count_words(const char *s, int skip_arrows)
 {
-	char buf[2048], *tok, *save = NULL;
+	char buf[4096], *tok, *save = NULL;
 	int n = 0, after_arrow = 0;
 	snprintf(buf, sizeof buf, "%s", s);
 	for (tok = strtok_r(buf, " \t\n", &save); tok; tok = strtok_r(NULL, " \t\n", &save)) {
@@ -566,7 +566,7 @@ static int count_words(const char *s, int skip_arrows)
 }
 static int hash_bad(const char *s)
 {
-	char buf[1024], *tok, *save = NULL;
+	char buf[4096], *tok, *save = NULL;
 	snprintf(buf, sizeof buf, "%s", s);
 	for (tok = strtok_r(buf, " \t\n", &save); tok; tok = strtok_r(NULL, " \t\n", &save))
 		if (strlen(tok) != 64 || strspn(tok, "0123456789abcdefABCDEF") != 64) return 1;
@@ -574,7 +574,7 @@ static int hash_bad(const char *s)
 }
 static int insecure_uri(const char *s)
 {
-	char buf[2048], *tok, *save = NULL;
+	char buf[4096], *tok, *save = NULL;
 	snprintf(buf, sizeof buf, "%s", s);
 	for (tok = strtok_r(buf, " \t\n", &save); tok; tok = strtok_r(NULL, " \t\n", &save))
 		if (!strncmp(tok, "http://", 7) || !strncmp(tok, "ftp://", 6)) return 1;

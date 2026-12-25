@@ -21,7 +21,7 @@ static int file_sha(const char *path, char *out)
 }
 int binpkg_key(const struct recipe *r, char *key)
 {
-	char dh[72], text[2600];
+	char dh[72], text[8192];
 	if (!sha_cmd("cd \"$1\" && find . -type f ! -name '*.kpkbin*' | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-64", r->dir, dh)) return 0;
 	snprintf(text, sizeof text, "%s|%s/%s-%s|%s|%s|%s|%s", dh, r->category, r->name, r->version, cfg_cflags, cfg_cxxflags, cfg_ldflags, r->build_flags);
 	return sha_cmd("printf %s \"$1\" | sha256sum | cut -c1-64", text, key);

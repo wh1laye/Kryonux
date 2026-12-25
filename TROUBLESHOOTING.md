@@ -33,6 +33,13 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `stack smashing detected`, then `group 'wheel' already exists` during installation | `getent` of the image aborts | the installer reads `/etc/passwd` and `/etc/group` |
 | `warning: getent does not work`, `stack smashing detected` | the new loader loaded the old `libc.so.6` from `x86_64-linux-gnu` | `mkiso-inside.sh` points it to `/usr/lib` |
 | `libreadline.so.8: cannot open shared object file`, `Attempted to kill init` | the new loader does not search `x86_64-linux-gnu` without a cache | `mkiso-inside.sh` writes `ld.so.cache` into the initramfs and runs each program in it |
+| `dependency ioning must be category/name` | `DEPEND` cut at 1024 bytes | Enlarge the kpkg buffers |
+| `Could NOT find Qt6LinguistTools`, `Qt6Qml` | Missing recipe dependencies | Add `libs/qttools` and `libs/qtdeclarative` |
+| `Could NOT find X11`, `Shiboken6` | Optional X11 and Python bindings enabled | Disable them in the KDE recipes |
+| `No module named 'jinja2'` | Modules installed for a fixed Python version | Use the running interpreter site directory |
+| `conflicting declaration ... GEmblemClass` | glibmm 2.66 against newer GLib | Patch two generated headers |
+| `Program 'cargo-cbuild' not found` | No `cargo-c` recipe, crates not vendored | Add `toolchain/cargo-c`, vendor the crates |
+| `Dependency "libsoup-2.4"/"gusb"/"gudev-1.0"/"libgcrypt" not found` | Missing recipes or dependencies | Add them and set meson options |
 
 ## Recipes (`kpkg-recipes`)
 

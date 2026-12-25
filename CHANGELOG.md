@@ -4,6 +4,12 @@ All notable changes to The Kryonux Project are recorded here.
 
 Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO `v0.0.1`, stage 3 `v0.0.1`, kernel `kryonk-0.0.1`, kpkg `0.0.1`.
 
+## Unreleased
+
+### kpkg
+
+- Fixed silent truncation of long `DEPEND`, `RDEPEND` and `BUILD_FLAGS` values
+
 ## [Unreleased]
 
 ### Website

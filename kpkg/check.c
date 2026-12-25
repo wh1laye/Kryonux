@@ -13,7 +13,7 @@ static int skip(const char *n)
 }
 static int check_deps(const char *root, const char *path, const struct recipe *r)
 {
-	char all[2048], buf[2048], *tok, *save = NULL, probe[BUF + 512];
+	char all[8200], buf[8200], *tok, *save = NULL, probe[BUF + 512];
 	int bad = 0;
 	snprintf(all, sizeof all, "%s %s", r->depend, r->rdepend);
 	snprintf(buf, sizeof buf, "%s", all);
