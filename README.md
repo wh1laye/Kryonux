@@ -8,7 +8,7 @@
 
 **A security-hardened Linux distribution built on an LFS-style base.**
 
-![version](https://img.shields.io/badge/version-v0.0.1-5fb4ff?style=flat-square)
+![version](https://img.shields.io/badge/version-v0.0.4-5fb4ff?style=flat-square)
 ![license](https://img.shields.io/badge/license-GPLv3-blue?style=flat-square)
 ![arch](https://img.shields.io/badge/arch-x86__64-informational?style=flat-square)
 ![init](https://img.shields.io/badge/init-OpenRC-success?style=flat-square)
@@ -25,13 +25,13 @@ Kryonux is an independent Linux distribution built from scratch on an LFS-style 
 
 | Component | What it is | Version |
 | :--- | :--- | :--- |
-| 🐧 **Kryonux** | The distribution | `v0.0.1` |
-| 🧠 **kryonk** | Linux 6.18 LTS kernel with a hardened configuration (KSPP based) and the Kryonux patch series | `kryonk-0.0.1` |
+| 🐧 **Kryonux** | The distribution | `v0.0.4` |
+| 🧠 **kryonk** | Linux 6.18 LTS kernel with a hardened configuration (KSPP based) and the Kryonux patch series | `kryonk-0.0.5` |
 | 📦 **kpkg** | Source-based package manager written in C | `0.0.1` |
 | 🍳 **kpkg-recipes** | Package recipes in `.kpkg` format | [separate repository](https://github.com/wh1laye/kpkg-recipes) |
 | 🐚 **Kryntal** | Kryonux command shell: Flow, Context, Recovery, `/bin/sh` fallback | [kryntal/README.md](kryntal/README.md) |
-| 🗜️ **Stage 3** | Minimal base root filesystem archive | `kryonux-stage3-amd64-0.0.1.tar.xz` |
-| 💿 **Live ISO** | Bootable installer image, published in Releases | `kryonux-live-amd64-0.0.1.iso` |
+| 🗜️ **Stage 3** | Minimal base root filesystem archive | `kryonux-stage3-amd64-0.0.5.tar.xz` |
+| 💿 **Live ISO** | Bootable installer image, published in Releases | `kryonux-live-amd64-0.0.4.iso` |
 
 ## 🛡️ Highlights
 
@@ -45,16 +45,16 @@ Kryonux is an independent Linux distribution built from scratch on an LFS-style 
 
 ## 🚀 Quick start
 
-> **Latest separate releases:** live ISO 0.0.3, stage 3 0.0.4, kernel `kryonk` 0.0.5.
+> **Latest separate releases:** live ISO 0.0.4, stage 3 0.0.5, kernel `kryonk` 0.0.5.
 
-> **Status:** the live ISO 0.0.1 is published in [Releases](https://github.com/wh1laye/Kryonux/releases). It can also be built from source with the scripts in `tools/iso/` (entry point `tools/mkiso.sh`). Requirements: x86_64, 2 GB RAM, 10 GB disk (20 GB to build packages), UEFI or Legacy BIOS.
+> **Status:** the live ISO 0.0.4 is published in [Releases](https://github.com/wh1laye/Kryonux/releases). It can also be built from source with the scripts in `tools/iso/` (entry point `tools/mkiso.sh`). Requirements: x86_64, 2 GB RAM, 10 GB disk (20 GB to build packages), UEFI or Legacy BIOS.
 
 1. Build the image from source (`bash tools/mkiso.sh`), or wait for a published image.
-2. When a binary image is published, download `kryonux-live-amd64-0.0.1.iso` with its `.sha256` and `.minisig` files and verify it:
+2. When a binary image is published, download `kryonux-live-amd64-0.0.4.iso` with its `.sha256` and `.minisig` files and verify it:
 
 ```sh
-sha256sum -c kryonux-live-amd64-0.0.1.iso.sha256
-minisign -V -p docs/kryonux.pub -m kryonux-live-amd64-0.0.1.iso
+sha256sum -c kryonux-live-amd64-0.0.4.iso.sha256
+minisign -V -p docs/kryonux.pub -m kryonux-live-amd64-0.0.4.iso
 ```
 
 3. Boot the ISO and run the installer:

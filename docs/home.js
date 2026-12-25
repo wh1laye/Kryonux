@@ -10,7 +10,7 @@ var D={
 "загружаешься с live iso, запускаешь установщик, через несколько минут в /mnt/kryonux уже готовая система. openrc, ядро kryonk, фаервол включён с первой загрузки.":"boot the live iso, run the installer, and in a few minutes there is a ready system in /mnt/kryonux. openrc, the kryonk kernel, firewall on from the first boot.",
 "скачать live iso":"download live iso","читать справочник":"read the handbook","копировать":"copy","скопировано":"copied",
 "установка":"install","пакеты":"packages","защита":"protection","терминал":"terminal","примеры команд":"command examples",
-"версия проекта":"project version","размер iso":"ISO size","uefi и bios":"UEFI and BIOS","лицензия":"license",
+"версия проекта":"project version","версия iso":"iso version","размер iso":"ISO size","uefi и bios":"UEFI and BIOS","лицензия":"license",
 "initramfs только для luks2":"initramfs only for luks2",
 "из чего состоит":"what it is made of","каждый компонент выбран за простоту и предсказуемость, а не за количество галочек.":"every component is picked for simplicity and predictability, not for a checklist count.",
 "установка из iso":"install from the iso","система распаковывается прямо из iso, без скачивания и компиляции. режим auto сам размечает выбранный диск, режим manual трогает только разделы root и boot.":"the system is unpacked straight from the iso, with no download and no compiling. auto mode partitions the chosen disk itself, manual mode touches only the root and boot partitions.",
@@ -46,7 +46,7 @@ var D={
 "дальше":"next","справочник":"handbook","релизы":"releases","форум":"forum","железо":"hardware",
 "установка, первые шаги и ошибки":"install, first steps and errors","live iso и контрольные суммы":"live iso and checksums","вопросы и обсуждение":"questions and discussion","что в работе и что в планах":"what is in progress and what is planned","на чём проверено, добавь своё":"what it was tested on, add yours",
 "статус сборок":"build status","состояние github actions":"GitHub Actions state","сравнение":"comparison","чем Kryonux отличается от других":"how Kryonux differs from others","поставь Kryonux сегодня":"install Kryonux today","скачай live iso, проверь сумму и запусти установщик. хватит флешки и десяти минут.":"download the live iso, check the sum and run the installer. a usb stick and ten minutes are enough.",
-"готовый live iso 0.0.1 уже опубликован в релизах; его можно и собрать из исходников (tools/iso/).":"the ready-made live iso 0.0.1 is published in releases; you can also build it from source (tools/iso/).",
+"готовый live iso 0.0.4 уже опубликован в релизах; его можно и собрать из исходников (tools/iso/).":"the ready-made live iso 0.0.4 is published in releases; you can also build it from source (tools/iso/).",
 "нет новостей":"no news"
 };
 if(W.I18N&&W.I18N.add)W.I18N.add(D);

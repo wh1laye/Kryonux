@@ -8,7 +8,7 @@
 
 `build-stage3.sh` запускает chroot и выполняет `stage3/build-inside.sh`, который ставит пакеты через `kpkg` по списку из `stage3/kryonux-packages.list`.
 
-У первого stage 3 нет предыдущей базы: без `BASE` (или `BASE_TAG` и `BASE_VERSION`) скрипт создаёт минимальное зерно через `debootstrap`, собирает всё через `kpkg` и перед упаковкой удаляет из зерна `apt` и `dpkg`. Последующие сборки могут выполняться внутри предыдущей базы: `BASE_TAG=base-0.0.1 BASE_VERSION=0.0.1 sudo -E bash tools/build-stage3.sh`.
+У первого stage 3 нет предыдущей базы: без `BASE` (или `BASE_TAG` и `BASE_VERSION`) скрипт создаёт минимальное зерно через `debootstrap`, собирает всё через `kpkg` и перед упаковкой удаляет из зерна `apt` и `dpkg`. Последующие сборки могут выполняться внутри предыдущей базы: `BASE_TAG=base-0.0.5 BASE_VERSION=0.0.5 sudo -E bash tools/build-stage3.sh`.
 
 ## 💿 Сборка live ISO
 
@@ -23,7 +23,7 @@
 `benchmark.sh` измеряет время установки базового набора, время сборки пакета, пиковую RAM и время загрузки live ISO в QEMU и печатает таблицу Markdown; метрики, которые нельзя измерить на хосте, выводятся как `n/a`. `binhost-sign.sh КАТАЛОГ` подписывает кэш бинарных пакетов `kpkg` через `minisign` для использования как `binhost`.
 
 ```sh
-sudo bash tools/benchmark.sh --base --build toolchain/make --iso kryonux-live-amd64-0.0.1.iso --runs 3
+sudo bash tools/benchmark.sh --base --build toolchain/make --iso kryonux-live-amd64-0.0.4.iso --runs 3
 ```
 
 ## 🧪 Тесты

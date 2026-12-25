@@ -35,3 +35,10 @@ body{background-color:transparent}
 html[data-grad] body{background:none}
 :root[data-mfs] .top::before{content:"";position:absolute;left:-12px;right:-12px;top:-8px;height:8px;background:var(--bg);pointer-events:none}
 
+
+:root:not([data-glass]) :is(.feat,.card,.flow a,.links a,.kryonux,.vit,.note,.warn,.tm,.stat,pre,.btn){box-shadow:none!important;border-radius:8px}
+:root:not([data-glass]) :is(.feat,.card,.flow a,.links a,.btn):hover{transform:none!important}
+:root:not([data-glass]) .top{box-shadow:0 1px 0 var(--line)}
+:root:not([data-glass]) .hm h1 em{background:none;-webkit-text-fill-color:currentColor;color:var(--ac);font-style:normal}
+.hm .kick i{animation:none;box-shadow:none}
+.hm *{text-shadow:none}

@@ -11,7 +11,7 @@ Because Kryonux is under active development, security patches are only applied t
 | Version / Branch | Supported |
 | :--- | :--- |
 | `main` (Latest) | :white_check_mark: Yes |
-| Latest tagged release (currently `v0.0.1`) | :white_check_mark: Yes |
+| Latest tagged release (currently `v0.0.4`) | :white_check_mark: Yes |
 | Older snapshots / tags | :x: No |
 
 Versions follow `MAJOR.MINOR.PATCH`. Kryonux, the website, `kpkg`, `kryntal`, stage 3, the live ISO and `kryonk` share one version number in a release; `kryonk` is named `kryonk-VERSION`. While the major version is `0`, any release can change behaviour, and only the newest release gets fixes.

@@ -5,7 +5,7 @@ if(window.I18N)window.I18N.add({
 "загружаешься с live iso, запускаешь установщик, через несколько минут в /mnt/kryonux уже готовая система. openrc, ядро kryonk, фаервол включён с первой загрузки.": "boot the live iso, run the installer, and within minutes /mnt/kryonux holds a ready system. openrc, the kryonk kernel, firewall on from the first boot.",
 "читать справочник": "read the handbook",
 "скачать live iso": "download the live iso",
-"готовый live iso 0.0.1 уже опубликован в релизах; его можно и собрать из исходников (tools/iso/).": "the ready-made live iso 0.0.1 is published in releases; you can also build it from source (tools/iso/).",
+"готовый live iso 0.0.4 уже опубликован в релизах; его можно и собрать из исходников (tools/iso/).": "the ready-made live iso 0.0.4 is published in releases; you can also build it from source (tools/iso/).",
 "x86_64, uefi и bios, ext4 и btrfs": "x86_64, uefi and bios, ext4 and btrfs",
 "из чего состоит": "what it is made of",
 "установка из iso": "install from the iso",

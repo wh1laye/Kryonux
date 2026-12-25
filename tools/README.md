@@ -8,7 +8,7 @@ Scripts for building the base system (stage 3), the live ISO and the `kryonk` ke
 
 `build-stage3.sh` starts a chroot and runs `stage3/build-inside.sh`, which installs packages with `kpkg` from the list in `stage3/kryonux-packages.list`.
 
-The first stage 3 has no previous base: without `BASE` (or `BASE_TAG` and `BASE_VERSION`) the script bootstraps a minimal seed with `debootstrap`, builds everything with `kpkg` and removes the seed `apt` and `dpkg` before packing. Later builds can run inside an earlier base: `BASE_TAG=base-0.0.1 BASE_VERSION=0.0.1 sudo -E bash tools/build-stage3.sh`.
+The first stage 3 has no previous base: without `BASE` (or `BASE_TAG` and `BASE_VERSION`) the script bootstraps a minimal seed with `debootstrap`, builds everything with `kpkg` and removes the seed `apt` and `dpkg` before packing. Later builds can run inside an earlier base: `BASE_TAG=base-0.0.5 BASE_VERSION=0.0.5 sudo -E bash tools/build-stage3.sh`.
 
 ## 💿 Building the live ISO
 
@@ -23,7 +23,7 @@ The first stage 3 has no previous base: without `BASE` (or `BASE_TAG` and `BASE_
 `benchmark.sh` measures the base set install time, a package build time, peak RAM and the live ISO boot time in QEMU, and prints a Markdown table; metrics it cannot measure on the host are printed as `n/a`. `binhost-sign.sh DIR` signs a `kpkg` binary package cache with `minisign` for use as `binhost`.
 
 ```sh
-sudo bash tools/benchmark.sh --base --build toolchain/make --iso kryonux-live-amd64-0.0.1.iso --runs 3
+sudo bash tools/benchmark.sh --base --build toolchain/make --iso kryonux-live-amd64-0.0.4.iso --runs 3
 ```
 
 ## 🧪 Tests

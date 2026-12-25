@@ -8,7 +8,7 @@
 
 **Защищённый дистрибутив Linux на базе LFS-подобной основы.**
 
-![version](https://img.shields.io/badge/version-v0.0.1-5fb4ff?style=flat-square)
+![version](https://img.shields.io/badge/version-v0.0.4-5fb4ff?style=flat-square)
 ![license](https://img.shields.io/badge/license-GPLv3-blue?style=flat-square)
 ![arch](https://img.shields.io/badge/arch-x86__64-informational?style=flat-square)
 ![init](https://img.shields.io/badge/init-OpenRC-success?style=flat-square)
@@ -25,13 +25,13 @@ Kryonux — независимый дистрибутив Linux, собранн�
 
 | Компонент | Что это | Версия |
 | :--- | :--- | :--- |
-| 🐧 **Kryonux** | Дистрибутив | `v0.0.1` |
-| 🧠 **kryonk** | Ядро Linux 6.18 LTS с усиленной конфигурацией (на основе KSPP) и серией патчей Kryonux | `kryonk-0.0.1` |
+| 🐧 **Kryonux** | Дистрибутив | `v0.0.4` |
+| 🧠 **kryonk** | Ядро Linux 6.18 LTS с усиленной конфигурацией (на основе KSPP) и серией патчей Kryonux | `kryonk-0.0.5` |
 | 📦 **kpkg** | Менеджер пакетов на C, собирающий из исходников | `0.0.1` |
 | 🍳 **kpkg-recipes** | Рецепты пакетов в формате `.kpkg` | [отдельный репозиторий](https://github.com/wh1laye/kpkg-recipes) |
 | 🐚 **Kryntal** | Командная оболочка Kryonux: Flow, Context, Recovery, запасной вариант `/bin/sh` | [kryntal/README.md](kryntal/README.ru.md) |
-| 🗜️ **Stage 3** | Минимальный архив корневой файловой системы | `kryonux-stage3-amd64-0.0.1.tar.xz` |
-| 💿 **Live ISO** | Загрузочный образ с установщиком, опубликован в Релизах | `kryonux-live-amd64-0.0.1.iso` |
+| 🗜️ **Stage 3** | Минимальный архив корневой файловой системы | `kryonux-stage3-amd64-0.0.5.tar.xz` |
+| 💿 **Live ISO** | Загрузочный образ с установщиком, опубликован в Релизах | `kryonux-live-amd64-0.0.4.iso` |
 
 ## 🛡️ Особенности
 
@@ -45,16 +45,16 @@ Kryonux — независимый дистрибутив Linux, собранн�
 
 ## 🚀 Быстрый старт
 
-> **Последние отдельные релизы:** Live ISO 0.0.3, Stage 3 0.0.4, ядро `kryonk` 0.0.5.
+> **Последние отдельные релизы:** Live ISO 0.0.4, Stage 3 0.0.4, ядро `kryonk` 0.0.5.
 
-> **Статус:** Live ISO 0.0.1 опубликован в [Релизах](https://github.com/wh1laye/Kryonux/releases). Его также можно собрать из исходников скриптами из `tools/iso/` (точка входа `tools/mkiso.sh`). Требования: x86_64, 2 ГБ ОЗУ, 10 ГБ диска (20 ГБ для сборки пакетов), UEFI или Legacy BIOS.
+> **Статус:** Live ISO 0.0.4 опубликован в [Релизах](https://github.com/wh1laye/Kryonux/releases). Его также можно собрать из исходников скриптами из `tools/iso/` (точка входа `tools/mkiso.sh`). Требования: x86_64, 2 ГБ ОЗУ, 10 ГБ диска (20 ГБ для сборки пакетов), UEFI или Legacy BIOS.
 
 1. Скачайте готовый образ из [Релизов](https://github.com/wh1laye/Kryonux/releases) или соберите из исходников (`bash tools/mkiso.sh`).
-2. Когда бинарный образ будет опубликован, скачайте `kryonux-live-amd64-0.0.1.iso` вместе с файлами `.sha256` и `.minisig` и проверьте его:
+2. Когда бинарный образ будет опубликован, скачайте `kryonux-live-amd64-0.0.4.iso` вместе с файлами `.sha256` и `.minisig` и проверьте его:
 
 ```sh
-sha256sum -c kryonux-live-amd64-0.0.1.iso.sha256
-minisign -V -p docs/kryonux.pub -m kryonux-live-amd64-0.0.1.iso
+sha256sum -c kryonux-live-amd64-0.0.4.iso.sha256
+minisign -V -p docs/kryonux.pub -m kryonux-live-amd64-0.0.4.iso
 ```
 
 3. Загрузитесь с ISO и запустите установщик:

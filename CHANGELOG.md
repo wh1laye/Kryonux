@@ -6,6 +6,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### Website
+- Versions now match the releases: live ISO 0.0.4, stage 3 0.0.5, kernel `kryonk` 0.0.5
+- Redesigned the bot check page and removed glows and hover lifts
+
 ### Kryntal
 - New `type NAME...` built-in; the README marks all 6 of 6 stages as done
 

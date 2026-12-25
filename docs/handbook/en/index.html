@@ -25,14 +25,14 @@
 <link rel="stylesheet" href="../../fonts.css?v=1">
 <link rel="stylesheet" href="../../style.css?v=19">
 <link rel="stylesheet" href="../handbook.css?v=11">
-<link rel="stylesheet" href="../../theme.css?v=12">
+<link rel="stylesheet" href="../../theme.css?v=13">
 <link rel="stylesheet" href="../../settings.css?v=8">
 <link rel="stylesheet" href="../../ui.css?v=5">
 <script>(function(){var m=null;try{m=localStorage.getItem('hbmode')}catch(e){}document.documentElement.setAttribute('data-mode',m==='bios'?'bios':'uefi')})()</script>
 <script src="../../theme.js?v=21"></script>
 <script src="../../i18n.js?v=9"></script>
 <script src="../../typo.js?v=2"></script>
-<script src="../../gate.js?v=5"></script>
+<script src="../../gate.js?v=6"></script>
 </head>
 <body>
 <header class="top">
@@ -54,7 +54,7 @@
 </nav>
 <main id="kryonux">
 <h1>Kryonux handbook</h1>
-<p class="lead">Installing Kryonux v0.0.1 on x86_64.</p>
+<p class="lead">Installing Kryonux v0.0.4 on x86_64.</p>
 <h2 id="about">1. About Kryonux</h2>
 <p>Kryonux is a hardened x86_64 linux: openrc, the kryonk kernel based on kernel.org, limine, packages built from source with kpkg. It installs from the live iso with one command and boots to a plain console.</p>
 <div class="sc"><table><tr><th>Parameter</th><th>Value</th></tr>
@@ -90,10 +90,10 @@
 <p>There is no graphics. Scripts for secure boot with your own keys, a signed uki and luks2 with tpm2 exist (see 5.6), but they have not been tested on real hardware yet. AppArmor is built into the kernel, no profiles are shipped. A cis check profile exists, selinux does not. Honestly: no system is unhackable, Kryonux gives a hardened baseline, not a guarantee.</p>
 <h2 id="prep">2. Preparation</h2>
 <h3 id="s2-1">2.1 Writing the iso to a stick</h3>
-<p>The live ISO 0.0.1 is published in GitHub Releases; it can also be built from source with <code>tools/iso/</code>. Download the iso and checksum from the <a href="../../releases/">releases</a> page and verify:</p>
-<pre><code>sha256sum -c kryonux-live-amd64-0.0.1.iso.sha256</code></pre>
+<p>The live ISO 0.0.4 is published in GitHub Releases; it can also be built from source with <code>tools/iso/</code>. Download the iso and checksum from the <a href="../../releases/">releases</a> page and verify:</p>
+<pre><code>sha256sum -c kryonux-live-amd64-0.0.4.iso.sha256</code></pre>
 <p>Write the image to the stick (careful: pick the stick, its data will be erased):</p>
-<pre><code>sudo dd if=kryonux-live-amd64-0.0.1.iso of=/dev/sdX bs=4M status=progress conv=fsync</code></pre>
+<pre><code>sudo dd if=kryonux-live-amd64-0.0.4.iso of=/dev/sdX bs=4M status=progress conv=fsync</code></pre>
 <h3 id="s2-2">2.2 Logging in to the live system</h3>
 <p>Boot from the stick. Login is automatic: user <code>kryonux</code>, password <code>kryonux</code>, root through <code>doas -s</code>. This is for the live system only, ssh is closed for these accounts and the firewall is on.</p>
 <h3 id="s2-3">2.3 Network</h3>
@@ -194,7 +194,7 @@ df -h</code></pre>
 <tr><td>A package failed to build</td><td><code>doas kpkg sync</code> and retry. If it fails, post the last log lines on the forum</td></tr>
 </table></div>
 <h3 id="s8-1">Known issues</h3>
-<ul><li>The ready-made live ISO 0.0.1 is published in releases and can also be built from source</li><li>Secure Boot with own keys, signed UKI and LUKS2 with TPM2 are not tested on real hardware</li><li>Snapshots and kpkg rollback work only on btrfs; on ext4 make backups</li><li>Disk controllers other than sata, nvme, virtio and usb may need your own kernel</li><li>AppArmor profiles are not shipped and the kryonk kernel has not been independently audited</li></ul>
+<ul><li>The ready-made live ISO 0.0.4 is published in releases and can also be built from source</li><li>Secure Boot with own keys, signed UKI and LUKS2 with TPM2 are not tested on real hardware</li><li>Snapshots and kpkg rollback work only on btrfs; on ext4 make backups</li><li>Disk controllers other than sata, nvme, virtio and usb may need your own kernel</li><li>AppArmor profiles are not shipped and the kryonk kernel has not been independently audited</li></ul>
 <h2 id="cheat">9. Cheat sheet</h2>
 <div class="sc"><table><tr><th>Command</th><th>What it does</th></tr>
 <tr><td><code>doas kryonux-install</code></td><td>Install to disk</td></tr>
@@ -373,11 +373,11 @@ cat /proc/kryonk</code></pre>
 <h3 id="k13-2">13.2 Stage 3</h3>
 <p>Stage 3 is the minimal base: the toolchain (gcc, binutils, make, cmake, meson, python and others), libraries, core utilities, networking and kpkg itself. The package list is <code>tools/stage3/kryonux-packages.list</code>, extra packages are in <code>kryonux-extra.list</code>.</p>
 <p>Later versions can be built inside an earlier base:</p>
-<pre><code>BASE_TAG=base-0.0.1 BASE_VERSION=0.0.1 sudo -E bash tools/build-stage3.sh</code></pre>
+<pre><code>BASE_TAG=base-0.0.5 BASE_VERSION=0.0.5 sudo -E bash tools/build-stage3.sh</code></pre>
 <h3 id="k13-3">13.3 The live iso and signatures</h3>
-<p><code>tools/mkiso.sh</code> builds the image from stage 3 and the kernel. Release artifacts: kernel <code>kryonk-0.0.1</code>, image <code>kryonux-live-amd64-0.0.1.iso</code>, archive <code>kryonux-stage3-amd64-0.0.1.tar.xz</code>. Each comes with a <code>.sha256</code> file and a minisign signature.</p>
-<pre><code>sha256sum -c kryonux-live-amd64-0.0.1.iso.sha256
-minisign -V -p kryonux.pub -m kryonux-live-amd64-0.0.1.iso</code></pre>
+<p><code>tools/mkiso.sh</code> builds the image from stage 3 and the kernel. Release artifacts: kernel <code>kryonk-0.0.5</code>, image <code>kryonux-live-amd64-0.0.4.iso</code>, archive <code>kryonux-stage3-amd64-0.0.5.tar.xz</code>. Each comes with a <code>.sha256</code> file and a minisign signature.</p>
+<pre><code>sha256sum -c kryonux-live-amd64-0.0.4.iso.sha256
+minisign -V -p kryonux.pub -m kryonux-live-amd64-0.0.4.iso</code></pre>
 <h3 id="k13-4">13.4 Project checks</h3>
 <div class="sc"><table><tr><th>Command</th><th>What it checks</th></tr>
 <tr><td><code>make -C kpkg</code></td><td>kpkg build with <code>-Werror</code></td></tr>
@@ -502,7 +502,7 @@ duration_min = 2000</code></pre>
 <h3 id="s10-1">Can it run on a server</h3>
 <p>Yes, with honest limits in mind: updates are manual. kpkg update verifies signatures, but no apparmor profiles or userspace tools are shipped: you add and enable your own. For critical systems judge the risks yourself.</p>
 <h3 id="s10-2">Where to download the image</h3>
-<p>The live iso and checksums are published in the releases on the <a href="../../releases/">releases</a> page, the current project version is 0.0.1. The installer is already inside the image, no separate archives are needed.</p>
+<p>The live iso and checksums are published in the releases on the <a href="../../releases/">releases</a> page, the current project version is 0.0.4. The installer is already inside the image, no separate archives are needed.</p>
 <h3 id="s10-3">Is secure boot available</h3>
 <p>The scripts exist: KRYONUX_SECUREBOOT=1 in the installer and the kryonux-secureboot command (own keys, signed limine, kernel hashes). A signed unified kernel image is added with KRYONUX_UKI=1. This chain has not been tested on real hardware yet.</p>
 <footer>
