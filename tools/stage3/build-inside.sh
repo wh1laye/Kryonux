@@ -199,6 +199,7 @@ fix_compiler_links() {
 }
 
 seed_cleanup() {
+  bash "$F/seed-glibc.sh" || return 1
   [ -d /var/db/kpkg/installed/toolchain/gcc ] || return 0
   rm -rf /usr/include/x86_64-linux-gnu/c++
   rmdir /usr/include/x86_64-linux-gnu 2>/dev/null || true
@@ -264,6 +265,7 @@ bootstrap_base() {
     bootstrap_pkg "$p" || return 1
   done
   isolate_headers
+  bash "$F/seed-glibc.sh" || return 1
   bootstrap_pkg system/openssl || return 1
   isolate_headers
   fix_seed_libs || return 1
@@ -307,6 +309,7 @@ install_set() {
       isolate_headers
       fix_compiler_links
       fix_seed_libs || true
+      bash "$F/seed-glibc.sh" || return 1
     else
       fail=$((fail+1))
       echo "$line" >> "$REPORT"

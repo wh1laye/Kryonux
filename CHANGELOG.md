@@ -6,6 +6,9 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## [Unreleased]
 
+### Stage 3 glibc
+- New `tools/stage3/seed-glibc.sh` points the seed glibc libraries to `/usr/lib`, so programs with a `RUNPATH` (`clang`, `rustc`, `cargo`) no longer load a libc that does not match the loader
+
 ### 📖 Website
 - The handbook describes binary packages (`name-bin`, `--bin`, `--bin-only`)
 

@@ -45,7 +45,10 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `Dependency "gl" not found` | Mesa is built without GLX | `xwayland` `-Dglx=false` |
 | `Program 'msgfmt' not found` | No gettext in the tree | Add `toolchain/gettext` |
 | `gtk-update-icon-cache' not found` | `adwaita-icon-theme` lacked `gtk3` | Add the dependency |
-| `cbindgen`: `*** stack smashing detected ***` | Unknown, the log has no backtrace | Not fixed yet |
+| `clang` or `cbindgen`: `*** stack smashing detected ***` | the loader and libc come from different glibc builds: the `RUNPATH` picks `/usr/lib/libc.so.6`, the loader stays from the seed | `tools/stage3/seed-glibc.sh` points the seed glibc to `/usr/lib` |
+| `python3 is missing modules: setuptools`, `glib-mkenums not found`, `Dependency "gio-2.0" not found`, `Qt6Config.cmake` | recipes lacked dependencies | dependencies added, new `python-setuptools` and `glib-gir` |
+| `Program 'dot' not found`, `docbook.sourceforge.net` load error | documentation is built without its tools | documentation is disabled |
+| `implicit declaration of function 'getipnodebyaddr'` | `ruby` used its bundled `getaddrinfo` | `--enable-wide-getaddrinfo` |
 | `SHA256 is missing` in `test-recipes.sh` on a Pull Request | new recipes get their checksums later from the `fill-checksums` workflow | a missing `SHA256` is allowed in PR checks; `release.yml` sets `REQUIRE_SHA256=1` and still fails on it |
 | `check-sources.sh` or `release` fails with `SHA256 is missing` | checksums were not filled | run `fill-checksums`, wait for its commit, then re-run `release` |
 | `fill-checksums`: `download failed … 404` | a wrong source URL; `gtk3` needs `sources/gtk+/3.24/gtk+-3.24.41.tar.xz`, `xorgproto` lives in `individual/proto/` | the URLs in the recipes are corrected |

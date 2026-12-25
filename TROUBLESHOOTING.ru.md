@@ -44,7 +44,10 @@
 | `Dependency "gl" not found` | Mesa собрана без GLX | `xwayland` `-Dglx=false` |
 | `Program 'msgfmt' not found` | В дереве нет gettext | Добавлен `toolchain/gettext` |
 | `gtk-update-icon-cache' not found` | У `adwaita-icon-theme` нет зависимости `gtk3` | Зависимость добавлена |
-| `cbindgen`: `*** stack smashing detected ***` | Неизвестна, в логе нет backtrace | Пока не исправлено |
+| `clang` or `cbindgen`: `*** stack smashing detected ***` | загрузчик и libc из разных сборок glibc: `RUNPATH` берёт `/usr/lib/libc.so.6`, загрузчик остаётся из seed | `tools/stage3/seed-glibc.sh` направляет glibc из seed в `/usr/lib` |
+| `python3 is missing modules: setuptools`, `glib-mkenums not found`, `Dependency "gio-2.0" not found`, `Qt6Config.cmake` | в рецептах не было зависимостей | зависимости добавлены, новые `python-setuptools` и `glib-gir` |
+| `Program 'dot' not found`, `docbook.sourceforge.net` load error | документация собирается без нужных программ | документация отключена |
+| `implicit declaration of function 'getipnodebyaddr'` | `ruby` брал встроенный `getaddrinfo` | `--enable-wide-getaddrinfo` |
 | `SHA256 is missing` в `test-recipes.sh` на Pull Request | у новых рецептов суммы потом заполняет workflow `fill-checksums` | в проверке PR отсутствие `SHA256` допускается; `release.yml` ставит `REQUIRE_SHA256=1` и по-прежнему падает на нём |
 | `check-sources.sh` или `release` падает с `SHA256 is missing` | контрольные суммы не заполнены | запустите `fill-checksums`, дождитесь его коммита и перезапустите `release` |
 | `fill-checksums`: `download failed … 404` | неверный URL источника; `gtk3` берётся из `sources/gtk+/3.24/gtk+-3.24.41.tar.xz`, `xorgproto` лежит в `individual/proto/` | URL в рецептах исправлены |
