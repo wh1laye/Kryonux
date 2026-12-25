@@ -35,6 +35,7 @@ void usage(void)
 	     "  rollback [-y] [name]\n"
 	     "  version, help\n\n"
 	     "package forms: name, category/name, name@version\n"
+	     "--rebuild build the named packages again even when installed (implies --force)\n"
 	     "--bin use signed binary packages when they exist, --bin-only never compile; name-bin asks for the binary of name\n"
 	     "-p dry run, -y do not ask, -o keep the package out of the world set,\n"
 	     "--jobs N parallel build jobs, --force ignore reverse dependencies and failed file removals, --overwrite replace files owned by other packages or untracked (--force implies it).\n"

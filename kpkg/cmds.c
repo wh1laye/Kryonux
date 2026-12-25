@@ -1,6 +1,7 @@
 #include <limits.h>
 #include "kpkg.h"
-struct opts { int pretend; int ask; int yes; int oneshot; int force; int no_snapshot; };
+struct opts { int pretend; int ask; int yes; int oneshot; int force; int no_snapshot; int rebuild; };
+static int rebuild_top;
 struct plan_item { char cat[128]; char name[128]; char ver[64]; char oldver[64]; char desc[160]; char src[240]; char sum[20]; int explicit; int upgrade; };
 static struct plan_item plan[MAXPLAN];
 static int nplan;
@@ -38,6 +39,7 @@ static int parse_opts(int argc, char **argv, struct opts *o, char ***pkgs, int *
 			o->force = 1;
 			opt_overwrite = 1;
 		} else if (!strcmp(argv[i], "--overwrite")) opt_overwrite = 1;
+		else if (!strcmp(argv[i], "--rebuild")) { o->rebuild = 1; o->force = 1; opt_overwrite = 1; }
 		else if (!strcmp(argv[i], "--no-snapshot")) o->no_snapshot = 1;
 		else if (!strcmp(argv[i], "--no-binpkg")) opt_nobinpkg |= 1;
 		else if (!strcmp(argv[i], "--binpkg")) cfg_binpkgs = 1;
@@ -190,6 +192,8 @@ static int visit(const char *cat, const char *name, const char *ver, int explici
 	char desc[160] = "", srcs[240] = "", sums[20] = "", **deps = NULL, *slash;
 	int nd = 0, i, ok = 1;
 	struct recipe r;
+	int again = rebuild_top;
+	rebuild_top = 0;
 	recipe_init(&r);
 	snprintf(key, sizeof key, "%s/%s", cat, name);
 	if (list_has(visited, nvisited, key)) return 1;
@@ -202,7 +206,7 @@ static int visit(const char *cat, const char *name, const char *ver, int explici
 		return 0;
 	}
 	list_add(&visiting, &nvisiting, key);
-	if (db_installed_version(cat, name, inst, sizeof inst) && !strcmp(inst, ver)) {
+	if (db_installed_version(cat, name, inst, sizeof inst) && !strcmp(inst, ver) && !again) {
 		list_add(&visited, &nvisited, key);
 		visiting_pop();
 		return 1;
@@ -507,10 +511,12 @@ int cmd_install(int argc, char **argv)
 	plan_reset();
 	for (i = 0; i < npk; i++) {
 		if (local_recipe(pkgs[i], cat, sizeof cat, name, sizeof name, ver, sizeof ver)) {
-			if (!visit(cat, name, ver, !o.oneshot)) goto out;
+			rebuild_top = o.rebuild;
+		if (!visit(cat, name, ver, !o.oneshot)) goto out;
 			continue;
 		}
 		if (!resolve_name(bin_name(pkgs[i], bn, sizeof bn), cat, sizeof cat, name, sizeof name, ver, sizeof ver)) goto out;
+		rebuild_top = o.rebuild;
 		if (!visit(cat, name, ver, !o.oneshot)) goto out;
 	}
 	if (!nplan) {

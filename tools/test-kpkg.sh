@@ -761,6 +761,11 @@ if [ "$(id -u)" = 0 ]; then
   check binrepo-bin-falls-back 0 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y --bin bpk)" "phase src_compile"
   KPKG_FORCE=1 run remove -y bpk >/dev/null || true
   sed -i '/^bin[rhf]/d' "$T/kpkg.conf"
+  KPKG_FORCE=1 run install -y bpk >/dev/null || true
+  check rebuild-installed-skips-without-flag 0 "$(KPKG_FORCE=1 run install -y -o --bin --force bpk)" "nothing to do"
+  KPKG_FORCE=1 run binpkgs clean >/dev/null || true
+  check rebuild-installed-package 0 "$(KPKG_FORCE=1 run install -y -o --bin --rebuild bpk)" "stored binary package"
+  KPKG_FORCE=1 run remove -y bpk >/dev/null || true
   rm -f /usr/bin/hello
 fi
 

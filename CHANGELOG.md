@@ -9,6 +9,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ### 📦 Binary packages
 - `kpkg`: `name-bin`, `--bin` and `--bin-only` install signed `.kpkbin` packages from the recipe repository; `kpkg binkey` prints a package key
 - `kpkg`: the binary package key no longer depends on the directory the tree is in
+- `kpkg install --rebuild` builds an installed package again, so the binary workflow also builds the stage3 base
 - The installer downloads the desktop software as binaries instead of compiling it
 
 ### ✨ Changed
