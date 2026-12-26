@@ -514,6 +514,7 @@ static int run_phase(struct build_ctx *c, const char *name, const char *body, co
 		if (cfg_cxxflags[0]) setenv("CXXFLAGS", cfg_cxxflags, 1);
 		else if (cfg_cflags[0]) setenv("CXXFLAGS", cfg_cflags, 1);
 		if (cfg_ldflags[0]) setenv("LDFLAGS", cfg_ldflags, 1);
+		if (!access("/lib/x86_64-linux-gnu", F_OK)) setenv("LD_LIBRARY_PATH", "/usr/lib", 1);
 		snprintf(filesdir, sizeof filesdir, "%s/files", c->r.dir);
 		setenv("FILESDIR", filesdir, 1);
 		snprintf(jobsval, sizeof jobsval, "%d", c->jobcount);

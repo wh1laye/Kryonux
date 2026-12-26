@@ -40,6 +40,14 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `conflicting declaration ... GEmblemClass` | glibmm 2.66 against newer GLib | Patch two generated headers |
 | `Program 'cargo-cbuild' not found` | No `cargo-c` recipe, crates not vendored | Add `toolchain/cargo-c`, vendor the crates |
 | `Dependency "libsoup-2.4"/"gusb"/"gudev-1.0"/"libgcrypt" not found` | Missing recipes or dependencies | Add them and set meson options |
+| `cannot overwrite non-directory ... dtd/4.5/ent` | Path already owned by the host system | Install to `xml-dtd-4.5` |
+| `local: can only be used in a function` | Phase body does not run as a function | Remove `local` |
+| `undefined reference to gpgrt_logv_domain` | Older host `libgpg-error` linked first | Add `-L/usr/lib` |
+| `Couldn't recognize the image file format` | PNG loader not registered | Build the PNG loader into `gdk-pixbuf` |
+| `No module named 'distutils'` | No `distutils` shim in `setuptools` | Install `distutils-precedence.pth` |
+| `qlitehtml not found`, `duktape.h not found`, `missing modules: gi` | Missing submodule or recipes | Disable Assistant, add `duktape` and `pygobject` |
+| `version 'MOUNT_2_40' not found`, `gpgrt_logv_domain`, gtk3 PNG errors | Older multiarch host libraries loaded before `/usr/lib` | Set `LD_LIBRARY_PATH=/usr/lib` in kpkg builds |
+| `broken regex` in `index.katesyntax` | PCRE2 10.42 lacks variable lookbehind | Update to PCRE2 10.45 |
 
 ## Recipes (`kpkg-recipes`)
 

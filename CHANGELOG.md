@@ -8,6 +8,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### kpkg
 
+- Builds on a multiarch host now load the libraries from `/usr/lib` first
 - Fixed silent truncation of long `DEPEND`, `RDEPEND` and `BUILD_FLAGS` values
 
 ## [Unreleased]
