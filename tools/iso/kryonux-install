@@ -174,7 +174,7 @@ partition_disks() {
     [ -n "$d" ] || return 0
     if [ ! -b "$d" ] || [ "$(lsblk -dno TYPE "$d")" != disk ]; then echo "$d is not a whole disk"; continue; fi
     if [ "$d" = "$LIVEDISK" ]; then echo "$d is the live iso medium"; continue; fi
-    if lsblk -nrpo MOUNTPOINT "$d" | grep -q .; then echo "unmount the partitions of $d first"; continue; fi
+    if [ -n "$(lsblk -nrpo MOUNTPOINT "$d")" ]; then echo "unmount the partitions of $d first"; continue; fi
     read -r -p "tool (cfdisk, fdisk, sfdisk) [cfdisk]: " t
     t=${t:-cfdisk}
     case $t in
@@ -193,7 +193,7 @@ checkpart() {
   local p=$1 what=$2 pk
   [ -b "$p" ] || die "$what $p is not a block device"
   [ "$(lsblk -dno TYPE "$p")" = part ] || die "$what $p is not a partition"
-  if lsblk -nrpo MOUNTPOINT "$p" | grep -q .; then die "$what $p is mounted or in use, unmount it first"; fi
+  if [ -n "$(lsblk -nrpo MOUNTPOINT "$p")" ]; then die "$what $p is mounted or in use, unmount it first"; fi
   pk=$(lsblk -no PKNAME "$p" | head -n1)
   [ -n "$pk" ] || die "cannot find the disk of $p"
   [ "/dev/$pk" != "$LIVEDISK" ] || die "$what $p is on the live iso medium"
@@ -222,7 +222,7 @@ if [ "$MODE" = auto ]; then
   [ -b "$DISK" ] || die "$DISK is not a block device"
   [ "$(lsblk -dno TYPE "$DISK")" = disk ] || die "$DISK is not a whole disk"
   [ "$DISK" != "$LIVEDISK" ] || die "$DISK is the medium the live iso booted from"
-  if lsblk -nrpo MOUNTPOINT "$DISK" | grep -q .; then die "$DISK has mounted partitions, unmount them"; fi
+  if [ -n "$(lsblk -nrpo MOUNTPOINT "$DISK")" ]; then die "$DISK has mounted partitions, unmount them"; fi
   case $DISK in *[0-9]) P=${DISK}p ;; *) P=$DISK ;; esac
   BOOTDEV=${P}1
   ROOTPART=${P}2
@@ -357,7 +357,7 @@ case $TZN in *..*|/*) die "invalid time zone" ;; esac
 [ -f "/usr/share/zoneinfo/$TZN" ] || die "unknown time zone $TZN, see /usr/share/zoneinfo"
 
 if [ "$MODE" = manual ] && [ "$FW" = bios ] && [ "$(blkid -p -o value -s PTTYPE "$DISK" 2>/dev/null)" = gpt ]; then
-  sfdisk -d "$DISK" 2>/dev/null | grep -qi 'type=21686148-6449-6E6F-744E-656564454649' || die "bios boot on gpt needs a bios boot partition (type bios boot, 1M) on $DISK, create it or use an msdos table"
+  sfdisk -d "$DISK" 2>/dev/null | grep -ci 'type=21686148-6449-6E6F-744E-656564454649' || die "bios boot on gpt needs a bios boot partition (type bios boot, 1M) on $DISK, create it or use an msdos table"
 fi
 
 if [ "${KRYONUX_YES:-0}" != 1 ]; then
@@ -424,7 +424,7 @@ unsquashfs -f -d "$T" "$SQ"
 mkdir -p "$T/proc" "$T/sys" "$T/dev" "$T/run" "$T/tmp" "$T/var/tmp" "$T/mnt" "$T/media"
 chmod 1777 "$T/tmp" "$T/var/tmp"
 [ -x "$T/sbin/init" ] || [ -x "$T/usr/sbin/init" ] || die "no init after unpacking, the image is damaged"
-ls "$T/lib/modules" | grep -q kryonk || die "no kryonk kernel modules in the image, the image is damaged"
+ls "$T/lib/modules" | grep -c kryonk >/dev/null || die "no kryonk kernel modules in the image, the image is damaged"
 
 say "limine bootloader"
 mount -o umask=0077,noatime "$BOOTDEV" "$T/boot"
@@ -513,7 +513,7 @@ mount --rbind /sys "$T/sys"; mount --make-rslave "$T/sys"
 mount -t tmpfs tmpfs "$T/run"
 rm -f "$T/etc/resolv.conf"
 cat /etc/resolv.conf > "$T/etc/resolv.conf" 2>/dev/null || true
-grep '^nameserver' "$T/etc/resolv.conf" | grep -qvE '[[:space:]](127\.|::1)' || echo 'nameserver 1.1.1.1' > "$T/etc/resolv.conf"
+grep '^nameserver' "$T/etc/resolv.conf" | grep -cvE '[[:space:]](127\.|::1)' >/dev/null || echo 'nameserver 1.1.1.1' > "$T/etc/resolv.conf"
 inroot() { chroot "$T" /usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root TERM="${TERM:-linux}" LANG=C.UTF-8 "$@"; }
 
 if [ "$LUKS" = 0 ]; then rm -f "$T/boot/initramfs.img"; fi

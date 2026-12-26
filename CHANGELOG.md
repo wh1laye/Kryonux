@@ -8,6 +8,14 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### kpkg
 
+- Binary packages are downloaded while the plan is built, so a failed download no longer leaves a source build without its build dependencies
+- A partly unpacked binary package is removed before the source build
+- Fixed a buffer overflow in `kpkg checksum` for recipes with repeated `SHA256` lines
+
+### ISO
+
+- Fixed `kryonux-install` and `kryonux-tpm2` checks that could give a wrong result under `pipefail`
+
 - Builds on a multiarch host now load the libraries from `/usr/lib` first
 - Fixed silent truncation of long `DEPEND`, `RDEPEND` and `BUILD_FLAGS` values
 

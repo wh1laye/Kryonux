@@ -37,6 +37,8 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `Could NOT find Qt6LinguistTools`, `Qt6Qml` | Missing recipe dependencies | Add `libs/qttools` and `libs/qtdeclarative` |
 | `Could NOT find X11`, `Shiboken6` | Optional X11 and Python bindings enabled | Disable them in the KDE recipes |
 | `No module named 'jinja2'` | Modules installed for a fixed Python version | Use the running interpreter site directory |
+| `REQUIRED packages have not been found`: `LibXslt`, `Xattr` | no recipes for the libraries | added `libs/libxslt` and `libs/attr` |
+| `MOUNT_2_40 not found` in `glib-gir`, `Couldn’t recognize the image file format` in `gtk3` | host `libmount` was loaded; no MIME database | `-Dlibmount=disabled`; `update-mime-database` in `shared-mime-info` |
 | `conflicting declaration ... GEmblemClass` | glibmm 2.66 against newer GLib | Patch two generated headers |
 | `Program 'cargo-cbuild' not found` | No `cargo-c` recipe, crates not vendored | Add `toolchain/cargo-c`, vendor the crates |
 | `Dependency "libsoup-2.4"/"gusb"/"gudev-1.0"/"libgcrypt" not found` | Missing recipes or dependencies | Add them and set meson options |
@@ -47,6 +49,7 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `No module named 'distutils'` | No `distutils` shim in `setuptools` | Install `distutils-precedence.pth` |
 | `qlitehtml not found`, `duktape.h not found`, `missing modules: gi` | Missing submodule or recipes | Disable Assistant, add `duktape` and `pygobject` |
 | `version 'MOUNT_2_40' not found`, `gpgrt_logv_domain`, gtk3 PNG errors | Older multiarch host libraries loaded before `/usr/lib` | Set `LD_LIBRARY_PATH=/usr/lib` in kpkg builds |
+| `Program 'cargo' not found`, `No module named 'jinja2'` in binpkgs | build dependencies were skipped for a binary package that was then built from source | `kpkg` downloads the binary package while planning |
 | `broken regex` in `index.katesyntax` | PCRE2 10.42 lacks variable lookbehind | Update to PCRE2 10.45 |
 
 ## Recipes (`kpkg-recipes`)

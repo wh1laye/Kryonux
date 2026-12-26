@@ -241,12 +241,13 @@ static int repo_pull(const struct recipe *r, const char *key, const char *tar, c
 	printf("kpkg: signature and SHA256 verified\n");
 	return 1;
 }
-int binpkg_available(const struct recipe *r)
+int binpkg_available(const struct recipe *r, int fetch)
 {
 	char key[72], tar[BUF + 256], meta[BUF + 262], base[BUF + 600], mp[BUF + 270];
-	if (recipe_phase(r, "pkg_preinst") || (opt_nobinpkg & 1) || !binpkg_key(r, key)) return 0;
+	if (recipe_phase(r, "pkg_preinst") || (opt_nobinpkg & 1) || (!opt_bin && recipe_phase(r, "pkg_postinst")) || !binpkg_key(r, key)) return 0;
 	bp_paths(r, key, tar, meta, sizeof tar);
 	if (tar_verify(tar, meta, key)) return 1;
+	if (fetch) return mkdirs(binpkgdir) && repo_pull(r, key, tar, meta);
 	snprintf(mp, sizeof mp, "%s.rp", meta);
 	if (!repo_meta(r, key, base, sizeof base, mp)) return 0;
 	unlink(mp);
@@ -267,6 +268,8 @@ int binpkg_use(const struct recipe *r, const char *key, const char *image)
 	}
 	a[0] = "tar"; a[1] = "--numeric-owner"; a[2] = "-xzpf"; a[3] = tar; a[4] = "-C"; a[5] = (char *)image; a[6] = NULL;
 	if (run(a) != 0) {
+		char *w[] = { "find", (char *)image, "-mindepth", "1", "-delete", NULL };
+		if (run(w) != 0) fprintf(stderr, "kpkg: cannot clean %s\n", image);
 		fprintf(stderr, "kpkg: cannot unpack %s, building from source\n", tar);
 		return 0;
 	}

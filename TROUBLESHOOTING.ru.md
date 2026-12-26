@@ -36,6 +36,8 @@
 | `Could NOT find Qt6LinguistTools`, `Qt6Qml` | Не хватало зависимостей рецептов | Добавлены `libs/qttools` и `libs/qtdeclarative` |
 | `Could NOT find X11`, `Shiboken6` | Были включены X11 и Python-биндинги | Отключены в KDE-рецептах |
 | `No module named 'jinja2'` | Модули ставились в каталог Python 3.12 | Каталог берётся у текущего интерпретатора |
+| `REQUIRED packages have not been found`: `LibXslt`, `Xattr` | не было рецептов этих библиотек | добавлены `libs/libxslt` и `libs/attr` |
+| `MOUNT_2_40 not found` в `glib-gir`, `Couldn’t recognize the image file format` в `gtk3` | загружалась хостовая `libmount`; не было базы MIME | `-Dlibmount=disabled`; `update-mime-database` в `shared-mime-info` |
 | `conflicting declaration ... GEmblemClass` | glibmm 2.66 несовместим с новым GLib | Патч двух сгенерированных заголовков |
 | `Program 'cargo-cbuild' not found` | Не было `cargo-c`, крейты не вендорены | Добавлен `toolchain/cargo-c`, крейты вендорятся |
 | `Dependency "libsoup-2.4"/"gusb"/"gudev-1.0"/"libgcrypt" not found` | Не было рецептов или зависимостей | Добавлены, заданы опции meson |
@@ -46,6 +48,7 @@
 | `No module named 'distutils'` | Нет прослойки `distutils` | Ставится `distutils-precedence.pth` |
 | `qlitehtml not found`, `duktape.h not found`, `missing modules: gi` | Нет сабмодуля или рецептов | Assistant отключён, добавлены `duktape` и `pygobject` |
 | `version 'MOUNT_2_40' not found`, `gpgrt_logv_domain`, gtk3 PNG errors | Старые multiarch-библиотеки хоста грузились раньше `/usr/lib` | kpkg задаёт `LD_LIBRARY_PATH=/usr/lib` при сборке |
+| `Program 'cargo' not found`, `No module named 'jinja2'` в binpkgs | зависимости сборки пропускались для бинарного пакета, который затем собирался из исходников | `kpkg` скачивает бинарный пакет на этапе планирования |
 | `broken regex` in `index.katesyntax` | PCRE2 10.42 не умеет переменный lookbehind | Обновление до PCRE2 10.45 |
 
 ## Рецепты (`kpkg-recipes`)

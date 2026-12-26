@@ -186,6 +186,7 @@ static const char *bin_name(const char *req, char *buf, size_t n)
 	snprintf(buf, n, "%.*s", (int)(strlen(req) - 4), req);
 	return buf;
 }
+static int plan_fetch;
 static int visit(const char *cat, const char *name, const char *ver, int explicit)
 {
 	char key[260], inst[64] = "", path[BUF + 256], dcat[128], dname[128], dver[64];
@@ -242,7 +243,7 @@ static int visit(const char *cat, const char *name, const char *ver, int explici
 			snprintf(r.dir, sizeof r.dir, "%.*s", (int)sizeof r.dir - 1, path);
 			if (strrchr(r.dir, '/')) *strrchr(r.dir, '/') = 0;
 			pkgopts_apply(cat, name);
-			bin = binpkg_available(&r);
+			bin = binpkg_available(&r, plan_fetch);
 			pkgopts_restore();
 			if (!bin && binpkg_required(cat, name)) {
 				fprintf(stderr, "kpkg: no binary package for %s-%s, install it without -bin to compile\n", key, ver);
@@ -454,7 +455,7 @@ static int checksum_file(const char *path)
 		eol = strchr(p, '\n');
 		eol = eol ? eol + 1 : p + strlen(p);
 		if (!strncmp(p, "SHA256=", 7)) {
-			memcpy(out + pos, line, strlen(line)); pos += strlen(line); replaced = 1;
+			if (!replaced) { memcpy(out + pos, line, strlen(line)); pos += strlen(line); replaced = 1; }
 			continue;
 		}
 		memcpy(out + pos, p, (size_t)(eol - p)); pos += (size_t)(eol - p);
@@ -509,6 +510,7 @@ int cmd_install(int argc, char **argv)
 	if (!o.pretend && !need_root()) goto out;
 	if (!ensure_tree()) goto out;
 	plan_reset();
+	plan_fetch = !o.pretend && !o.ask;
 	for (i = 0; i < npk; i++) {
 		if (local_recipe(pkgs[i], cat, sizeof cat, name, sizeof name, ver, sizeof ver)) {
 			rebuild_top = o.rebuild;
