@@ -104,3 +104,4 @@
 | `p11-kit` падает с `Subproject exists but has no meson.build file` | в архиве тега GitHub нет подмодулей | Брать релизный архив |
 | `vala` падает с `Unable to retrieve girdir`, `brightnessctl` с `systemd/sd-bus.h: No such file or directory` | нет `gobject-introspection`; `ENABLE_SYSTEMD=0` всё равно включает systemd | Добавить зависимость и убрать переменную |
 | `mesa` падает с `unexpected EOF while looking for matching`, `libgee` с `-Wincompatible-pointer-types` | ошибка в кавычках в рецепте; в GCC 14 это предупреждение стало ошибкой | Заменить на двойные кавычки; добавить `-Wno-incompatible-pointer-types` |
+| `mesa` падает с `Dependency "libdrm_amdgpu" not found` | `libdrm` собирался с выключенными бэкендами всех GPU | Включить `radeon`, `amdgpu` и `nouveau` в рецепте `libdrm` |
