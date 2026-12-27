@@ -103,3 +103,4 @@
 | `mesa` падает с `Python (3.x) mako module >= 0.8.0 required` | в Python 3.12 нет `distutils`, а `python-packaging` не был в зависимостях | Добавить `python-packaging` в `mesa`, собирать драйверы с `llvm18` |
 | `p11-kit` падает с `Subproject exists but has no meson.build file` | в архиве тега GitHub нет подмодулей | Брать релизный архив |
 | `vala` падает с `Unable to retrieve girdir`, `brightnessctl` с `systemd/sd-bus.h: No such file or directory` | нет `gobject-introspection`; `ENABLE_SYSTEMD=0` всё равно включает systemd | Добавить зависимость и убрать переменную |
+| `mesa` падает с `unexpected EOF while looking for matching`, `libgee` с `-Wincompatible-pointer-types` | ошибка в кавычках в рецепте; в GCC 14 это предупреждение стало ошибкой | Заменить на двойные кавычки; добавить `-Wno-incompatible-pointer-types` |

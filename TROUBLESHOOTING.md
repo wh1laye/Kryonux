@@ -103,3 +103,4 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `mesa` stops with `Python (3.x) mako module >= 0.8.0 required` | Python 3.12 has no `distutils` and `python-packaging` was not a dependency | Add `python-packaging` to `mesa`, build its drivers against `llvm18` |
 | `p11-kit` stops with `Subproject exists but has no meson.build file` | the GitHub tag archive lacks the submodules | Use the release tarball |
 | `vala` stops with `Unable to retrieve girdir`, `brightnessctl` with `systemd/sd-bus.h: No such file or directory` | missing `gobject-introspection`; `ENABLE_SYSTEMD=0` still enables systemd | Add the dependency and drop the variable |
+| `mesa` stops with `unexpected EOF while looking for matching`, `libgee` with `-Wincompatible-pointer-types` | broken quoting in the recipe; GCC 14 makes the warning an error | Quote with double quotes; add `-Wno-incompatible-pointer-types` |
