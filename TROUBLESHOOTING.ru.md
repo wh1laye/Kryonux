@@ -36,6 +36,10 @@
 | `Could NOT find Qt6LinguistTools`, `Qt6Qml` | Не хватало зависимостей рецептов | Добавлены `libs/qttools` и `libs/qtdeclarative` |
 | `Could NOT find X11`, `Shiboken6` | Были включены X11 и Python-биндинги | Отключены в KDE-рецептах |
 | `No module named 'jinja2'` | Модули ставились в каталог Python 3.12 | Каталог берётся у текущего интерпретатора |
+| `cannot stat ./../LICENSE` in `icu` | в архиве нет `LICENSE` | `prepare` создаёт файл |
+| `OpenGL::OpenGL` target not found, `could not find git for clone of glaze` | нет libglvnd; нет рецепта `glaze` | линковка с `OpenGL::GLES3`; добавлен `glaze` |
+| `libarchive`, `msgfmt`, `intltool`, `LibGcrypt` not found, `pango` subproject | нет зависимостей или они старые | зависимости добавлены и обновлены |
+| `exit 139` in `ctypes` in `firefox`, `zen-browser` | вероятно, `_ctypes` собран с хостовой `libffi` | `toolchain/python` зависит от `libs/libffi` |
 | `Meson version is 1.5.2 but project requires >= 1.8.0` | старый meson | meson 1.8.5 |
 | `gdk/gdkx.h: No such file or directory` in `libcanberra` | gtk3 собран без X11 | патч закрывает код X11 |
 | `geocode-glib-1.0 not found`, `systemd required but not found`, `Unknown options: "gcr, introspection, libnma_gtk4"`, `icu4c ... name resolution`, `NL`/`Sensors` not found, `append_range` | старая версия, неверные опции или нет зависимостей | рецепты исправлены, добавлены `icu` и `lm-sensors` |

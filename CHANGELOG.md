@@ -9,6 +9,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ### Repository
 
 - Documented the latest binary package build failures in the troubleshooting guides
+- Documented the `gtk4`, Hyprland and Python build failures
 
 ### kpkg
 

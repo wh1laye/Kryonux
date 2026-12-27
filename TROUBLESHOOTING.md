@@ -37,6 +37,10 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `Could NOT find Qt6LinguistTools`, `Qt6Qml` | Missing recipe dependencies | Add `libs/qttools` and `libs/qtdeclarative` |
 | `Could NOT find X11`, `Shiboken6` | Optional X11 and Python bindings enabled | Disable them in the KDE recipes |
 | `No module named 'jinja2'` | Modules installed for a fixed Python version | Use the running interpreter site directory |
+| `cannot stat ./../LICENSE` in `icu` | the source archive has no `LICENSE` | `prepare` creates it |
+| `OpenGL::OpenGL` target not found, `could not find git for clone of glaze` | no libglvnd; no `glaze` recipe | link `OpenGL::GLES3`; added `glaze` |
+| `libarchive`, `msgfmt`, `intltool`, `LibGcrypt` not found, `pango` subproject | missing or old dependencies | dependencies added and updated |
+| `exit 139` in `ctypes` in `firefox`, `zen-browser` | likely `_ctypes` built against the host `libffi` | `toolchain/python` depends on `libs/libffi` |
 | `Meson version is 1.5.2 but project requires >= 1.8.0` | old meson | meson 1.8.5 |
 | `gdk/gdkx.h: No such file or directory` in `libcanberra` | gtk3 is built without X11 | patch guards the X11 code |
 | `geocode-glib-1.0 not found`, `systemd required but not found`, `Unknown options: "gcr, introspection, libnma_gtk4"`, `icu4c ... name resolution`, `NL`/`Sensors` not found, `append_range` | outdated version, wrong options or missing dependencies | recipes updated, `icu` and `lm-sensors` added |
