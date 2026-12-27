@@ -87,3 +87,12 @@
 | Симптом | Причина | Решение |
 | --- | --- | --- |
 | `SHA256 mismatch for https://gitlab.freedesktop.org/…/shared-mime-info-2.4.tar.bz2` | архив, создаваемый GitLab, изменился | `SHA256` в рецепте заменён на значение из лога запуска |
+| `FcConfigSetDefaultSubstitute` implicit declaration in `pango` | `pango` 1.58 требует fontconfig 2.17, в дереве 2.15 | Вызывать `FcDefaultSubstitute` в `prepare` |
+| `Meson version is 1.5.2 but project requires >= 1.8.0` | в stage3 остаётся старый `meson`, так как зависимость по имени выполнена | `bin-build.sh` сначала переустанавливает `toolchain/meson` |
+| `exit 139` in `firefox` and `zen-browser` while importing `ctypes` | в `python` из stage3 остался старый `_ctypes` от seed-системы | `bin-build.sh` сначала переустанавливает `toolchain/python` |
+| `SQLite has no builtin FTS5` | `sqlite` собран без FTS5 | `BUILD_FLAGS="--enable-fts5"` |
+| `libstemmer.h: No such file`, `xau`, `dconf`, `xcursor`, `libeis-1.0`, `sassc`, `libsecret-1`, `hyprwire` not found | нет рецептов или зависимостей | Добавить рецепты и записи `DEPEND` |
+| `graphene-gobject-1.0 found: NO` | `graphene` собран без `glib` | Добавить `libs/glib` в его `DEPEND` |
+| `append_range`, `insert_range`, `starts_with`, `subview`, `value_or`, `SPixelBuffer is ambiguous` in the Hyprland stack | исходникам нужна более новая библиотека C++, чем в GCC 14 | Заменить вызовы в `prepare` |
+| `libpipewire-0.3>=1.1.82` not found | в базе PipeWire 1.0.5 | Ослабить версию в `prepare` |
+| `cannot find -lOpenGL` in `hyprpaper` | без libglvnd нет `libOpenGL` | Убрать `OpenGL` из списка линковки |
