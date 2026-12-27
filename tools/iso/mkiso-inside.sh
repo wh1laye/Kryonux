@@ -211,6 +211,17 @@ system_fixups() {
   printf 'Kryonux %s\n' "$VERSION" > /etc/issue.net
 }
 
+wifi_install() {
+  if ! command -v wpa_supplicant >/dev/null; then
+    kpkg sync || die "kpkg sync failed"
+    kpkg --allow-root-build --no-strict-sandbox install -y --bin network/wpa_supplicant || die "wpa_supplicant was not installed"
+  fi
+  install -Dm755 "$ISOFILES/wpa_supplicant.initd" /etc/init.d/wpa_supplicant
+  install -Dm755 "$ISOFILES/kryonux-wifi" /usr/sbin/kryonux-wifi
+  install -d /etc/runlevels/default
+  ln -sf /etc/init.d/wpa_supplicant /etc/runlevels/default/wpa_supplicant
+}
+
 ca_install() {
   if [ ! -s /etc/ssl/certs/ca-certificates.crt ]; then
     [ -s "$ISOFILES/ca-certificates.crt" ] || die "no CA bundle"
@@ -291,6 +302,7 @@ network_install
 udev_install
 system_fixups
 ca_install
+wifi_install
 say "installing the rescue tool"
 rescue_install
 say "installing kernel modules"

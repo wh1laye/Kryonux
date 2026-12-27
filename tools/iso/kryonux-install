@@ -306,7 +306,11 @@ if [ "${KRYONUX_YES:-0}" != 1 ] && ! online; then
   n=0
   until online || [ "$n" -ge 15 ]; do n=$((n + 1)); sleep 1; done
 fi
-if online; then say "network: connected"; else say "network: not connected, plug in a cable for updates and extra packages"; fi
+if [ "${KRYONUX_YES:-0}" != 1 ] && ! online && command -v kryonux-wifi >/dev/null && compgen -G '/sys/class/net/*/wireless' >/dev/null; then
+  read -r -p "connect to wi-fi now (yes/no) [yes]: " w
+  case ${w:-yes} in 1|yes|y) kryonux-wifi || echo "warning: wi-fi is not connected" ;; esac
+fi
+if online; then say "network: connected"; else say "network: not connected, plug in a cable or run kryonux-wifi"; fi
 
 UPDATE=${KRYONUX_UPDATE:-}
 if [ -z "$UPDATE" ]; then
@@ -645,6 +649,10 @@ if [ "$SWAP" -gt 0 ]; then
   echo '/swapfile none swap defaults 0 0' >> "$T/etc/fstab"
   [ -e "$T/etc/init.d/swap" ] && ln -sf /etc/init.d/swap "$T/etc/runlevels/boot/swap"
 fi
+if [ -f /etc/wpa_supplicant/wpa_supplicant.conf ]; then
+  install -D -m600 /etc/wpa_supplicant/wpa_supplicant.conf "$T/etc/wpa_supplicant/wpa_supplicant.conf"
+fi
+if [ "$DESKTOP" = 1 ] && [ -e "$T/etc/init.d/NetworkManager" ]; then rm -f "$T/etc/runlevels/default/wpa_supplicant"; fi
 say "keyboard, language, time zone"
 install -d "$T/etc/conf.d" "$T/etc/runlevels/boot" "$T/etc/profile.d"
 printf 'keymap="%s"\n' "$KMAP" > "$T/etc/conf.d/keymaps"

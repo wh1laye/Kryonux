@@ -6,6 +6,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## Unreleased
 
+### kryonk
+
+- Enabled more Wi-Fi, USB network, laptop audio and touchpad drivers
+
 ### Repository
 
 - Documented the `pango`, `ctypes`, FTS5 and Hyprland stack build failures
@@ -20,6 +24,8 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### ISO
 
+- Added Wi-Fi: `wpa_supplicant`, the `kryonux-wifi` command and a Wi-Fi step in the installer
+- Added GPU, Wi-Fi, Bluetooth, network and audio firmware and the wireless regulatory database
 - Fixed the installer hanging while setting passwords: `SHA_CRYPT_*` rounds are removed from `login.defs`
 - Fixed missing network on real hardware: udev now starts at boot and loads the drivers
 - Module dependencies are generated for the real kryonk release, `/etc/kryonux-march` and `/etc/issue` are written, and the build host `resolv.conf` is no longer left in the image

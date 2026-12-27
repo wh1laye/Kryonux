@@ -1,0 +1,62 @@
+#!/bin/bash
+set -euo pipefail
+
+CONF=/etc/wpa_supplicant/wpa_supplicant.conf
+
+die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" = 0 ] || die "root is required: doas kryonux-wifi"
+command -v wpa_supplicant >/dev/null || die "wpa_supplicant is missing"
+
+IFACE=
+for d in /sys/class/net/*; do
+  [ -e "$d/wireless" ] && IFACE=${d##*/} && break
+done
+[ -n "$IFACE" ] || die "no wireless adapter found, check: dmesg | grep -i firmware"
+
+for r in /sys/class/rfkill/*/soft; do
+  if [ -w "$r" ]; then echo 0 > "$r"; fi
+done
+
+SSID=${1:-}
+if [ -z "$SSID" ]; then
+  install -d -m 0750 /etc/wpa_supplicant
+  if ! wpa_cli -i "$IFACE" status >/dev/null 2>&1; then
+    printf 'ctrl_interface=DIR=/run/wpa_supplicant GROUP=wheel\n' > /run/kryonux-scan.conf
+    wpa_supplicant -B -i "$IFACE" -c /run/kryonux-scan.conf >/dev/null
+    sleep 1
+  fi
+  wpa_cli -i "$IFACE" scan >/dev/null || true
+  sleep 5
+  echo "networks:"
+  wpa_cli -i "$IFACE" scan_results | awk -F'\t' 'NR > 1 && $5 != "" && !seen[$5]++ { print "  " $5 }'
+  read -r -p "network name: " SSID
+fi
+[ -n "$SSID" ] || die "empty network name"
+PSK=${KRYONUX_WIFI_PASS:-}
+if [ -z "$PSK" ]; then read -r -s -p "password (empty for an open network): " PSK; echo; fi
+if [ -n "$PSK" ]; then
+  [ "${#PSK}" -ge 8 ] && [ "${#PSK}" -le 63 ] || die "the password must be 8 to 63 characters"
+fi
+
+install -d -m 0750 /etc/wpa_supplicant
+umask 077
+{
+  printf 'ctrl_interface=DIR=/run/wpa_supplicant GROUP=wheel\nupdate_config=1\n'
+  printf 'network={\n  ssid=%s\n  scan_ssid=1\n' "$(printf '%s' "$SSID" | od -An -v -tx1 | tr -d ' \n')"
+  if [ -n "$PSK" ]; then printf '  psk="%s"\n' "$PSK"; else printf '  key_mgmt=NONE\n'; fi
+  printf '}\n'
+} > "$CONF"
+
+wpa_cli -i "$IFACE" terminate >/dev/null 2>&1 || true
+sleep 1
+wpa_supplicant -B -i "$IFACE" -c "$CONF" >/dev/null || die "wpa_supplicant did not start"
+rc-update add wpa_supplicant default >/dev/null 2>&1 || true
+
+n=0
+until awk 'NR > 1 && $2 == "00000000" { f = 1 } END { exit !f }' /proc/net/route; do
+  n=$((n + 1))
+  [ "$n" -lt 30 ] || die "not connected, check the password"
+  sleep 1
+done
+echo "connected to $SSID"

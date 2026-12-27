@@ -1,0 +1,32 @@
+#!/sbin/openrc-run
+description="Wi-Fi authentication"
+conf=/etc/wpa_supplicant/wpa_supplicant.conf
+pidfile=/run/wpa_supplicant-openrc.pid
+
+depend() {
+	need localmount
+	after udev modules
+	before dhcpcd net
+}
+
+start() {
+	iface=
+	for d in /sys/class/net/*; do
+		[ -e "$d/wireless" ] && iface=${d##*/} && break
+	done
+	if [ -z "$iface" ] || [ ! -f "$conf" ]; then
+		einfo "no wireless interface or no configured network"
+		return 0
+	fi
+	for r in /sys/class/rfkill/*/soft; do
+		[ -w "$r" ] && echo 0 > "$r"
+	done
+	ebegin "Starting wpa_supplicant on $iface"
+	start-stop-daemon --start --pidfile "$pidfile" --exec "$(command -v wpa_supplicant)" -- -B -P "$pidfile" -i "$iface" -c "$conf"
+	eend $?
+}
+
+stop() {
+	[ -f "$pidfile" ] || return 0
+	start-stop-daemon --stop --pidfile "$pidfile"
+}
