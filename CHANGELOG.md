@@ -6,6 +6,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## Unreleased
 
+### Repository
+
+- Documented the latest binary package build failures in the troubleshooting guides
+
 ### kpkg
 
 - Binary packages are downloaded while the plan is built, so a failed download no longer leaves a source build without its build dependencies

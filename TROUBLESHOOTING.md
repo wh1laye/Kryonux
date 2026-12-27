@@ -37,6 +37,10 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `Could NOT find Qt6LinguistTools`, `Qt6Qml` | Missing recipe dependencies | Add `libs/qttools` and `libs/qtdeclarative` |
 | `Could NOT find X11`, `Shiboken6` | Optional X11 and Python bindings enabled | Disable them in the KDE recipes |
 | `No module named 'jinja2'` | Modules installed for a fixed Python version | Use the running interpreter site directory |
+| `Meson version is 1.5.2 but project requires >= 1.8.0` | old meson | meson 1.8.5 |
+| `gdk/gdkx.h: No such file or directory` in `libcanberra` | gtk3 is built without X11 | patch guards the X11 code |
+| `geocode-glib-1.0 not found`, `systemd required but not found`, `Unknown options: "gcr, introspection, libnma_gtk4"`, `icu4c ... name resolution`, `NL`/`Sensors` not found, `append_range` | outdated version, wrong options or missing dependencies | recipes updated, `icu` and `lm-sensors` added |
+| `src_compile failed (exit 139)` in `firefox`, `zen-browser` | not found yet | `PYTHONFAULTHANDLER=1` added to get the trace |
 | `REQUIRED packages have not been found`: `LibXslt`, `Xattr` | no recipes for the libraries | added `libs/libxslt` and `libs/attr` |
 | `MOUNT_2_40 not found` in `glib-gir`, `Couldn’t recognize the image file format` in `gtk3` | host `libmount` was loaded; no MIME database | `-Dlibmount=disabled`; `update-mime-database` in `shared-mime-info` |
 | `conflicting declaration ... GEmblemClass` | glibmm 2.66 against newer GLib | Patch two generated headers |
