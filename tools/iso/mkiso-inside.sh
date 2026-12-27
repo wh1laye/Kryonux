@@ -59,11 +59,15 @@ kernel_hardening() {
 
 modules_install() {
   zstd -dc "$ISOSRC/$CK-modules.tar.zst" | tar -xpf - -C /lib/modules
-  depmod -a "$KVER" 2>/dev/null || true
+  local krel
+  krel=$(cat "$ISOSRC/$CK-krel.txt")
+  [ -d "/lib/modules/$krel" ] || die "no /lib/modules/$krel"
+  depmod -a "$krel" || die "depmod failed"
 }
 
 squashfs_build() {
   mkdir -p /run/live
+  printf 'nameserver 1.1.1.1\nnameserver 9.9.9.9\n' > /etc/resolv.conf
   mksquashfs / /run/live/filesystem.squashfs -comp xz -b 1M -noappend -wildcards -e \
     var/tmp/isosrc var/tmp/isofiles var/tmp/isoout var/cache/kpkg var/tmp/kpkg-build \
     var/log var/run var/lock run/live tmp var/tmp/initramfs-root \
@@ -192,6 +196,21 @@ network_install() {
   ln -sf /etc/init.d/dhcpcd /etc/runlevels/default/dhcpcd
 }
 
+udev_install() {
+  [ -f "$ISOFILES/udev.initd" ] || die "no udev.initd"
+  command -v udevd >/dev/null && command -v udevadm >/dev/null || die "no udev in the base, the eudev package is missing"
+  install -Dm755 "$ISOFILES/udev.initd" /etc/init.d/udev
+  install -d /etc/runlevels/sysinit
+  ln -sf /etc/init.d/udev /etc/runlevels/sysinit/udev
+}
+
+system_fixups() {
+  [ ! -f /etc/login.defs ] || sed -i '/^SHA_CRYPT_/d' /etc/login.defs
+  echo "$MARCH" > /etc/kryonux-march
+  printf 'Kryonux %s \\n \\l\n\n' "$VERSION" > /etc/issue
+  printf 'Kryonux %s\n' "$VERSION" > /etc/issue.net
+}
+
 ca_install() {
   if [ ! -s /etc/ssl/certs/ca-certificates.crt ]; then
     [ -s "$ISOFILES/ca-certificates.crt" ] || die "no CA bundle"
@@ -269,6 +288,8 @@ getent group root >/dev/null || { ldd "$(command -v getent)" >&2; false; } || di
 say "installing the firewall"
 firewall_install
 network_install
+udev_install
+system_fixups
 ca_install
 say "installing the rescue tool"
 rescue_install

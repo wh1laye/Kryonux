@@ -126,8 +126,7 @@ setkey SYSLOG_SG_ENAB yes
 setkey LOG_UNKFAIL_ENAB no
 setkey LOGIN_TIMEOUT 60
 setkey FAILLOG_ENAB yes
-setkey SHA_CRYPT_MIN_ROUNDS 100000
-setkey SHA_CRYPT_MAX_ROUNDS 200000
+sed -i '/^SHA_CRYPT_/d' "$LD"
 
 say "useradd по умолчанию"
 install -d "$R/etc/default" "$R/etc/skel" "$R/home"

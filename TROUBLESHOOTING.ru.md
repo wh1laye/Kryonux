@@ -96,3 +96,5 @@
 | `append_range`, `insert_range`, `starts_with`, `subview`, `value_or`, `SPixelBuffer is ambiguous` in the Hyprland stack | исходникам нужна более новая библиотека C++, чем в GCC 14 | Заменить вызовы в `prepare` |
 | `libpipewire-0.3>=1.1.82` not found | в базе PipeWire 1.0.5 | Ослабить версию в `prepare` |
 | `cannot find -lOpenGL` in `hyprpaper` | без libglvnd нет `libOpenGL` | Убрать `OpenGL` из списка линковки |
+| `kryonux-install` останавливается на `removing live traces and creating users`, `chpasswd` грузит CPU на 100% | shadow 4.16.0 вычисляет огромное число раундов из `SHA_CRYPT_MIN_ROUNDS` и `SHA_CRYPT_MAX_ROUNDS` | Убрать оба ключа из `login.defs`, установщик задаёт раунды через `chpasswd -s` |
+| В live ISO есть только `lo`, сети нет | ни в одном runlevel не было службы udev, модули сетевых карт не загружались | Добавить службу OpenRC `udev` в `sysinit` |

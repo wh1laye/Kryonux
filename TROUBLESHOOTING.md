@@ -96,3 +96,5 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `append_range`, `insert_range`, `starts_with`, `subview`, `value_or`, `SPixelBuffer is ambiguous` in the Hyprland stack | the sources need a newer C++ library than GCC 14 | Patch the calls in `prepare` |
 | `libpipewire-0.3>=1.1.82` not found | the base has PipeWire 1.0.5 | Relax the version in `prepare` |
 | `cannot find -lOpenGL` in `hyprpaper` | there is no `libOpenGL` without libglvnd | Drop `OpenGL` from the link list |
+| `kryonux-install` stops at `removing live traces and creating users`, `chpasswd` uses 100% CPU | shadow 4.16.0 computes huge rounds from `SHA_CRYPT_MIN_ROUNDS` and `SHA_CRYPT_MAX_ROUNDS` | Remove both keys from `login.defs`, the installer sets rounds with `chpasswd -s` |
+| Only `lo` exists in the live ISO, no network | no udev service in any runlevel, network card modules were never loaded | Add the `udev` OpenRC service to `sysinit` |

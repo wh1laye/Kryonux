@@ -1,0 +1,26 @@
+#!/sbin/openrc-run
+description="Device manager and driver autoloading"
+
+depend() {
+	need sysfs devfs
+	after dmesg cgroups
+	before checkfs fsck localmount modules net
+	keyword -docker -lxc -prefix -systemd-nspawn
+}
+
+start() {
+	ebegin "Starting udev"
+	udevd --daemon
+	eend $? || return 1
+	ebegin "Loading drivers for the detected devices"
+	udevadm trigger --type=subsystems --action=add
+	udevadm trigger --type=devices --action=add
+	udevadm settle --timeout=60
+	eend 0
+}
+
+stop() {
+	ebegin "Stopping udev"
+	udevadm control --exit
+	eend $?
+}

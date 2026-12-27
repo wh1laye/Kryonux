@@ -50,6 +50,9 @@ variables for unattended install:
   KRYONUX_SWITCH=alt_shift|ctrl_shift|caps  ru only: key combination that switches the layout (default alt_shift)
   KRYONUX_LOCALE=en_US.UTF-8     system language (en_US.UTF-8, ru_RU.UTF-8, C.UTF-8)
   KRYONUX_TZ=UTC                 time zone, for example Europe/Moscow
+  KRYONUX_UPDATE=1|0             update kpkg, the recipe tree and installed packages in the new system (needs network)
+  KRYONUX_PACKAGES="a b"         extra packages to install into the new system (needs network)
+  KRYONUX_SWAP=N                 swap file of N GiB, 0 disables it (default 0)
   KRYONUX_CMDLINE_EXTRA="..."    extra kernel parameters
   KRYONUX_POST_HOOK=/path        executable run as the last step with KRYONUX_TARGET set to the mounted new system
 EOU
@@ -295,6 +298,32 @@ if [ "$SB" = 1 ]; then
   [ "$FW" = uefi ] || die "secure boot works only in uefi mode"
   for c in kryonux-secureboot sbsign sbverify cert-to-efi-sig-list sign-efi-sig-list b2sum openssl; do command -v "$c" >/dev/null || die "secure boot needs the command $c"; done
 fi
+
+online() { awk 'NR > 1 && $2 == "00000000" { f = 1 } END { exit !f }' /proc/net/route 2>/dev/null; }
+
+if [ "${KRYONUX_YES:-0}" != 1 ] && ! online; then
+  say "waiting for the network"
+  n=0
+  until online || [ "$n" -ge 15 ]; do n=$((n + 1)); sleep 1; done
+fi
+if online; then say "network: connected"; else say "network: not connected, plug in a cable for updates and extra packages"; fi
+
+UPDATE=${KRYONUX_UPDATE:-}
+if [ -z "$UPDATE" ]; then
+  if [ "${KRYONUX_YES:-0}" = 1 ] || ! online; then UPDATE=0; else ask UPDATE "update packages in the new system (yes/no)" yes; fi
+fi
+case $UPDATE in 1|yes|y) UPDATE=1 ;; 0|no|n) UPDATE=0 ;; *) die "KRYONUX_UPDATE: 1 or 0" ;; esac
+EXTRAPKGS=${KRYONUX_PACKAGES:-}
+if [ -z "$EXTRAPKGS" ] && [ "${KRYONUX_YES:-0}" != 1 ] && online; then
+  read -r -p "extra packages, separated by spaces (enter to skip): " EXTRAPKGS
+fi
+read -ra EXTRALIST <<< "$EXTRAPKGS"
+for p in "${EXTRALIST[@]}"; do
+  [[ $p =~ ^[A-Za-z0-9][A-Za-z0-9._+/@-]*$ ]] || die "invalid package name: $p"
+done
+askdef KRYONUX_SWAP "swap file size in GiB (0 for none)" 0
+SWAP=$KRYONUX_SWAP
+[[ $SWAP =~ ^(0|[1-9][0-9]?)$ ]] || die "KRYONUX_SWAP: a number from 0 to 99"
 
 ask KRYONUX_HOST "hostname" kryonux
 HOSTN=$KRYONUX_HOST
@@ -560,8 +589,12 @@ if grep -q "^$USERN:" "$T/etc/passwd"; then
 else
   inroot useradd -m -G wheel,users,video,audio,netdev -s "$LOGINSH" "$USERN"
 fi
-printf '%s:%s\n' "$USERN" "$KRYONUX_PASS" | inroot chpasswd
-printf 'root:%s\n' "$KRYONUX_ROOTPASS" | inroot chpasswd
+[ ! -f "$T/etc/login.defs" ] || sed -i '/^SHA_CRYPT_/d' "$T/etc/login.defs"
+setpass() {
+  printf '%s:%s\n' "$1" "$2" | timeout 120 chroot "$T" /usr/sbin/chpasswd -c SHA512 -s 100000 || die "password for $1 was not set"
+}
+setpass "$USERN" "$KRYONUX_PASS"
+setpass root "$KRYONUX_ROOTPASS"
 inroot usermod -s /bin/sh root
 if [ "$DESKTOP" = 1 ]; then
   say "desktop profile"
@@ -583,6 +616,35 @@ if inroot id kpkg-build >/dev/null 2>&1; then inroot chown kpkg-build:kpkg-build
 for f in kpkg.conf kryonux.pub recipes.pub; do [ -s "$T/etc/kpkg/$f" ] || die "kpkg is not ready: no /etc/kpkg/$f in the image"; done
 inroot test -x /usr/bin/kpkg || die "kpkg is not ready: no /usr/bin/kpkg in the image"
 if ! ls "$T"/etc/ssl/certs/*.crt "$T"/etc/ssl/certs/*.pem "$T"/etc/ssl/cert.pem >/dev/null 2>&1; then echo "warning: no CA certificates in /etc/ssl, kpkg sync over https can fail"; fi
+if [ "$UPDATE" = 1 ] || [ "${#EXTRALIST[@]}" -gt 0 ]; then
+  cp -L /etc/resolv.conf "$T/etc/resolv.conf" 2>/dev/null || true
+  say "updating the package manager and the recipe tree"
+  [ "$UPDATE" = 0 ] || inroot kpkg update || echo "warning: kpkg was not updated, run later: doas kpkg update"
+  if inroot kpkg sync; then
+    if [ "$UPDATE" = 1 ]; then
+      say "upgrading installed packages"
+      inroot env KPKG_ASSUME_YES=1 kpkg upgrade || echo "warning: packages were not upgraded, run later: doas kpkg upgrade"
+    fi
+    if [ "${#EXTRALIST[@]}" -gt 0 ]; then
+      say "installing extra packages"
+      inroot kpkg install -y --bin "${EXTRALIST[@]}" || echo "warning: extra packages were not installed, run later: doas kpkg install $EXTRAPKGS"
+    fi
+  else
+    echo "warning: kpkg sync failed, run later: doas kpkg sync && doas kpkg upgrade"
+  fi
+fi
+if [ "$SWAP" -gt 0 ]; then
+  say "swap file ${SWAP} GiB"
+  if [ "$FS" = btrfs ]; then
+    btrfs filesystem mkswapfile --size "${SWAP}g" "$T/swapfile" || die "swap file was not created"
+  else
+    fallocate -l "${SWAP}G" "$T/swapfile" || die "not enough space for the swap file"
+    chmod 600 "$T/swapfile"
+    mkswap "$T/swapfile" >/dev/null || die "mkswap failed"
+  fi
+  echo '/swapfile none swap defaults 0 0' >> "$T/etc/fstab"
+  [ -e "$T/etc/init.d/swap" ] && ln -sf /etc/init.d/swap "$T/etc/runlevels/boot/swap"
+fi
 say "keyboard, language, time zone"
 install -d "$T/etc/conf.d" "$T/etc/runlevels/boot" "$T/etc/profile.d"
 printf 'keymap="%s"\n' "$KMAP" > "$T/etc/conf.d/keymaps"

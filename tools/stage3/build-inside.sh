@@ -96,6 +96,14 @@ base_layout() {
   [ -f /etc/os-release ] || return 1
 }
 
+install_udev() {
+  [ -f "$F/udev.initd" ] || { echo "error: $F/udev.initd is missing" >&2; return 1; }
+  command -v udevd >/dev/null && command -v udevadm >/dev/null || return 0
+  install -d /etc/init.d /etc/runlevels/sysinit
+  install -m755 "$F/udev.initd" /etc/init.d/udev
+  ln -sf /etc/init.d/udev /etc/runlevels/sysinit/udev
+}
+
 install_syslog() {
   local f
   for f in syslog-ng.initd syslog-ng.confd syslog-ng.conf; do
@@ -468,6 +476,7 @@ step kryonux-seed-cleanup seed_cleanup || exit 1
 step kryonux-layout layout || exit 1
 step kryonux-base-layout base_layout || exit 1
 step kryonux-syslog install_syslog || exit 1
+step kryonux-udev install_udev || exit 1
 step kryonux-kryntal install_kryntal || exit 1
 clean
 

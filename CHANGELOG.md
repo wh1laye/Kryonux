@@ -20,6 +20,15 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### ISO
 
+- Fixed the installer hanging while setting passwords: `SHA_CRYPT_*` rounds are removed from `login.defs`
+- Fixed missing network on real hardware: udev now starts at boot and loads the drivers
+- Module dependencies are generated for the real kryonk release, `/etc/kryonux-march` and `/etc/issue` are written, and the build host `resolv.conf` is no longer left in the image
+- Added installer options to update packages, install extra packages and create a swap file, with a network check
+
+### Stage 3
+
+- Added the udev service and removed the `SHA_CRYPT_*` rounds from `login.defs`
+
 - Fixed `kryonux-install` and `kryonux-tpm2` checks that could give a wrong result under `pipefail`
 
 - Builds on a multiarch host now load the libraries from `/usr/lib` first
