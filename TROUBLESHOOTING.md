@@ -98,3 +98,5 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `cannot find -lOpenGL` in `hyprpaper` | there is no `libOpenGL` without libglvnd | Drop `OpenGL` from the link list |
 | `kryonux-install` stops at `removing live traces and creating users`, `chpasswd` uses 100% CPU | shadow 4.16.0 computes huge rounds from `SHA_CRYPT_MIN_ROUNDS` and `SHA_CRYPT_MAX_ROUNDS` | Remove both keys from `login.defs`, the installer sets rounds with `chpasswd -s` |
 | Only `lo` exists in the live ISO, no network | no udev service in any runlevel, network card modules were never loaded | Add the `udev` OpenRC service to `sysinit` |
+| `firefox` and `zen-browser` binary builds stop with `This platform lacks a functioning sem_open implementation` | `python` was configured without POSIX semaphores in the build chroot | Force `ac_cv_posix_semaphores_enabled=yes` in the `python` recipe |
+| `gcr`, `gnome-desktop`, `baloo`, `libplasma` binary builds stop at configure with a missing dependency | recipes did not list or did not have `p11-kit`, `iso-codes`, `lmdb` and KDE libraries | Add the recipes and the `DEPEND` entries |

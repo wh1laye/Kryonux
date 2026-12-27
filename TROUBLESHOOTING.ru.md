@@ -98,3 +98,5 @@
 | `cannot find -lOpenGL` in `hyprpaper` | без libglvnd нет `libOpenGL` | Убрать `OpenGL` из списка линковки |
 | `kryonux-install` останавливается на `removing live traces and creating users`, `chpasswd` грузит CPU на 100% | shadow 4.16.0 вычисляет огромное число раундов из `SHA_CRYPT_MIN_ROUNDS` и `SHA_CRYPT_MAX_ROUNDS` | Убрать оба ключа из `login.defs`, установщик задаёт раунды через `chpasswd -s` |
 | В live ISO есть только `lo`, сети нет | ни в одном runlevel не было службы udev, модули сетевых карт не загружались | Добавить службу OpenRC `udev` в `sysinit` |
+| Сборка `firefox` и `zen-browser` падает с `This platform lacks a functioning sem_open implementation` | `python` настроен без POSIX-семафоров в сборочном chroot | Задать `ac_cv_posix_semaphores_enabled=yes` в рецепте `python` |
+| `gcr`, `gnome-desktop`, `baloo`, `libplasma` падают на configure из-за отсутствующей зависимости | в рецептах не было `p11-kit`, `iso-codes`, `lmdb` и библиотек KDE | Добавить рецепты и записи `DEPEND` |
