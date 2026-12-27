@@ -100,3 +100,6 @@
 | В live ISO есть только `lo`, сети нет | ни в одном runlevel не было службы udev, модули сетевых карт не загружались | Добавить службу OpenRC `udev` в `sysinit` |
 | Сборка `firefox` и `zen-browser` падает с `This platform lacks a functioning sem_open implementation` | `python` настроен без POSIX-семафоров в сборочном chroot | Задать `ac_cv_posix_semaphores_enabled=yes` в рецепте `python` |
 | `gcr`, `gnome-desktop`, `baloo`, `libplasma` падают на configure из-за отсутствующей зависимости | в рецептах не было `p11-kit`, `iso-codes`, `lmdb` и библиотек KDE | Добавить рецепты и записи `DEPEND` |
+| `mesa` падает с `Python (3.x) mako module >= 0.8.0 required` | в Python 3.12 нет `distutils`, а `python-packaging` не был в зависимостях | Добавить `python-packaging` в `mesa`, собирать драйверы с `llvm18` |
+| `p11-kit` падает с `Subproject exists but has no meson.build file` | в архиве тега GitHub нет подмодулей | Брать релизный архив |
+| `vala` падает с `Unable to retrieve girdir`, `brightnessctl` с `systemd/sd-bus.h: No such file or directory` | нет `gobject-introspection`; `ENABLE_SYSTEMD=0` всё равно включает systemd | Добавить зависимость и убрать переменную |
