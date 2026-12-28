@@ -106,3 +106,4 @@
 | `mesa` падает с `unexpected EOF while looking for matching`, `libgee` с `-Wincompatible-pointer-types` | ошибка в кавычках в рецепте; в GCC 14 это предупреждение стало ошибкой | Заменить на двойные кавычки; добавить `-Wno-incompatible-pointer-types` |
 | `mesa` падает с `Dependency "libdrm_amdgpu" not found` | `libdrm` собирался с выключенными бэкендами всех GPU | Включить `radeon`, `amdgpu` и `nouveau` в рецепте `libdrm` |
 | `firefox` и `zen-browser` падают с `OSError: [Errno 30] Read-only file system` в `SemLock` | песочница сборки kpkg перемонтировала `/dev/shm` только для чтения | Монтировать в песочнице отдельный `tmpfs` на `/dev/shm` |
+| `granite`, `gcr`, `gnome-desktop`, `libadwaita`, `kscreenlocker`, `zen-browser` не собираются | несуществующая опция meson, включённые по умолчанию документация и QR, нет `sassc`, X11-заголовки, пропущенный include | Исправить флаги и зависимости, поправить исходники в `prepare` |
