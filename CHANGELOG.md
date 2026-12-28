@@ -6,6 +6,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## Unreleased
 
+### kpkg
+
+- Builds now get a private writable `/dev/shm`, so tools that need POSIX semaphores work in the sandbox
+
 ### kryonk
 
 - Enabled more Wi-Fi, USB network, laptop audio and touchpad drivers

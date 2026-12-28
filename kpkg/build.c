@@ -435,6 +435,7 @@ static int isolate_rootfs(const struct build_ctx *c)
 	free(v);
 	if (rc != 0) return -1;
 	if (mount_writable("/tmp", tmpfl) != 0) return -1;
+	if (mount("tmpfs", "/dev/shm", "tmpfs", MS_NOSUID | MS_NODEV, "mode=1777") != 0 && errno != ENOENT) return -1;
 	return mount_writable(c->base, basefl);
 }
 static void isolate_namespaces(const struct build_ctx *c)

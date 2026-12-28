@@ -105,3 +105,4 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `vala` stops with `Unable to retrieve girdir`, `brightnessctl` with `systemd/sd-bus.h: No such file or directory` | missing `gobject-introspection`; `ENABLE_SYSTEMD=0` still enables systemd | Add the dependency and drop the variable |
 | `mesa` stops with `unexpected EOF while looking for matching`, `libgee` with `-Wincompatible-pointer-types` | broken quoting in the recipe; GCC 14 makes the warning an error | Quote with double quotes; add `-Wno-incompatible-pointer-types` |
 | `mesa` stops with `Dependency "libdrm_amdgpu" not found` | `libdrm` was built with every GPU backend disabled | Enable `radeon`, `amdgpu` and `nouveau` in the `libdrm` recipe |
+| `firefox` and `zen-browser` stop with `OSError: [Errno 30] Read-only file system` in `SemLock` | the kpkg build sandbox remounted `/dev/shm` read-only | Mount a private `tmpfs` on `/dev/shm` in the sandbox |
