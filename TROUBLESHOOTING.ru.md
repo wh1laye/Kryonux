@@ -8,6 +8,10 @@
 
 | Симптом | Причина | Исправление |
 | --- | --- | --- |
+| `Dependency "libeis-1.0" not found` | У `mutter` не было зависимости `libei` | Добавлен `libs/libei` |
+| `org.kde.kirigamiaddons.formcard-QMLModule` not found | У `plasma-nm` не было `kirigami-addons` | Добавлена зависимость |
+| `Could NOT find XCB (missing: UTIL IMAGE ICCCM)` | `xembed-sni-proxy` требует X11 даже при `WITH_X11=OFF` | Задан `BUILD_xembed-sni-proxy=OFF` |
+| `Dependency "libsystemd" not found` in `gnome-settings-daemon` | Флаги elogind не попали в рецепт | Добавлен `BUILD_FLAGS` |
 | `Could not find a package configuration file provided by "Union"` | `plasma-workspace` 6.8 требует Union, рецепта не было | Добавлен `libs/union` без CSS- и SVG-входов |
 | `Could NOT find KF6 (missing: NetworkManagerQt ModemManagerQt)` | У `plasma-nm` не было `networkmanager-qt`, а рецептов ModemManager не существовало | Добавлены `modemmanager`, `modemmanager-qt` и зависимости |
 | `Git program not found, cannot download gvdb.wrap via git` | Meson-подпроектов `gvdb` и `libgxdp` нет в архивах GitHub | Добавлены вторым источником в `mutter` и `nautilus` |

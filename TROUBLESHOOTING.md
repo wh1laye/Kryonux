@@ -8,6 +8,10 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
+| `Dependency "libeis-1.0" not found` | `mutter` did not depend on `libei` | Added `libs/libei` |
+| `org.kde.kirigamiaddons.formcard-QMLModule` not found | `plasma-nm` did not depend on `kirigami-addons` | Added the dependency |
+| `Could NOT find XCB (missing: UTIL IMAGE ICCCM)` | `xembed-sni-proxy` needs X11 libraries even with `WITH_X11=OFF` | Set `BUILD_xembed-sni-proxy=OFF` |
+| `Dependency "libsystemd" not found` in `gnome-settings-daemon` | The elogind build flags were not written to the recipe | Added `BUILD_FLAGS` |
 | `Could not find a package configuration file provided by "Union"` | `plasma-workspace` 6.8 needs Union, which had no recipe | Added `libs/union` without the CSS and SVG inputs |
 | `Could NOT find KF6 (missing: NetworkManagerQt ModemManagerQt)` | `plasma-nm` lacked `networkmanager-qt`, and ModemManager had no recipes | Added `modemmanager`, `modemmanager-qt` and the dependencies |
 | `Git program not found, cannot download gvdb.wrap via git` | Meson subprojects `gvdb` and `libgxdp` are not in the GitHub archives | Added them as extra sources of `mutter` and `nautilus` |
