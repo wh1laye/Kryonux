@@ -8,6 +8,10 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
+| `Could not find a package configuration file provided by "Union"` | `plasma-workspace` 6.8 needs Union, which had no recipe | Added `libs/union` without the CSS and SVG inputs |
+| `Could NOT find KF6 (missing: NetworkManagerQt ModemManagerQt)` | `plasma-nm` lacked `networkmanager-qt`, and ModemManager had no recipes | Added `modemmanager`, `modemmanager-qt` and the dependencies |
+| `Git program not found, cannot download gvdb.wrap via git` | Meson subprojects `gvdb` and `libgxdp` are not in the GitHub archives | Added them as extra sources of `mutter` and `nautilus` |
+| `Dependency "gweather4" not found` | `gnome-settings-daemon` missed dependencies and `geoclue` had no recipe | Added `libs/geoclue`, the dependencies and elogind flags |
 | `sha256sum: kryonk-…-krel.txt: No such file` and `error: kryonk sha256 mismatch` | `build-kryonk.sh` lists `-krel.txt` in `kryonk-*.sha256`, but `mkiso.sh` did not download it | `mkiso.sh` fetches `-krel.txt` together with the other kernel files |
 | `error: no kernel config: kryonk-…-config` | `mkiso.sh` copied only `vmlinuz` and the modules into the chroot, `mkiso-inside.sh` also needs the config | `-config` and `-krel.txt` are copied into `/var/tmp/isosrc` |
 | `kernel config has no CONFIG_SECURITY_APPARMOR_BOOTPARAM_VALUE` | the symbol is not in the kernel 6.x config; AppArmor is enabled by `apparmor=1 security=apparmor` on the command line anyway | the symbol is no longer required; `SECURITY_APPARMOR=y` and `CONFIG_LSM` are still checked |

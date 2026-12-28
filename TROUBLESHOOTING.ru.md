@@ -8,6 +8,10 @@
 
 | Симптом | Причина | Исправление |
 | --- | --- | --- |
+| `Could not find a package configuration file provided by "Union"` | `plasma-workspace` 6.8 требует Union, рецепта не было | Добавлен `libs/union` без CSS- и SVG-входов |
+| `Could NOT find KF6 (missing: NetworkManagerQt ModemManagerQt)` | У `plasma-nm` не было `networkmanager-qt`, а рецептов ModemManager не существовало | Добавлены `modemmanager`, `modemmanager-qt` и зависимости |
+| `Git program not found, cannot download gvdb.wrap via git` | Meson-подпроектов `gvdb` и `libgxdp` нет в архивах GitHub | Добавлены вторым источником в `mutter` и `nautilus` |
+| `Dependency "gweather4" not found` | У `gnome-settings-daemon` не хватало зависимостей, рецепта `geoclue` не было | Добавлены `libs/geoclue`, зависимости и флаги elogind |
 | `sha256sum: kryonk-…-krel.txt: No such file` и `error: kryonk sha256 mismatch` | `build-kryonk.sh` вносит `-krel.txt` в `kryonk-*.sha256`, а `mkiso.sh` его не скачивал | `mkiso.sh` скачивает `-krel.txt` вместе с остальными файлами ядра |
 | `error: no kernel config: kryonk-…-config` | `mkiso.sh` копировал в chroot только `vmlinuz` и модули, а `mkiso-inside.sh` нужен ещё конфиг | `-config` и `-krel.txt` копируются в `/var/tmp/isosrc` |
 | `kernel config has no CONFIG_SECURITY_APPARMOR_BOOTPARAM_VALUE` | в конфиге ядра 6.x этого символа нет; AppArmor всё равно включается через `apparmor=1 security=apparmor` в командной строке | символ больше не обязателен; `SECURITY_APPARMOR=y` и `CONFIG_LSM` по-прежнему проверяются |
