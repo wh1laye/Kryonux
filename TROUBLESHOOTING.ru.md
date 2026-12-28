@@ -8,6 +8,10 @@
 
 | Симптом | Причина | Исправление |
 | --- | --- | --- |
+| `Dependency "xcomposite" not found` | `mutter` по умолчанию включает Xwayland | Задан `-Dxwayland=false` |
+| `fatal error: KX11Extras: No such file or directory` | `plasma-nm` всегда подключает X11-заголовок | X11-строки удаляются в `prepare` |
+| `kcms/colors/CMakeLists.txt:86 (target_link_libraries)` target not found | `plasma-workspace` линкует `X11::X11` при выключенном X11 | Строка удаляется в `prepare` |
+| `Subproject gvc is buildable: NO`, `Subproject tecla is buildable: NO` | Meson-подпроектов нет в архивах GitHub | Добавлены вторыми источниками |
 | `Dependency "libeis-1.0" not found` | У `mutter` не было зависимости `libei` | Добавлен `libs/libei` |
 | `org.kde.kirigamiaddons.formcard-QMLModule` not found | У `plasma-nm` не было `kirigami-addons` | Добавлена зависимость |
 | `Could NOT find XCB (missing: UTIL IMAGE ICCCM)` | `xembed-sni-proxy` требует X11 даже при `WITH_X11=OFF` | Задан `BUILD_xembed-sni-proxy=OFF` |

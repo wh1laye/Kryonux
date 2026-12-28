@@ -8,6 +8,10 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
+| `Dependency "xcomposite" not found` | `mutter` enables Xwayland by default | Set `-Dxwayland=false` |
+| `fatal error: KX11Extras: No such file or directory` | `plasma-nm` includes an X11 only header unconditionally | Removed the X11 lines in `prepare` |
+| `kcms/colors/CMakeLists.txt:86 (target_link_libraries)` target not found | `plasma-workspace` links `X11::X11` with X11 disabled | Removed the link line in `prepare` |
+| `Subproject gvc is buildable: NO`, `Subproject tecla is buildable: NO` | Meson subprojects are not in the GitHub archives | Added them as extra sources |
 | `Dependency "libeis-1.0" not found` | `mutter` did not depend on `libei` | Added `libs/libei` |
 | `org.kde.kirigamiaddons.formcard-QMLModule` not found | `plasma-nm` did not depend on `kirigami-addons` | Added the dependency |
 | `Could NOT find XCB (missing: UTIL IMAGE ICCCM)` | `xembed-sni-proxy` needs X11 libraries even with `WITH_X11=OFF` | Set `BUILD_xembed-sni-proxy=OFF` |
