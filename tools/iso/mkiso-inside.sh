@@ -230,6 +230,16 @@ ca_install() {
   [ -s /etc/ssl/cert.pem ] || ln -sfn certs/ca-certificates.crt /etc/ssl/cert.pem
 }
 
+bluetooth_install() {
+  if [ ! -x /usr/libexec/bluetooth/bluetoothd ]; then
+    kpkg --allow-root-build --no-strict-sandbox install -y --bin network/bluez || die "bluez was not installed"
+  fi
+  [ -x /etc/init.d/dbus ] && [ -x /etc/init.d/bluetooth ] || die "no dbus or bluetooth init script"
+  install -d /etc/runlevels/default
+  ln -sf /etc/init.d/dbus /etc/runlevels/default/dbus
+  ln -sf /etc/init.d/bluetooth /etc/runlevels/default/bluetooth
+}
+
 syslog_refresh() {
   [ -f /etc/init.d/syslog-ng ] || return 0
   install -m755 "$ISOFILES/syslog-ng.initd" /etc/init.d/syslog-ng
@@ -303,6 +313,7 @@ udev_install
 system_fixups
 ca_install
 wifi_install
+bluetooth_install
 say "installing the rescue tool"
 rescue_install
 say "installing kernel modules"

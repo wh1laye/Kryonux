@@ -393,9 +393,17 @@ if [ "$MODE" = manual ] && [ "$FW" = bios ] && [ "$(blkid -p -o value -s PTTYPE 
   sfdisk -d "$DISK" 2>/dev/null | grep -ci 'type=21686148-6449-6E6F-744E-656564454649' || die "bios boot on gpt needs a bios boot partition (type bios boot, 1M) on $DISK, create it or use an msdos table"
 fi
 
+haswindows() { lsblk -nro FSTYPE "$1" | grep -Eci '^(ntfs|BitLocker)$' >/dev/null; }
+
 if [ "${KRYONUX_YES:-0}" != 1 ]; then
   echo
   if [ "$MODE" = auto ]; then
+    if haswindows "$DISK"; then
+      echo "warning: $DISK has windows partitions, auto mode destroys windows and all its files"
+      echo "to keep windows stop here and use manual mode"
+      read -r -p "type erase windows to continue: " c
+      [ "$c" = "erase windows" ] || die "not confirmed, the disk is untouched"
+    fi
     echo "disk $DISK will be wiped completely: $(lsblk -dno SIZE,MODEL "$DISK")"
     read -r -p "to confirm type the disk path ($DISK): " c
     [ "$c" = "$DISK" ] || die "not confirmed, the disk is untouched"
@@ -490,6 +498,30 @@ EOC
 if [ "$LUKS" = 1 ]; then
   sed -i 's|^    path: boot():/vmlinuz$|&\n    module_path: boot():/initramfs.img|' "$T/boot/limine/limine.conf"
 fi
+windows_entry() {
+  local loader=EFI/Microsoft/Boot/bootmgfw.efi d m id found=
+  if [ -f "$T/boot/$loader" ]; then
+    found='boot():'
+  else
+    m=$(mktemp -d)
+    for d in $(blkid -t TYPE=vfat -o device); do
+      [ "$d" != "$BOOTDEV" ] || continue
+      mount -o ro "$d" "$m" 2>/dev/null || continue
+      if [ -f "$m/$loader" ]; then
+        id=$(blkid -s PARTUUID -o value "$d")
+        [ -z "$id" ] || found="guid($id):"
+      fi
+      umount "$m"
+      [ -z "$found" ] || break
+    done
+    rmdir "$m"
+  fi
+  [ -n "$found" ] || return 0
+  printf '\n/Windows\n    protocol: efi_chainload\n    image_path: %s/%s\n' "$found" "$loader" >> "$T/boot/limine/limine.conf"
+  say "windows found, added to the boot menu"
+  [ "$SB" = 0 ] || echo "warning: clearing the secure boot keys can stop windows from booting and ask for the bitlocker recovery key"
+}
+if [ "$FW" = uefi ]; then windows_entry; fi
 if [ "$FW" = uefi ]; then
   if [ "$FB" = 0 ] && [ -f "$T/boot/EFI/BOOT/BOOTX64.EFI" ] && [ ! -e "$T/boot/EFI/BOOT/BOOTX64.EFI.bak" ]; then
     cp -p "$T/boot/EFI/BOOT/BOOTX64.EFI" "$T/boot/EFI/BOOT/BOOTX64.EFI.bak"
@@ -583,6 +615,7 @@ fi
 rm -f "$T/etc/init.d/kryonux-smoke" "$T/etc/runlevels/default/kryonux-smoke" "$T/etc/conf.d/agetty.tty1" \
   "$T/etc/ssh/sshd_config.d/05-kryonux-live.conf" "$T/etc/machine-id" "$T/var/lib/dbus/machine-id"
 rm -f "$T"/etc/ssh/ssh_host_*
+if inroot test -x /usr/bin/dbus-uuidgen; then inroot dbus-uuidgen --ensure=/etc/machine-id || echo "warning: machine-id was not created"; fi
 if inroot id kryonux >/dev/null 2>&1; then inroot userdel -r kryonux >/dev/null 2>&1 || inroot userdel kryonux; fi
 for g in wheel users video audio netdev; do grep -q "^$g:" "$T/etc/group" || inroot groupadd "$g"; done
 if grep -q "^$USERN:" "$T/etc/passwd"; then

@@ -6,6 +6,15 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## Unreleased
 
+### ISO 0.0.7
+
+- Bluetooth is installed and enabled in the live system and the installed system
+- The installer adds Windows to the boot menu and asks again before wiping a Windows disk
+
+### kryonk 0.0.7
+
+- Enabled AMD pinctrl, DesignWare I2C, HP hotkeys, Bluetooth HID, webcam, card reader, AMD digital microphone, NTFS and exFAT drivers
+
 ### kpkg
 
 - Builds now get a private writable `/dev/shm`, so tools that need POSIX semaphores work in the sandbox
