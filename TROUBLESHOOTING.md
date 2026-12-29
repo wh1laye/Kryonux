@@ -8,6 +8,10 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
+| `Dependency "gl" not found` | `mutter` enables desktop OpenGL, Mesa is built without X11 | Set `-Dopengl=false` |
+| `Dependency "xfixes" not found` | `gnome-settings-daemon` enables Xwayland by default | Set `-Dxwayland=false` |
+| `Program 'msgfmt' not found` | `gnome-control-center` did not depend on `gettext` | Added `toolchain/gettext` |
+| `logout-greeter/CMakeLists.txt:13 (target_link_libraries)` target not found | `plasma-workspace` links `X11::X11` with X11 disabled | Removed the link line in `prepare` |
 | `Dependency "xcomposite" not found` | `mutter` enables Xwayland by default | Set `-Dxwayland=false` |
 | `fatal error: KX11Extras: No such file or directory` | `plasma-nm` includes an X11 only header unconditionally | Removed the X11 lines in `prepare` |
 | `kcms/colors/CMakeLists.txt:86 (target_link_libraries)` target not found | `plasma-workspace` links `X11::X11` with X11 disabled | Removed the link line in `prepare` |

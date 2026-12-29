@@ -8,6 +8,10 @@
 
 | Симптом | Причина | Исправление |
 | --- | --- | --- |
+| `Dependency "gl" not found` | `mutter` включает desktop OpenGL, а Mesa собрана без X11 | Задан `-Dopengl=false` |
+| `Dependency "xfixes" not found` | `gnome-settings-daemon` по умолчанию включает Xwayland | Задан `-Dxwayland=false` |
+| `Program 'msgfmt' not found` | У `gnome-control-center` не было `gettext` | Добавлен `toolchain/gettext` |
+| `logout-greeter/CMakeLists.txt:13 (target_link_libraries)` target not found | `plasma-workspace` линкует `X11::X11` при выключенном X11 | Строка удаляется в `prepare` |
 | `Dependency "xcomposite" not found` | `mutter` по умолчанию включает Xwayland | Задан `-Dxwayland=false` |
 | `fatal error: KX11Extras: No such file or directory` | `plasma-nm` всегда подключает X11-заголовок | X11-строки удаляются в `prepare` |
 | `kcms/colors/CMakeLists.txt:86 (target_link_libraries)` target not found | `plasma-workspace` линкует `X11::X11` при выключенном X11 | Строка удаляется в `prepare` |
