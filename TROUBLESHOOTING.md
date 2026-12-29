@@ -8,6 +8,8 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
+| `Program 'register-python-argcomplete' not found` | `mutter` installs bash completion by default | Set `-Dbash_completion=false` |
+| `Dependency "ibus-1.0" not found` | There is no IBus recipe | Set `-Dibus=false` |
 | `Program 'msgfmt' not found` in `nautilus` and `mutter` | Neither depended on `gettext` | Added `toolchain/gettext` |
 | `CUPS 1.4 or newer not found` | `gnome-control-center` did not depend on CUPS | Added `admin/cups` |
 | `blueprint-compiler` `***** COMPILER BUG *****` in `nautilus` | GTK 4 typelibs were missing, introspection was disabled | Enabled introspection in `graphene`, `gtk4`, `libadwaita` |

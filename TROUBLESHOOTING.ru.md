@@ -8,6 +8,8 @@
 
 | Симптом | Причина | Исправление |
 | --- | --- | --- |
+| `Program 'register-python-argcomplete' not found` | `mutter` по умолчанию ставит bash completion | Задан `-Dbash_completion=false` |
+| `Dependency "ibus-1.0" not found` | Рецепта IBus нет | Задан `-Dibus=false` |
 | `Program 'msgfmt' not found` in `nautilus` and `mutter` | Не было зависимости `gettext` | Добавлен `toolchain/gettext` |
 | `CUPS 1.4 or newer not found` | У `gnome-control-center` не было CUPS | Добавлен `admin/cups` |
 | `blueprint-compiler` `***** COMPILER BUG *****` in `nautilus` | Не было typelib GTK 4, introspection был выключен | Включён introspection в `graphene`, `gtk4`, `libadwaita` |
