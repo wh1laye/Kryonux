@@ -8,6 +8,9 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
+| `blueprint-compiler` `***** COMPILER BUG *****` in `nautilus` | GTK 4 typelibs were missing, introspection was disabled | Enabled introspection in `graphene`, `gtk4`, `libadwaita` |
+| `Git program not found, cannot download sysprof.wrap via git` | `mutter` enables the sysprof profiler by default | Set `-Dprofiler=false` |
+| `Dependency "pwquality" not found` | There were no `cracklib` and `libpwquality` recipes | Added both |
 | `Dependency "glib-2.0" not found` in `pipewire` | `pipewire` 1.6 needs GLib | Added `libs/glib` |
 | `Program 'gtk-update-icon-cache' not found` | `gnome-online-accounts` did not depend on `gtk3` | Added `libs/gtk3` |
 | `Program 'update-desktop-database' not found` | There was no `desktop-file-utils` recipe | Added `tools/desktop-file-utils` |

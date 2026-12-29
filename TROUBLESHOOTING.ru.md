@@ -8,6 +8,9 @@
 
 | Симптом | Причина | Исправление |
 | --- | --- | --- |
+| `blueprint-compiler` `***** COMPILER BUG *****` in `nautilus` | Не было typelib GTK 4, introspection был выключен | Включён introspection в `graphene`, `gtk4`, `libadwaita` |
+| `Git program not found, cannot download sysprof.wrap via git` | `mutter` по умолчанию включает профайлер sysprof | Задан `-Dprofiler=false` |
+| `Dependency "pwquality" not found` | Не было рецептов `cracklib` и `libpwquality` | Добавлены оба |
 | `Dependency "glib-2.0" not found` in `pipewire` | `pipewire` 1.6 требует GLib | Добавлен `libs/glib` |
 | `Program 'gtk-update-icon-cache' not found` | У `gnome-online-accounts` не было `gtk3` | Добавлен `libs/gtk3` |
 | `Program 'update-desktop-database' not found` | Не было рецепта `desktop-file-utils` | Добавлен `tools/desktop-file-utils` |
