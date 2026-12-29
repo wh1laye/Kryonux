@@ -8,6 +8,8 @@
 
 | Симптом | Причина | Исправление |
 | --- | --- | --- |
+| `Program 'msgfmt' not found` in `nautilus` and `mutter` | Не было зависимости `gettext` | Добавлен `toolchain/gettext` |
+| `CUPS 1.4 or newer not found` | У `gnome-control-center` не было CUPS | Добавлен `admin/cups` |
 | `blueprint-compiler` `***** COMPILER BUG *****` in `nautilus` | Не было typelib GTK 4, introspection был выключен | Включён introspection в `graphene`, `gtk4`, `libadwaita` |
 | `Git program not found, cannot download sysprof.wrap via git` | `mutter` по умолчанию включает профайлер sysprof | Задан `-Dprofiler=false` |
 | `Dependency "pwquality" not found` | Не было рецептов `cracklib` и `libpwquality` | Добавлены оба |

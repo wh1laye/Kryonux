@@ -8,6 +8,8 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
+| `Program 'msgfmt' not found` in `nautilus` and `mutter` | Neither depended on `gettext` | Added `toolchain/gettext` |
+| `CUPS 1.4 or newer not found` | `gnome-control-center` did not depend on CUPS | Added `admin/cups` |
 | `blueprint-compiler` `***** COMPILER BUG *****` in `nautilus` | GTK 4 typelibs were missing, introspection was disabled | Enabled introspection in `graphene`, `gtk4`, `libadwaita` |
 | `Git program not found, cannot download sysprof.wrap via git` | `mutter` enables the sysprof profiler by default | Set `-Dprofiler=false` |
 | `Dependency "pwquality" not found` | There were no `cracklib` and `libpwquality` recipes | Added both |
