@@ -8,6 +8,11 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
+| `Dependency "libsystemd" not found` in `gnome-session` | Upstream requires `systemd` | Replaced with a launcher that starts `gnome-shell` and the settings daemons |
+| `Dependency "libecal-2.0" not found` | The calendar server needs `evolution-data-server` | Removed the calendar server in `prepare` |
+| `Program 'cvt' not found` | `mutter` did not depend on `libxcvt` | Added `libs/libxcvt` |
+| `Dependency "mm-glib" not found` | `gnome-control-center` did not depend on ModemManager | Added `network/modemmanager` |
+| `ICU` not found in `plasma-workspace` | Missing dependency | Added `libs/icu` |
 | `Program 'register-python-argcomplete' not found` | `mutter` installs bash completion by default | Set `-Dbash_completion=false` |
 | `Dependency "ibus-1.0" not found` | There is no IBus recipe | Set `-Dibus=false` |
 | `Program 'msgfmt' not found` in `nautilus` and `mutter` | Neither depended on `gettext` | Added `toolchain/gettext` |

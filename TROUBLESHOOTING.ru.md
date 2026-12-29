@@ -8,6 +8,11 @@
 
 | Симптом | Причина | Исправление |
 | --- | --- | --- |
+| `Dependency "libsystemd" not found` in `gnome-session` | Апстрим требует `systemd` | Заменён на скрипт запуска `gnome-shell` и демонов настроек |
+| `Dependency "libecal-2.0" not found` | Календарному серверу нужен `evolution-data-server` | Календарный сервер вырезан в `prepare` |
+| `Program 'cvt' not found` | У `mutter` не было `libxcvt` | Добавлен `libs/libxcvt` |
+| `Dependency "mm-glib" not found` | У `gnome-control-center` не было ModemManager | Добавлен `network/modemmanager` |
+| `ICU` not found in `plasma-workspace` | Не было зависимости | Добавлен `libs/icu` |
 | `Program 'register-python-argcomplete' not found` | `mutter` по умолчанию ставит bash completion | Задан `-Dbash_completion=false` |
 | `Dependency "ibus-1.0" not found` | Рецепта IBus нет | Задан `-Dibus=false` |
 | `Program 'msgfmt' not found` in `nautilus` and `mutter` | Не было зависимости `gettext` | Добавлен `toolchain/gettext` |
