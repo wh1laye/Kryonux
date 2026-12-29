@@ -8,6 +8,9 @@
 
 | Симптом | Причина | Исправление |
 | --- | --- | --- |
+| `Dependency "glib-2.0" not found` in `pipewire` | `pipewire` 1.6 требует GLib | Добавлен `libs/glib` |
+| `Program 'gtk-update-icon-cache' not found` | У `gnome-online-accounts` не было `gtk3` | Добавлен `libs/gtk3` |
+| `Program 'update-desktop-database' not found` | Не было рецепта `desktop-file-utils` | Добавлен `tools/desktop-file-utils` |
 | `Unknown option: "systemd"` in `pipewire` | В 1.6 опция переименована | Заданы `libsystemd` и опции сервисов |
 | `Program 'msgfmt' not found` in `glycin` | В рецепте не было `gettext` | Добавлен `toolchain/gettext` |
 | `Git program not found, cannot download goa.wrap via git` | Не было рецепта GNOME Online Accounts | Добавлен `libs/gnome-online-accounts` |

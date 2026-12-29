@@ -8,6 +8,9 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
+| `Dependency "glib-2.0" not found` in `pipewire` | `pipewire` 1.6 needs GLib | Added `libs/glib` |
+| `Program 'gtk-update-icon-cache' not found` | `gnome-online-accounts` did not depend on `gtk3` | Added `libs/gtk3` |
+| `Program 'update-desktop-database' not found` | There was no `desktop-file-utils` recipe | Added `tools/desktop-file-utils` |
 | `Unknown option: "systemd"` in `pipewire` | The option was renamed in 1.6 | Used `libsystemd` and the service options |
 | `Program 'msgfmt' not found` in `glycin` | The recipe did not depend on `gettext` | Added `toolchain/gettext` |
 | `Git program not found, cannot download goa.wrap via git` | GNOME Online Accounts had no recipe | Added `libs/gnome-online-accounts` |
