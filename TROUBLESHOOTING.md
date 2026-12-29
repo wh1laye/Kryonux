@@ -8,6 +8,9 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
+| `Unknown option: "systemd"` in `pipewire` | The option was renamed in 1.6 | Used `libsystemd` and the service options |
+| `Program 'msgfmt' not found` in `glycin` | The recipe did not depend on `gettext` | Added `toolchain/gettext` |
+| `Git program not found, cannot download goa.wrap via git` | GNOME Online Accounts had no recipe | Added `libs/gnome-online-accounts` |
 | `Dependency "gnome-qr-gtk-4" not found` | `gnome-desktop` was built with `qr` disabled | Enabled `qr` and vendored `qrcodegen` |
 | `Dependency "libwacom" not found` | `mutter` did not depend on `libwacom` | Added `libs/libwacom` |
 | `klipper/urlgrabber.cpp: fatal error: netwm.h` | `plasma-workspace` 6.8 klipper needs X11 headers even with `WITH_X11=OFF` | Not fixed yet, needs the X11 library stack |

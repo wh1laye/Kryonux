@@ -8,6 +8,9 @@
 
 | Симптом | Причина | Исправление |
 | --- | --- | --- |
+| `Unknown option: "systemd"` in `pipewire` | В 1.6 опция переименована | Заданы `libsystemd` и опции сервисов |
+| `Program 'msgfmt' not found` in `glycin` | В рецепте не было `gettext` | Добавлен `toolchain/gettext` |
+| `Git program not found, cannot download goa.wrap via git` | Не было рецепта GNOME Online Accounts | Добавлен `libs/gnome-online-accounts` |
 | `Dependency "gnome-qr-gtk-4" not found` | `gnome-desktop` собирался с выключенным `qr` | `qr` включён, `qrcodegen` добавлен в источники |
 | `Dependency "libwacom" not found` | У `mutter` не было `libwacom` | Добавлен `libs/libwacom` |
 | `klipper/urlgrabber.cpp: fatal error: netwm.h` | klipper из `plasma-workspace` 6.8 требует X11 даже при `WITH_X11=OFF` | Пока не исправлено, нужен стек X11-библиотек |
