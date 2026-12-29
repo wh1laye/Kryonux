@@ -8,6 +8,9 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
+| `Dependency "gnome-qr-gtk-4" not found` | `gnome-desktop` was built with `qr` disabled | Enabled `qr` and vendored `qrcodegen` |
+| `Dependency "libwacom" not found` | `mutter` did not depend on `libwacom` | Added `libs/libwacom` |
+| `klipper/urlgrabber.cpp: fatal error: netwm.h` | `plasma-workspace` 6.8 klipper needs X11 headers even with `WITH_X11=OFF` | Not fixed yet, needs the X11 library stack |
 | `Dependency "gl" not found` | `mutter` enables desktop OpenGL, Mesa is built without X11 | Set `-Dopengl=false` |
 | `Dependency "xfixes" not found` | `gnome-settings-daemon` enables Xwayland by default | Set `-Dxwayland=false` |
 | `Program 'msgfmt' not found` | `gnome-control-center` did not depend on `gettext` | Added `toolchain/gettext` |

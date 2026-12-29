@@ -8,6 +8,9 @@
 
 | Симптом | Причина | Исправление |
 | --- | --- | --- |
+| `Dependency "gnome-qr-gtk-4" not found` | `gnome-desktop` собирался с выключенным `qr` | `qr` включён, `qrcodegen` добавлен в источники |
+| `Dependency "libwacom" not found` | У `mutter` не было `libwacom` | Добавлен `libs/libwacom` |
+| `klipper/urlgrabber.cpp: fatal error: netwm.h` | klipper из `plasma-workspace` 6.8 требует X11 даже при `WITH_X11=OFF` | Пока не исправлено, нужен стек X11-библиотек |
 | `Dependency "gl" not found` | `mutter` включает desktop OpenGL, а Mesa собрана без X11 | Задан `-Dopengl=false` |
 | `Dependency "xfixes" not found` | `gnome-settings-daemon` по умолчанию включает Xwayland | Задан `-Dxwayland=false` |
 | `Program 'msgfmt' not found` | У `gnome-control-center` не было `gettext` | Добавлен `toolchain/gettext` |
