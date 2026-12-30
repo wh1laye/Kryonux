@@ -223,7 +223,9 @@ static int extract_sources(struct build_ctx *c)
 			return 0;
 		}
 		l = strlen(c->distfiles[i]);
-		if (l > 4 && !strcmp(c->distfiles[i] + l - 4, ".zip")) {
+		if (l > 4 && !strcmp(c->distfiles[i] + l - 4, ".deb")) {
+			a[0] = "ar"; a[1] = "x"; a[2] = full; a[3] = "--output"; a[4] = srcbase; a[5] = NULL;
+		} else if (l > 4 && !strcmp(c->distfiles[i] + l - 4, ".zip")) {
 			a[0] = "unzip"; a[1] = "-q"; a[2] = "-o"; a[3] = full; a[4] = "-d"; a[5] = srcbase; a[6] = NULL;
 		} else {
 			a[0] = "tar"; a[1] = "-xf"; a[2] = full; a[3] = "-C"; a[4] = srcbase; a[5] = "--no-same-owner"; a[6] = NULL;

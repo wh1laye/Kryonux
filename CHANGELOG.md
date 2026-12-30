@@ -6,6 +6,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## Unreleased
 
+### kpkg
+
+- `kpkg` unpacks `.deb` sources with `ar`
+
 ### kpkg-recipes
 
 - Fixed the GNOME and Plasma binary builds and recorded the causes in the troubleshooting tables
