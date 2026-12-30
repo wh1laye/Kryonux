@@ -8,6 +8,8 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ### Website 0.0.7
 
+- Removed the More menu with the status, news, hardware, compare and security pages and the news RSS feed
+- Aligned the logo letters, restored the navigation icons, filled out the home page and put one footer on every page
 - Removed the settings panel, extra themes, glow and frames; new flat design in `docs/flat.css`
 - The header has an `RU`/`EN` button and a sun/moon theme button; English is the default language
 - New home page with the 0.0.7 release files (`.iso`, `.sha256`, `.minisig`, `.sha256.minisig`) and binary packages

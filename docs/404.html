@@ -13,6 +13,7 @@
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#17191c;color:#dcdfe3;font:16px/1.6 -apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}.code{font-size:48px;margin:0}a{color:#7fb2d9;margin:0 8px}@media(prefers-color-scheme:light){body{background:#fff;color:#1d2024}a{color:#1f5f8f}}</style>
+<style>body{flex-direction:column}.kft{margin-top:40px;text-align:center;font-size:14px;opacity:.75}.kft a{color:inherit}</style>
 </head>
 <body>
 <div class="box">
@@ -25,9 +26,10 @@
 (function(){
 var p=location.pathname.split('/').filter(Boolean);
 var b=location.hostname.slice(-9)==='github.io'&&p.length?'/'+p[0]+'/':'/';
-var L=[['','Home','p'],['handbook/en/','Handbook',''],['news/','News',''],['forum/','Forum',''],['releases/','Releases','']];
+var L=[['','Home','p'],['handbook/en/','Handbook',''],['forum/','Forum',''],['releases/','Releases','']];
 document.getElementById('lk').innerHTML=L.map(function(x){return '<a class="'+x[2]+'" href="'+b+x[0]+'">'+x[1]+'</a>'}).join('');
 })();
 </script>
+<footer class="kft"><p>© 2026 The Kryonux Project. GNU GPLv3 license.</p><p>Package recipes are written for Kryonux and distributed under the project license.</p><p><a href="https://github.com/wh1laye/Kryonux">github.com/wh1laye/Kryonux</a><br><a href="https://github.com/wh1laye/kpkg-recipes">github.com/wh1laye/kpkg-recipes</a></p></footer>
 </body>
 </html>

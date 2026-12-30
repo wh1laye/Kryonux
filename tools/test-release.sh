@@ -29,8 +29,7 @@ check "README badge and components show $V" bash -c "grep -q 'version-v$V-' READ
 check "CHANGELOG lists component versions $V" has CHANGELOG.md "Kryonux \`v$E\`, website \`v$E\`, live ISO \`v$E\`, stage 3 \`v$E\`, kernel \`kryonk-$E\`, kpkg \`$E\`"
 check "CHANGELOG has an Unreleased section" has CHANGELOG.md '^## \[Unreleased\]'
 check "kpkg README shows $V" has kpkg/README.md "kpkg $E"
-check "website home shows v$V" has docs/index.html "id=\"kv\">v$E<"
-check "website news and rss mention v$V" bash -c "grep -q 'Kryonux v$V' docs/news/news.json && grep -q 'Kryonux v$V' docs/rss.xml"
+check "website home shows v$V" bash -c "grep -q 'kryonux-live-amd64-$V.iso' docs/index.html"
 check "website releases page names the $V artifacts" bash -c "grep -q 'kryonux-live-amd64-$V.iso' docs/releases/index.html && grep -q 'kryonux-stage3-amd64-$V.tar.xz' docs/releases/index.html && grep -q 'kryonk-$V' docs/releases/index.html"
 check "bug template example version is $V" has .github/ISSUE_TEMPLATE/bug.yml "placeholder: \"$E\""
 check "site public key equals the kpkg key" cmp docs/kryonux.pub kpkg/etc/kpkg/kryonux.pub

@@ -1,6 +1,8 @@
 (function(){
 var d=document,h=d.documentElement;
 var D={
+"© 2026 The Kryonux Project. Лицензия GNU GPLv3.":"\u00a9 2026 The Kryonux Project. GNU GPLv3 license.",
+"Рецепты пакетов написаны для Kryonux и распространяются под лицензией проекта.":"Package recipes are written for Kryonux and distributed under the project license.",
 "запусти одну команду в живой системе, вставь вывод сюда и получи список дисков, настройки ядра и запись для таблицы железа. всё считается в браузере, ничего не отправляется.":"run one command in the live system, paste the output here and get the disk list, kernel settings and a row for the hardware table. everything is computed in the browser, nothing is sent.",
 "выполни в терминале":"run in the terminal",
 "вставь вывод":"paste the output",

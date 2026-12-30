@@ -16,7 +16,6 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1a1c20">
-<link rel="alternate" type="application/rss+xml" title="Kryonux: news" href="../../rss.xml">
 <link rel="alternate" type="application/atom+xml" title="Kryonux: releases" href="https://github.com/wh1laye/Kryonux/releases.atom">
 <meta name="description" content="Installing Kryonux from the live iso: one command or by hand, first steps, packages and fixes">
 <link rel="icon" href="../../icon.svg" type="image/svg+xml">
@@ -28,15 +27,15 @@
 <link rel="stylesheet" href="../../ui.css?v=5">
 <script>(function(){var m=null;try{m=localStorage.getItem('hbmode')}catch(e){}document.documentElement.setAttribute('data-mode',m==='bios'?'bios':'uefi')})()</script>
 <script src="../../theme.js?v=22"></script>
-<script src="../../i18n.js?v=9"></script>
+<script src="../../i18n.js?v=10"></script>
 <script src="../../typo.js?v=2"></script>
 <script src="../../gate.js?v=6"></script>
-<link rel="stylesheet" href="../../flat.css?v=1">
+<link rel="stylesheet" href="../../flat.css?v=2">
 </head>
 <body>
 <header class="top">
-<a class="brand" href="../../" aria-label="Kryonux"><svg viewBox="48 18 176 208" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc8f2"/><stop offset="1" stop-color="#3b5fa8"/></linearGradient></defs><path d="M66 36H104V108L168 36H212L138 118L216 218H170L104 142V218H66Z" fill="#0F172A"/><path d="M54 24H92V96L156 24H200L126 106L204 206H158L92 130V206H54Z" fill="url(#g)" stroke="#0F172A" stroke-width="10" stroke-linejoin="miter"/><path d="M54 24H92V96L54 114Z" fill="#E0F2FE" stroke="#0F172A" stroke-width="8" stroke-linejoin="miter"/><path d="M156 24H200L126 106L104 92Z" fill="#60A5FA" stroke="#0F172A" stroke-width="8" stroke-linejoin="miter"/></svg>ryonux<span>handbook</span></a>
-<nav class="hl"><a class="gh" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></a><a class="gh on" aria-current="page" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg><span>Handbook</span></a><div class="ddw"><button type="button" class="gh" id="ob" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg><span>More</span></button><div class="ddm" id="om" hidden><div class="ddh">Verification</div><a class="ddi" href="../../status/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Build status</a><div class="ddh">Project</div><a class="ddi" href="../../news/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 5.6 6 .6-4.5 4 1.4 6-5.3-3.2L6.7 19.2l1.4-6-4.5-4 6-.6z"/></svg>News</a><a class="ddi" href="../../hardware/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>Hardware</a><a class="ddi" href="../../compare/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 20h14M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/></svg>Comparison</a><a class="ddi" href="../../security/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Security</a></div></div><a class="gh" href="../../forum/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Forum</span></a><a class="gh" href="../../releases/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Releases</span></a></nav>
+<a class="brand" href="../../" aria-label="Kryonux"><svg viewBox="54 24 152 182" aria-hidden="true"><path d="M54 24H92V96L156 24H200L126 106L204 206H158L92 130V206H54Z"/></svg>ryonux<span>handbook</span></a>
+<nav class="hl"><a class="gh" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></a><a class="gh on" aria-current="page" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg><span>Handbook</span></a><a class="gh" href="../../forum/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Forum</span></a><a class="gh" href="../../releases/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Releases</span></a></nav>
 </header>
 <div class="layout">
 <nav class="toc" data-doc="kryonux" aria-label="Contents">
@@ -504,11 +503,6 @@ duration_min = 2000</code></pre>
 <p>The live iso and checksums are published in the releases on the <a href="../../releases/">releases</a> page, the current project version is 0.0.7. The installer is already inside the image, no separate archives are needed.</p>
 <h3 id="s10-3">Is secure boot available</h3>
 <p>The scripts exist: KRYONUX_SECUREBOOT=1 in the installer and the kryonux-secureboot command (own keys, signed limine, kernel hashes). A signed unified kernel image is added with KRYONUX_UKI=1. This chain has not been tested on real hardware yet.</p>
-<footer>
-<p>© 2026 The Kryonux Project. GNU GPLv3 license.</p>
-<p>Package recipes are written for Kryonux and distributed under the project license.</p>
-<p><a href="https://github.com/wh1laye/Kryonux">github.com/wh1laye/Kryonux</a><br><a href="https://github.com/wh1laye/kpkg-recipes">github.com/wh1laye/kpkg-recipes</a></p>
-</footer>
 </main>
 <main id="linux" hidden>
 <h1>Linux handbook</h1>
@@ -1032,16 +1026,12 @@ sha256sum ~/etc-backup.tar.gz</code></pre>
 <ul><li>the 3-2-1 rule: three copies, on two different media, one of them in another place</li><li><code>rsync -a</code> keeps permissions and times; <code>--delete</code> removes extras in the copy, so run with <code>-n</code> (a dry run) first</li><li>a copy is not verified until you have restored a file from it</li><li>filesystem snapshots (btrfs) roll the system back quickly but do not replace a copy on another disk</li></ul>
 <h3 id="l11-6">11.6 A diagnostic cheat sheet</h3>
 <div class="sc"><table><tr><th>Question</th><th>Command</th></tr><tr><td>who or what loads the system</td><td><code>top</code>, <code>ps aux --sort=-%cpu | head</code>, <code>uptime</code></td></tr><tr><td>how much memory</td><td><code>free -h</code>, <code>cat /proc/meminfo</code></td></tr><tr><td>which disks and partitions</td><td><code>lsblk -f</code>, <code>blkid</code>, <code>df -h</code></td></tr><tr><td>which processes listen on a port</td><td><code>ss -tulpn</code></td></tr><tr><td>what runs for a user</td><td><code>ps -u NAME</code>, <code>who</code>, <code>w</code></td></tr><tr><td>what a program does</td><td><code>strace -f command</code>, <code>lsof -p PID</code></td></tr><tr><td>where a program lives</td><td><code>command -v name</code>, <code>type name</code>, <code>which name</code></td></tr><tr><td>which package owns a file</td><td>the tool of your package manager (<code>dpkg -S</code>, <code>rpm -qf</code>, <code>pacman -Qo</code>)</td></tr><tr><td>kernel and system version</td><td><code>uname -a</code>, <code>cat /etc/os-release</code></td></tr><tr><td>what changed in files</td><td><code>diff -u old new</code>, <code>find / -mtime -1 -xdev</code></td></tr></table></div>
-<footer>
-<p>© 2026 The Kryonux Project. GNU GPLv3 license.</p>
-<p>Package recipes are written for Kryonux and distributed under the project license.</p>
-<p><a href="https://github.com/wh1laye/Kryonux">github.com/wh1laye/Kryonux</a><br><a href="https://github.com/wh1laye/kpkg-recipes">github.com/wh1laye/kpkg-recipes</a></p>
-</footer>
 </main>
 </div>
 <script src="../modes.js?v=1"></script>
 <script src="../hb.js?v=10"></script>
 <script src="../cmdhelp.js?v=1" defer></script>
 <script src="../../ui.js?v=2" defer></script>
+<footer class="kft"><p>© 2026 The Kryonux Project. GNU GPLv3 license.</p><p>Package recipes are written for Kryonux and distributed under the project license.</p><p><a href="https://github.com/wh1laye/Kryonux">github.com/wh1laye/Kryonux</a><br><a href="https://github.com/wh1laye/kpkg-recipes">github.com/wh1laye/kpkg-recipes</a></p></footer>
 </body>
 </html>
