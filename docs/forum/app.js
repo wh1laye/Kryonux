@@ -422,28 +422,6 @@ const GP={
 GP.night=GP.nord=GP.dracula=GP.matrix=GP.amber=GP.gray;GP.sepia=GP.light;
 const NMF={light:'светлая',gray:'серая',night:'ночь',nord:'nord',dracula:'dracula',sepia:'сепия',matrix:'матрица',amber:'янтарь'};
 const TL=()=>{const l=['light','gray','night','nord','dracula','sepia'];try{if(localStorage.getItem('sec')==='1')l.push('matrix','amber')}catch(e){}return l};
-function settings(){
-  const T=window.KryonuxTheme,g=T.getGrad(),th=T.get();
-  const grad=(c1,c2,a)=>'linear-gradient('+a+'deg,'+c1+','+c2+')';
-  app.innerHTML='<p><a href="#/">форум</a> / настройки</p><h1>настройки</h1><div class="sg2">'+
-    '<section class="sc"><h3>тема</h3><div class="seg">'+TL().map(v=>'<button class="sgb'+(th===v?' on':'')+'" data-a="th" data-i="'+v+'"><span class="tp tp-'+v+'"><b>Aa</b></span>'+NMF[v]+'</button>').join('')+'</div></section>'+
-    '<section class="sc"><h3>градиент сайта</h3>'+
-    '<label class="sw"><input id="gon" type="checkbox"'+(g.on?' checked':'')+'><i></i><span>включить градиент</span></label>'+
-    '<div id="gpv" class="gpv" style="background:'+grad(g.c1,g.c2,g.a)+'"><div class="mk"><b>предпросмотр</b><span>так будут выглядеть фон и шапка</span></div></div>'+
-    '<div class="gc"><label class="cp"><input id="gc1" type="color" value="'+g.c1+'"><span>цвет 1</span></label><label class="cp"><input id="gc2" type="color" value="'+g.c2+'"><span>цвет 2</span></label></div>'+
-    '<label class="rg"><span>угол <b id="gav">'+g.a+'</b>°</span><input id="ga" type="range" min="0" max="360" value="'+g.a+'"></label>'+
-    '<div class="chips">'+[0,45,90,135,180,270].map(n=>'<button class="chip" data-a="gang" data-i="'+n+'">'+n+'°</button>').join('')+'</div>'+
-    '<h4>пресеты</h4><div class="pre">'+GP[th].map((q,n)=>'<button class="pr" data-a="gp" data-i="'+n+'"><i style="background:'+grad(q[1],q[2],q[3])+'"></i><span>'+q[0]+'</span></button>').join('')+'</div>'+
-    '<div class="row"><button class="btn s" data-a="gr">сбросить</button></div></section></div>'+
-    '<p class="mu">градиент и тема сохраняются в аккаунте и действуют на форуме, в справочнике и на релизах.</p>';
-  const up=()=>{
-    const o=T.setGrad({on:$('#gon').checked,c1:$('#gc1').value,c2:$('#gc2').value,a:+$('#ga').value});
-    $('#gav').textContent=o.a;
-    $('#gpv').style.background=grad(o.c1,o.c2,o.a);
-  };
-  ['gon','gc1','gc2','ga'].forEach(k=>$('#'+k).oninput=up);
-}
-
 async function bookmarks(){
   const head='<p><a href="#/">форум</a> / закладки</p><h1>закладки</h1>';
   if(!me){app.innerHTML=head+'<p class="mu">войди, чтобы видеть закладки.</p>';return}
@@ -1111,7 +1089,7 @@ async function route(){
     else if(k[1]==='messages'){if(k[2]&&/^[0-9a-f-]{36}$/i.test(k[2]))await dmChat(k[2]);else await dmList()}
     else if(k[1]==='bookmarks')await bookmarks();
     else if(k[1]==='reports')await reports();
-    else if(k[1]==='settings'){window.KryonuxTheme.openSettings();location.replace('#/')}
+    else if(k[1]==='settings'){location.replace('#/')}
     else if(k[1]==='notifications')await notifs();
     else if(k[1]==='admin'&&k[2]==='badges')await badgesAdmin();
     else if(k[1]==='admin')await admin();
@@ -1318,7 +1296,6 @@ document.addEventListener('click',async e=>{
     if(r.error)return alert(r.error.message);
     thread(+app.dataset.t);
   }
-  else if(a==='gang'){window.KryonuxTheme.setGrad({a:+i});settings()}
   else if(a==='annx'){try{localStorage.setItem('ann_x',i)}catch(x){}const el=$('#ann');if(el)el.innerHTML=''}
   else if(a==='ureset'){
     if(!confirm(tr('сбросить аватар, баннер, о себе и статус этого участника?')))return;
@@ -1348,9 +1325,6 @@ document.addEventListener('click',async e=>{
     if(r.error)return alert(r.error.message);
     admin();
   }
-  else if(a==='th'){window.KryonuxTheme.set(i);settings()}
-  else if(a==='gr'){window.KryonuxTheme.resetGrad();settings()}
-  else if(a==='gp'){const q=GP[window.KryonuxTheme.get()][+i];window.KryonuxTheme.setGrad({on:true,c1:q[1],c2:q[2],a:q[3]});settings()}
   else if(a==='nopen'){await sb.from('notifications').update({read:true}).eq('id',i);refreshBell()}
   else if(a==='nreadall'){await sb.from('notifications').update({read:true}).eq('user_id',me.id).eq('read',false);await refreshBell();notifs()}
   else if(a==='nclear'){if(confirm(tr('удалить все уведомления?'))){await sb.from('notifications').delete().eq('user_id',me.id);await refreshBell();notifs()}}

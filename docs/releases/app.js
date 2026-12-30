@@ -53,7 +53,7 @@ async function shaOf(a){
 function link(path){return '#/'+path.map(encodeURIComponent).join('/')}
 
 async function load(){
-  const k='rel_cache_v3';
+  const k='rel_cache_v4';
   try{
     const c=JSON.parse(sessionStorage.getItem(k)||'null');
     if(c&&Date.now()-c.t<600000)return c.d;
@@ -80,14 +80,15 @@ async function render(){
   let rels;
   try{rels=await load()}catch(e){return fail(e.message)}
   const S3=/stage\s*-?3/i;
-  rels=rels.filter(r=>!r.draft&&!/^base\b/i.test(r.name||'')&&!S3.test((r.name||'')+' '+r.tag_name)).map(r=>Object.assign({},r,{assets:(r.assets||[]).filter(a=>/^kryonux-live-.*\.iso$/i.test(a.name))})).filter(r=>r.assets.length).sort((a,b)=>new Date(b.published_at)-new Date(a.published_at));
-  const newest=rels[0]?rels[0].id:null;
+  rels=rels.filter(r=>!r.draft&&!/^base\b/i.test(r.name||'')&&!S3.test((r.name||'')+' '+r.tag_name)).map(r=>Object.assign({},r,{assets:(r.assets||[]).slice().sort((a,b)=>a.name.localeCompare(b.name))})).filter(r=>r.assets.length).sort((a,b)=>new Date(b.published_at)-new Date(a.published_at));
+  const iso=rels.find(r=>groupOf(r)==='live iso');
+  const newest=iso?iso.id:null;
   const tags=r=>(r.id===newest?' · <span class="tag lt">последний</span>':'')+((r.prerelease||/beta|бета/i.test((r.name||'')+' '+r.tag_name))?' · <span class="tag">бета</span>':'');
   const groups=R.groups.map(g=>({n:g.n,d:g.d})).concat([{n:'другое',d:'остальные релизы'}]).filter(g=>rels.some(r=>groupOf(r)===g.n));
 
   if(!path.length){
     app.innerHTML='<p class="crumbs">releases</p><h1>релизы</h1><p class="mu">архивы и образы Kryonux. файлы хранятся в github releases и скачиваются напрямую оттуда.</p><div class="rlist">'+
-      (groups.map(g=>'<a class="rrow" href="'+link([g.n])+'"><span class="nm">'+IC.d+'<span><strong>'+esc(g.n)+'</strong><em>'+esc(g.d)+'</em></span></span><span class="mu">'+rels.filter(r=>groupOf(r)===g.n).length+'</span></a>').join('')||'<p class="mu">список образов пуст. текущий релиз: v0.0.4.</p>')+'</div>';
+      (groups.map(g=>'<a class="rrow" href="'+link([g.n])+'"><span class="nm">'+IC.d+'<span><strong>'+esc(g.n)+'</strong><em>'+esc(g.d)+'</em></span></span><span class="mu">'+rels.filter(r=>groupOf(r)===g.n).length+'</span></a>').join('')||'<p class="mu">список образов пуст. текущий релиз: 0.0.7.</p>')+'</div>';
     return;
   }
 

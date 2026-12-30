@@ -10,11 +10,10 @@ var d=document,h=d.documentElement;
 h.classList.add('gl');
 var st=d.createElement('style');
 st.textContent='.gl body>*:not(.gate){visibility:hidden}.gl{overflow:hidden}'
-+'.gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;color:#e9f8ff;font:600 15px/1.6 "Comfortaa",system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:#07121c}'
-
-+'.gate .b{position:relative;width:min(340px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:30px 24px;text-align:center;background:linear-gradient(160deg,rgba(150,225,255,.1),rgba(14,30,44,.88) 45%);border:1px solid rgba(140,215,255,.22);border-radius:18px;box-shadow:0 30px 80px -30px rgba(80,180,255,.4),inset 0 1px 0 rgba(220,248,255,.18)}'
-+'.gate p{margin:0;font-size:18px;font-weight:700}'
-+'.gate small{color:#8fb4c9;font-weight:500;font-size:13px}'
++'.gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;color:#dcdfe3;font:15px/1.6 -apple-system,"Segoe UI",Roboto,sans-serif;background:#17191c}'
++'.gate .b{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}'
++'.gate p{margin:0;font-size:18px;font-weight:600}'
++'.gate small{color:#969da6;font-size:13px}'
 +'.gate #gw{min-height:65px;display:flex;align-items:center;justify-content:center}';
 d.head.appendChild(st);
 function ok(){

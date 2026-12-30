@@ -23,110 +23,64 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="fonts.css?v=1">
 <link rel="stylesheet" href="style.css?v=19">
-<link rel="stylesheet" href="site.css?v=3">
-<link rel="stylesheet" href="theme.css?v=12">
-<link rel="stylesheet" href="settings.css?v=8">
-<link rel="stylesheet" href="ui.css?v=5">
-<link rel="stylesheet" href="home.css?v=5">
 <script>document.documentElement.classList.add('js')</script>
 <script src="pwa.js?v=1" defer></script>
-<script src="theme.js?v=21"></script>
+<script src="theme.js?v=22"></script>
+<script>window.I18N_EXTRA={"образ для загрузки": "the bootable image", "контрольная сумма SHA-256": "SHA-256 checksum", "подпись minisign для образа": "minisign signature of the image", "подпись minisign для файла суммы": "minisign signature of the checksum file", "Независимый усиленный дистрибутив Linux, собранный по LFS: glibc, OpenRC, Limine, своё ядро kryonk и пакетный менеджер kpkg.": "An independent, hardened Linux distribution built the LFS way: glibc, OpenRC, Limine, its own kryonk kernel and the kpkg package manager.", "Скачать ISO 0.0.7": "Download ISO 0.0.7", "Справочник по установке": "Installation handbook", "Ключ подписи": "Signing key", "Текущий релиз: 0.0.7 (28 декабря 2026)": "Current release: 0.0.7 (28 December 2026)", "Проверка скачанного:": "Verify the download:", "Установка": "Installation", "Загрузитесь с ISO (логин и пароль live-системы: kryonux) и запустите установщик.": "Boot the ISO (live login and password: kryonux) and run the installer.", "Пакеты: из исходников или готовые": "Packages: from source or binary", "kpkg по умолчанию компилирует из исходников. Подписанные готовые пакеты ставятся с суффиксом -bin или ключом --bin; с --bin-only ничего не компилируется.": "kpkg compiles from source by default. Signed binary packages are installed with the -bin suffix or --bin; with --bin-only nothing is compiled.", "Что нового в 0.0.7": "New in 0.0.7", "Bluetooth установлен и включён в live-системе и в установленной системе.": "Bluetooth is installed and enabled in the live and installed systems.", "Установщик добавляет Windows в меню загрузки и переспрашивает перед стиранием диска с Windows.": "The installer adds Windows to the boot menu and asks again before wiping a Windows disk.", "В ядре kryonk 0.0.7 включены драйверы AMD pinctrl и микрофона, I2C, веб-камеры, картридера, NTFS и exFAT.": "The kryonk 0.0.7 kernel enables AMD pinctrl and microphone, I2C, webcam, card reader, NTFS and exFAT drivers.", "Wi-Fi: wpa_supplicant и команда kryonux-wifi.": "Wi-Fi: wpa_supplicant and the kryonux-wifi command.", "Рабочий стол Wayland ставится командой kryonux-desktop.": "A Wayland desktop is installed with kryonux-desktop.", "Требования и ограничения": "Requirements and limits", "x86_64, UEFI или Legacy BIOS, 2 ГБ ОЗУ, 10 ГБ диска (20 ГБ для сборки пакетов).": "x86_64, UEFI or Legacy BIOS, 2 GB RAM, 10 GB disk (20 GB to build packages).", "ext4 или btrfs, по желанию LUKS2. Снимки и откат работают только на btrfs.": "ext4 or btrfs, optional LUKS2. Snapshots and rollback need btrfs.", "Secure Boot, UKI и TPM2 не проверены на реальном железе.": "Secure Boot, UKI and TPM2 are not tested on real hardware.", "Графического установщика нет.": "There is no graphical installer.", "Kryonux: усиленный Linux": "Kryonux: hardened Linux"}</script>
 <script src="i18n.js?v=9"></script>
 <script src="typo.js?v=2"></script>
 <script src="i18n-iso.js?v=1"></script>
-<script src="gate.js?v=5"></script>
+<script src="gate.js?v=6"></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Kryonux", "alternateName": "kryonux", "applicationCategory": "OperatingSystem", "operatingSystem": "Linux x86_64", "description": "Kryonux: усиленный Linux на базе LFS. Live ISO с установщиком, OpenRC, ядро kryonk на основе kernel.org, Limine, пакеты из исходников.", "url": "https://wh1laye.github.io/Kryonux/", "image": "https://wh1laye.github.io/Kryonux/og.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "author": {"@type": "Organization", "name": "The Kryonux Project", "url": "https://github.com/wh1laye"}, "codeRepository": "https://github.com/wh1laye/Kryonux"}</script>
+<link rel="stylesheet" href="flat.css?v=1">
 </head>
 <body>
 <header class="top">
 <a class="brand" href="./" aria-label="Kryonux"><svg viewBox="48 18 176 208" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc8f2"/><stop offset="1" stop-color="#3b5fa8"/></linearGradient></defs><path d="M66 36H104V108L168 36H212L138 118L216 218H170L104 142V218H66Z" fill="#0F172A"/><path d="M54 24H92V96L156 24H200L126 106L204 206H158L92 130V206H54Z" fill="url(#g)" stroke="#0F172A" stroke-width="10" stroke-linejoin="miter"/><path d="M54 24H92V96L54 114Z" fill="#E0F2FE" stroke="#0F172A" stroke-width="8" stroke-linejoin="miter"/><path d="M156 24H200L126 106L104 92Z" fill="#60A5FA" stroke="#0F172A" stroke-width="8" stroke-linejoin="miter"/></svg>ryonux</a>
 <nav class="hl"><a class="gh on" aria-current="page" href=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Главная</span></a><a class="gh" href="handbook/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg><span>Справочник</span></a><div class="ddw"><button type="button" class="gh" id="ob" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg><span>Другие</span></button><div class="ddm" id="om" hidden><div class="ddh">Сборки</div><a class="ddi" href="status/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Статус сборок</a><div class="ddh">Проект</div><a class="ddi" href="news/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 5.6 6 .6-4.5 4 1.4 6-5.3-3.2L6.7 19.2l1.4-6-4.5-4 6-.6z"/></svg>Новое</a><a class="ddi" href="hardware/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>Железо</a><a class="ddi" href="compare/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 20h14M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/></svg>Сравнение</a><a class="ddi" href="security/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Безопасность</a></div></div><a class="gh" href="forum/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Форум</span></a><a class="gh" href="releases/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Релизы</span></a></nav>
 </header>
-<main class="hm" id="top">
-<section class="hero-w">
-<div class="hero">
-<div>
-<a class="kick" href="releases/"><i></i><span id="kv">v0.0.4</span></a>
-<h1>Усиленный <em>Linux</em>, который ставится одной командой</h1>
-<p class="lead">Загружаешься с live iso, запускаешь установщик, через несколько минут в /mnt/kryonux уже готовая система. OpenRC, ядро kryonk, фаервол включён с первой загрузки.</p>
-<div class="cta"><a class="btn p" id="dl" href="releases/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Скачать live iso</span></a><a class="btn" href="handbook/">Читать справочник</a></div>
-<p class="mu small" id="dlinfo">x86_64, uefi и bios, ext4 и btrfs</p>
-<p class="mu small">Готовый Live ISO 0.0.4 уже опубликован в релизах; его можно и собрать из исходников (tools/iso/).</p>
-<div class="cmd"><span><b>$</b>doas kryonux-install</span><button class="cb" type="button" data-copy="doas kryonux-install"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span>копировать</span></button></div>
-</div>
-<div class="tm" aria-label="Примеры команд">
-<div class="tt"><i></i><i></i><i></i><div class="tabs" role="tablist"><button class="tab" type="button" role="tab" data-k="i" aria-selected="true">Установка</button><button class="tab" type="button" role="tab" data-k="p" aria-selected="false">Пакеты</button><button class="tab" type="button" role="tab" data-k="s" aria-selected="false">Защита</button></div></div>
-<pre class="tb" id="tmb"></pre>
-</div>
-</div>
-<div class="stats">
-<div class="stat rv"><b id="sv">0.0.4</b><span>Версия iso</span></div>
-<div class="stat rv"><b id="ss">—</b><span>Размер iso</span></div>
-<div class="stat rv"><b>x86_64</b><span>UEFI и BIOS</span></div>
-<div class="stat rv"><b>GPLv3</b><span>Лицензия</span></div>
-</div>
-</section>
-<section id="feats">
-<h2 class="rv">Из чего состоит</h2>
-<p class="sh rv">Каждый компонент выбран за простоту и предсказуемость, а не за количество галочек.</p>
-<div class="bento"><div class="card rv big"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></i><h3>Установка из ISO</h3><p>Система распаковывается прямо из iso, без скачивания и компиляции. Режим auto сам размечает выбранный диск, режим manual трогает только разделы root и boot.</p><div class="tg"><span>kryonux-install</span><span>ext4</span><span>btrfs</span><span>luks2</span><span>uefi</span><span>bios</span></div></div><div class="card rv"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></i><h3>Усиленная база</h3><p>KSPP-опции ядра, подпись модулей, nftables с drop, обычный пользователь в wheel с doas.</p><div class="tg"><span>KSPP</span><span>nftables</span><span>doas</span></div></div><div class="card rv"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></i><h3>Ядро kryonk</h3><p>Драйверы дисков и файловых систем встроены: без шифрования система загружается без initramfs.</p></div><div class="card rv"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></i><h3>OpenRC</h3><p>Простая система служб без systemd, службы стартуют параллельно.</p></div><div class="card rv"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><h3>Limine</h3><p>Загрузчик с одним файлом конфига, для uefi и bios.</p></div><div class="card rv"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg></i><h3>kpkg</h3><p>Пакеты из исходников, свои рецепты, снимки btrfs перед обновлением.</p></div><div class="card rv wide"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg></i><h3>Secure boot и tpm2</h3><p>Свои ключи secure boot, подписанный uki, разблокировка luks через tpm2 с запасным паролем. На реальном железе скрипты пока не проверены.</p><div class="tg"><span>kryonux-secureboot</span><span>kryonux-uki</span><span>kryonux-tpm2</span></div></div></div>
-</section>
-<section id="install">
-<h2 class="rv">Установка в три шага</h2>
-<p class="sh rv">Одной командой.</p>
-<div class="steps"><ol class="tl">
-<li class="rv"><b>1</b><a href="handbook/#prep"><h3>Live iso</h3><p>Скачай, проверь сумму, запиши на флешку и загрузись. Вход в live: kryonux / kryonux.</p></a></li>
-<li class="rv"><b>2</b><a href="handbook/#quick"><h3>kryonux-install</h3><p>Диск, пароли, всё остальное само: форматирование, распаковка, limine, пользователи.</p></a></li>
-<li class="rv"><b>3</b><a href="handbook/#after"><h3>Reboot</h3><p>Вход, сеть, пакеты. Чистая консоль и обычный пользователь с doas.</p></a></li>
-</ol>
-<div class="tm rv"><div class="tt"><i></i><i></i><i></i><span class="mu small" style="margin-left:10px">Терминал</span></div><pre class="tb"><span class="l"><span class="p">$</span>doas kryonux-install</span><span class="l"><span class="p">$</span>reboot</span><span class="l"><span class="p">$</span>doas kpkg install nano</span></pre></div>
-</div>
-</section>
-<section id="security">
-<h2 class="rv">Безопасность по умолчанию</h2>
-<p class="sh rv">Защита включена сразу после установки, а не спрятана в главе «потом настроишь».</p>
-<div class="sec4"><div class="card rv "><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/></svg></i><h3>Фаервол с первой загрузки</h3><p>nftables: входящие закрыты, исходящие открыты. Управление через kryonux-firewall.</p></div><div class="card rv "><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 10a4 4 0 1 1-1.2-2.8L21 15v3h-3v-2h-2v-2h-2l-1.8-1.8"/></svg></i><h3>Подписанные релизы</h3><p>SHA-256 всех файлов и подпись minisign для iso, публичный ключ лежит на сайте.</p></div><div class="card rv "><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5"/></svg></i><h3>Attestation в github actions</h3><p>Происхождение сборки подтверждается в самом github, а не только словами.</p></div><div class="card rv "><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></i><h3>sshd выключен</h3><p>OpenSSH стоит, но не запущен. Root по ssh закрыт, включается двумя командами.</p></div></div>
-</section>
-<section id="pkg">
-<h2 class="rv">kpkg</h2>
-<p class="sh rv">Свой пакетный менеджер: пакеты собираются из исходников, на btrfs перед обновлением делается снимок.</p>
-<div class="pk">
-<div class="tm rv"><div class="tt"><i></i><i></i><i></i><span class="mu small" style="margin-left:10px">kpkg</span></div><pre class="tb"><span class="l"><span class="p">$</span>doas kpkg sync</span><span class="l"><span class="p">$</span>doas kpkg search htop</span><span class="l"><span class="p">$</span>doas kpkg install -a htop</span><span class="l"><span class="p">$</span>doas kpkg upgrade</span><span class="l"><span class="p">$</span>doas kpkg rollback</span></pre></div>
-<div><div class="card rv "><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg></i><h3>Снимки btrfs</h3><p>Upgrade сначала делает снимок корня, rollback загружается из него.</p></div><div class="card rv "><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></i><h3>Проверка при установке</h3><p>Исходники kpkg проверяются подписью minisign, без неё установка отменяется.</p></div><div class="card rv "><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM16 16l5 5"/></svg></i><h3>Доктор</h3><p>kpkg doctor проверяет настройку, kpkg fix чинит окружение сборки.</p></div></div>
-</div>
-</section>
-<section id="inside">
-<h2 class="rv">Что внутри и чего нет</h2>
-<p class="sh rv">Честный список, без маркетинга.</p>
-<div class="two">
-<div class="card rv y"><h3>Что внутри</h3><ul><li>GCC, glibc, binutils, python</li><li>OpenRC, udev, dhcpcd, iwd</li><li>OpenDoas вместо sudo</li><li>curl, git, nano, wget, rsync</li><li>nftables, gnupg, man-db</li><li>kpkg для пакетов</li></ul></div>
-<div class="card rv n"><h3>Чего пока нет</h3><ul><li>Выбор рабочего стола и графики</li><li>ARM, только x86_64</li><li>Графического установщика</li></ul></div>
-</div>
-</section>
-<section id="news">
-<h2 class="rv">Новое</h2>
-<p class="sh rv">Последние изменения проекта.</p>
-<div class="nl" id="nl"></div>
-</section>
-<section id="faq">
-<h2 class="rv">Частые вопросы</h2>
-<div class="faq"><details class="rv"><summary>Это отдельный дистрибутив или сборка чужого?</summary><p>Собственная система: база собрана по lfs с glibc, свой установщик, свой загрузочный образ и свои сборочные скрипты. Рецепты пакетов в kpkg написаны для проекта.</p></details><details class="rv"><summary>На каком железе работает?</summary><p>Только x86_64, uefi и старый bios. На странице «железо» собрано, на чём проверено.</p></details><details class="rv"><summary>Есть ли графика?</summary><p>Нет, после установки только консоль. Всё остальное ты добавляешь сам через kpkg.</p></details><details class="rv"><summary>Как проверить, что iso не подменён?</summary><p>Сверь sha256 и, если в релизе есть файл .minisig, подпись minisign ключом с сайта. Файлы и суммы лежат на странице релизов.</p></details><details class="rv"><summary>Безопасно ли в live пароль Kryonux?</summary><p>Пароль Kryonux известен всем и нужен только для live, ssh в live закрыт. В установленной системе такого пароля нет.</p></details></div>
-</section>
-<section>
-<div class="fin rv">
-<h2>Поставь Kryonux сегодня</h2>
-<p class="sh">Скачай live iso, проверь сумму и запусти установщик. Хватит флешки и десяти минут.</p>
-<div class="cta"><a class="btn p" href="releases/">Скачать live iso</a><a class="btn" href="https://github.com/wh1laye/Kryonux">GitHub</a></div>
-</div>
-</section>
-<footer>
-<p>© 2026 The Kryonux Project. Лицензия GNU GPLv3. </p>
-<p>Рецепты пакетов написаны для Kryonux и распространяются под лицензией проекта.</p>
-<p><a href="https://github.com/wh1laye/Kryonux">github.com/wh1laye/Kryonux</a><br><a href="https://github.com/wh1laye/kpkg-recipes">github.com/wh1laye/kpkg-recipes</a></p>
-</footer>
+<main class="pg" id="top">
+<h1>Kryonux</h1>
+<p>Независимый усиленный дистрибутив Linux, собранный по LFS: glibc, OpenRC, Limine, своё ядро kryonk и пакетный менеджер kpkg.</p>
+<div class="dl"><a class="btn p" id="dl" href="https://github.com/wh1laye/Kryonux/releases/download/0.0.7/kryonux-live-amd64-0.0.7.iso">Скачать ISO 0.0.7</a><a class="btn" href="handbook/">Справочник по установке</a><a class="btn" href="kryonux.pub" download>Ключ подписи</a></div>
+<h2>Текущий релиз: 0.0.7 (28 декабря 2026)</h2>
+<div class="tw"><table>
+<tr><td><a href="https://github.com/wh1laye/Kryonux/releases/download/0.0.7/kryonux-live-amd64-0.0.7.iso">kryonux-live-amd64-0.0.7.iso</a></td><td>образ для загрузки</td></tr>
+<tr><td><a href="https://github.com/wh1laye/Kryonux/releases/download/0.0.7/kryonux-live-amd64-0.0.7.iso.sha256">kryonux-live-amd64-0.0.7.iso.sha256</a></td><td>контрольная сумма SHA-256</td></tr>
+<tr><td><a href="https://github.com/wh1laye/Kryonux/releases/download/0.0.7/kryonux-live-amd64-0.0.7.iso.minisig">kryonux-live-amd64-0.0.7.iso.minisig</a></td><td>подпись minisign для образа</td></tr>
+<tr><td><a href="https://github.com/wh1laye/Kryonux/releases/download/0.0.7/kryonux-live-amd64-0.0.7.iso.sha256.minisig">kryonux-live-amd64-0.0.7.iso.sha256.minisig</a></td><td>подпись minisign для файла суммы</td></tr>
+</table></div>
+<p>Проверка скачанного:</p>
+<pre>minisign -V -p kryonux.pub -m kryonux-live-amd64-0.0.7.iso.sha256
+sha256sum -c kryonux-live-amd64-0.0.7.iso.sha256
+minisign -V -p kryonux.pub -m kryonux-live-amd64-0.0.7.iso</pre>
+<h2>Установка</h2>
+<p>Загрузитесь с ISO (логин и пароль live-системы: kryonux) и запустите установщик.</p>
+<pre>doas kryonux-install</pre>
+<h2>Пакеты: из исходников или готовые</h2>
+<p>kpkg по умолчанию компилирует из исходников. Подписанные готовые пакеты ставятся с суффиксом -bin или ключом --bin; с --bin-only ничего не компилируется.</p>
+<pre>doas kpkg sync
+doas kpkg install htop
+doas kpkg install htop-bin
+doas kpkg install --bin-only htop</pre>
+<h2>Что нового в 0.0.7</h2>
+<ul>
+<li>Bluetooth установлен и включён в live-системе и в установленной системе.</li>
+<li>Установщик добавляет Windows в меню загрузки и переспрашивает перед стиранием диска с Windows.</li>
+<li>В ядре kryonk 0.0.7 включены драйверы AMD pinctrl и микрофона, I2C, веб-камеры, картридера, NTFS и exFAT.</li>
+<li>Wi-Fi: wpa_supplicant и команда kryonux-wifi.</li>
+<li>Рабочий стол Wayland ставится командой kryonux-desktop.</li>
+</ul>
+<h2>Требования и ограничения</h2>
+<ul>
+<li>x86_64, UEFI или Legacy BIOS, 2 ГБ ОЗУ, 10 ГБ диска (20 ГБ для сборки пакетов).</li>
+<li>ext4 или btrfs, по желанию LUKS2. Снимки и откат работают только на btrfs.</li>
+<li>Secure Boot, UKI и TPM2 не проверены на реальном железе.</li>
+<li>Графического установщика нет.</li>
+</ul>
+<footer><p>© 2026 The Kryonux Project. GNU GPLv3.</p><p><a href="https://github.com/wh1laye/Kryonux">GitHub</a> <a href="https://github.com/wh1laye/kpkg-recipes">kpkg-recipes</a></p></footer>
 </main>
-<script src="home.js?v=4" defer></script>
-<script src="cmdk.js?v=5" defer></script>
+<script src="cmdk.js?v=6" defer></script>
 <script src="ui.js?v=2" defer></script>
 </body>
 </html>

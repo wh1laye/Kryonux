@@ -6,6 +6,14 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## Unreleased
 
+### Website 0.0.7
+
+- Removed the settings panel, extra themes, glow and frames; new flat design in `docs/flat.css`
+- The header has an `RU`/`EN` button and a sun/moon theme button; English is the default language
+- New home page with the 0.0.7 release files (`.iso`, `.sha256`, `.minisig`, `.sha256.minisig`) and binary packages
+- The releases page lists every release file, including kernel and `kpkg` releases
+- Versions in the handbook, news, RSS and README match ISO 0.0.7 and `kryonk` 0.0.7
+
 ### kpkg
 
 - `kpkg` unpacks `.deb` sources with `ar`

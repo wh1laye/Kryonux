@@ -9,22 +9,12 @@ function lg(){return window.KryonuxTheme?window.KryonuxTheme.getLang():'ru'}
 function tr(s){return window.I18N&&window.I18N.t?window.I18N.t(s):s}
 function CT(){return window.KryonuxTheme||{}}
 function acts(){
-  var T=CT(),r=T.getRd?T.getRd():{fs:0,hc:0,cmd:0};
+  var T=CT();
   return [
     {t:'тема: светлая',f:function(){T.set('light')}},
-    {t:'тема: серая',f:function(){T.set('gray')}},
-    {t:'тема: ночь',f:function(){T.set('night')}},
-    {t:'тема: норд',f:function(){T.set('nord')}},
-    {t:'тема: дракула',f:function(){T.set('dracula')}},
-    {t:'тема: сепия',f:function(){T.set('sepia')}},
-    {t:'тема: авто',f:function(){T.setAuto()}},
+    {t:'тема: тёмная',f:function(){T.set('dark')}},
     {t:'язык: english',f:function(){T.setLang('en')}},
     {t:'язык: русский',f:function(){T.setLang('ru')}},
-    {t:'текст крупнее',f:function(){T.setRd({fs:Math.min(2,r.fs+1)})}},
-    {t:'текст мельче',f:function(){T.setRd({fs:Math.max(0,r.fs-1)})}},
-    {t:'высокий контраст: переключить',f:function(){T.setRd({hc:r.hc?0:1})}},
-    {t:'только команды в справочнике: переключить',f:function(){T.setRd({cmd:r.cmd?0:1})}},
-    {t:'открыть настройки',f:function(){T.openSettings()}},
     {t:'скопировать ссылку на страницу',f:function(){T.copy(location.href)}}
   ];
 }

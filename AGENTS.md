@@ -26,7 +26,7 @@ Instructions for AI coding agents (OpenCode, Claude Code and others) working in 
 | `tools/` | Stage 3, ISO and kernel build scripts, tests (`test-*.sh`, `test-site.js`), forum SQL |
 | `tools/kernel/` | `kryonk` patch series, config, pin files, boot and userspace checks |
 | `tools/stage3/`, `tools/iso/` | Files installed into stage 3 and the live ISO (`kryonux-install`, `kryonux-firewall`, `kryonux-audit` and others) |
-| `docs/` | Static website, Russian pages with English from `docs/i18n.js` and `docs/handbook/en/` |
+| `docs/` | Static website, Russian sources shown in English by default via `docs/i18n.js` and `docs/handbook/en/` |
 | `.github/` | CI workflows and templates |
 
 ## Commands
@@ -66,8 +66,8 @@ Instructions for AI coding agents (OpenCode, Claude Code and others) working in 
 
 ## Release artifacts
 
-- Kernel: `kryonk-0.0.1`
-- Live ISO: `kryonux-live-amd64-0.0.1.iso`
+- Kernel: `kryonk-0.0.7`
+- Live ISO: `kryonux-live-amd64-0.0.7.iso`
 - Stage 3: `kryonux-stage3-amd64-0.0.1.tar.xz`
 - Every artifact has a `.sha256` file and a `minisign` signature checked with `docs/kryonux.pub`
 
