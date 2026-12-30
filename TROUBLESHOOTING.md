@@ -96,6 +96,12 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `version 'MOUNT_2_40' not found`, `gpgrt_logv_domain`, gtk3 PNG errors | Older multiarch host libraries loaded before `/usr/lib` | Set `LD_LIBRARY_PATH=/usr/lib` in kpkg builds |
 | `Program 'cargo' not found`, `No module named 'jinja2'` in binpkgs | build dependencies were skipped for a binary package that was then built from source | `kpkg` downloads the binary package while planning |
 | `broken regex` in `index.katesyntax` | PCRE2 10.42 lacks variable lookbehind | Update to PCRE2 10.45 |
+| `Dependency "libnm"` needs `>= 1.52.0` in `gnome-control-center` | `networkmanager` was 1.46 | Updated it to 1.54.3 |
+| `Dependency "libpulse" not found` and `Couldn't find include 'PolkitAgent-1.0.gir'` in `gnome-shell` | Missing dependency, introspection was disabled in `polkit` and `networkmanager` | Added `libs/pulseaudio`, enabled introspection |
+| `fatal error: KWindowInfo`, `fixx11h.h` or `Target "X11::xkbfile" was not found` in Plasma | `kwindowsystem` is built without X11 | Removed the X11 code, `kfontinst`, `kaccess` and `tastenbrett` in `prepare` |
+| `download failed: https://kerberos.org/...` for `krb5` | kerberos.org is unreachable from CI | Fetch the GitHub tag and run `autoreconf` |
+| `Unknown option: "man"` in `networkmanager` | Version 1.54 has no such option | Removed it |
+| `Dependency "iso-codes" not found` in `libnma` | Missing dependency | Added `libs/iso-codes` |
 
 ## Recipes (`kpkg-recipes`)
 

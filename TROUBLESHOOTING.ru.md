@@ -95,6 +95,12 @@
 | `version 'MOUNT_2_40' not found`, `gpgrt_logv_domain`, gtk3 PNG errors | Старые multiarch-библиотеки хоста грузились раньше `/usr/lib` | kpkg задаёт `LD_LIBRARY_PATH=/usr/lib` при сборке |
 | `Program 'cargo' not found`, `No module named 'jinja2'` в binpkgs | зависимости сборки пропускались для бинарного пакета, который затем собирался из исходников | `kpkg` скачивает бинарный пакет на этапе планирования |
 | `broken regex` in `index.katesyntax` | PCRE2 10.42 не умеет переменный lookbehind | Обновление до PCRE2 10.45 |
+| `Dependency "libnm"` требует `>= 1.52.0` в `gnome-control-center` | `networkmanager` был 1.46 | Обновлён до 1.54.3 |
+| `Dependency "libpulse" not found` и `Couldn't find include 'PolkitAgent-1.0.gir'` в `gnome-shell` | Не было зависимости, introspection выключен в `polkit` и `networkmanager` | Добавлен `libs/pulseaudio`, включён introspection |
+| `fatal error: KWindowInfo`, `fixx11h.h` или `Target "X11::xkbfile" was not found` в Plasma | `kwindowsystem` собран без X11 | В `prepare` убраны код X11, `kfontinst`, `kaccess` и `tastenbrett` |
+| `download failed: https://kerberos.org/...` для `krb5` | kerberos.org недоступен из CI | Берётся тег с GitHub и запускается `autoreconf` |
+| `Unknown option: "man"` в `networkmanager` | В версии 1.54 такой опции нет | Опция убрана |
+| `Dependency "iso-codes" not found` в `libnma` | Не было зависимости | Добавлен `libs/iso-codes` |
 
 ## Рецепты (`kpkg-recipes`)
 
