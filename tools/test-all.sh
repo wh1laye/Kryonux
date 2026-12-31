@@ -63,11 +63,13 @@ section "C code (kpkg)"
 run "build with -Werror" make -C kpkg clean all
 run "gcc -fanalyzer finds no double free or use after free" bash -c "for f in kpkg/*.c; do gcc -std=gnu17 -O2 -fanalyzer -c \$f -o /dev/null 2>&1 | grep -E 'Wanalyzer-(double-free|use-after-free|null-deref|out-of-bounds)' && exit 1; done; exit 0"
 run "no popen or system, no unsafe string calls" bash -c "! grep -nE '\\b(popen|system|gets|sprintf|strcpy|strcat)\\(' kpkg/*.c | grep -v 'sums\\[\\|strcat(sums'"
+run "sanitizer build passes the package file tests" env ASAN_OPTIONS=detect_leaks=0 KPKG_TEST_CFLAGS="-fsanitize=address,undefined -fno-sanitize-recover=undefined -g" bash tools/test-foreign.sh
 run "sanitizer build passes the kpkg tests" env ASAN_OPTIONS=detect_leaks=0 KPKG_TEST_CFLAGS="-fsanitize=address,undefined -fno-sanitize-recover=undefined -g" bash tools/test-kpkg.sh
 make -C kpkg clean > /dev/null 2>&1
 
 section "kpkg"
 run "kpkg tests" bash tools/test-kpkg.sh
+run "kpkg package file tests" bash tools/test-foreign.sh
 run "update signature check" bash tools/test-update-sign.sh
 run "hardening script" sh tools/test-hardening.sh
 run "config.kpkg ships empty" bash -c "[ -f kpkg/etc/kpkg/config.kpkg ] && [ ! -s kpkg/etc/kpkg/config.kpkg ]"

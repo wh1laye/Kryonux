@@ -6,6 +6,12 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## Unreleased
 
+### kpkg: package file fixes
+
+- A package with very deeply nested directories no longer crashes `kpkg`, and an overlong name or version is refused instead of truncated
+- A missing `.deb` or Arch file is reported as unreadable instead of being looked up as a recipe
+- Added `tools/test-foreign.sh`: crash, fuzz and real download tests for `.deb` and Arch packages
+
 ### kpkg: package files
 
 - `kpkg install` accepts local `.deb` and `.pkg.tar.{zst,xz,gz}` files as `foreign/name`, with library and glibc checks, no package scripts, no systemd units, no overwriting and no suid bits

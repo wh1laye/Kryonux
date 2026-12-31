@@ -32,6 +32,8 @@ jobs:
         env:
           KPKG_REQUIRE_STRESS: '1'
         run: sudo env "PATH=$PATH" KPKG_REQUIRE_STRESS="$KPKG_REQUIRE_STRESS" bash tools/test-kpkg.sh --require-stress
+      - name: kpkg package file tests
+        run: sudo env "PATH=$PATH" bash tools/test-foreign.sh --require-download
 
   iso:
     name: iso and stage 3

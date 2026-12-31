@@ -509,7 +509,7 @@ int cmd_install(int argc, char **argv)
 	}
 	if (!o.pretend && !need_root()) goto out;
 	for (i = 0, r = 0; i < npk; i++)
-		if (foreign_is(pkgs[i]) && exists(pkgs[i])) r++;
+		if (foreign_is(pkgs[i])) r++;
 	if (r) {
 		if (r != npk) {
 			fputs("kpkg: install package files separately from recipe packages\n", stderr);

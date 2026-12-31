@@ -80,7 +80,8 @@ static int field(const char *file, const char *key, char *out, size_t n)
 	while (fgets(line, sizeof line, f)) {
 		if (strncmp(line, key, k)) continue;
 		s = trim(line + k);
-		snprintf(out, n, "%s", s);
+		if (strlen(s) >= n && strncmp(key, "Description", 11) && strncmp(key, "pkgdesc", 7)) break;
+		snprintf(out, n, "%.*s", (int)n - 1, s);
 		break;
 	}
 	fclose(f);
@@ -169,7 +170,13 @@ static int stage(const char *raw, const char *rel, const char *image)
 	struct stat st;
 	ssize_t l;
 	DIR *d;
-	int ok = 0;
+	int ok = 0, depth = 0;
+	for (p = rel; *p; p++)
+		if (*p == '/') depth++;
+	if (depth > 96) {
+		fputs("kpkg: refusing the package, its directories are nested too deeply\n", stderr);
+		return 0;
+	}
 	if (!join(full, sizeof full, raw, rel)) return 0;
 	if (!(d = opendir(full))) return 0;
 	while ((e = readdir(d))) {
