@@ -9,6 +9,7 @@ void usage(void)
 	     "  update [--force]               update kpkg itself from signed GitHub releases\n"
 	     "  fix                            recreate directories, fetch recipes, run doctor\n"
 	     "  install [-p] [-y] [-o] [--jobs N] [--force] [--overwrite] package|file.kpkg...\n"
+	     "          [-p] [-y] file.deb|file.pkg.tar.zst   install a Debian or Arch package file\n"
 	     "  lint    file.kpkg...\n"
 	     "  check   [tree]                 lint every recipe in the tree and check its layout and dependencies\n"
 	     "  hold    [package...]            keep packages at the installed version\n"

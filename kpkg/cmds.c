@@ -508,6 +508,18 @@ int cmd_install(int argc, char **argv)
 		goto out;
 	}
 	if (!o.pretend && !need_root()) goto out;
+	for (i = 0, r = 0; i < npk; i++)
+		if (foreign_is(pkgs[i]) && exists(pkgs[i])) r++;
+	if (r) {
+		if (r != npk) {
+			fputs("kpkg: install package files separately from recipe packages\n", stderr);
+			r = 1;
+			goto out;
+		}
+		for (i = 0, r = 0; i < npk && !r; i++) r = foreign_install(pkgs[i], o.pretend, o.yes, o.force);
+		goto out;
+	}
+	r = 1;
 	if (!ensure_tree()) goto out;
 	plan_reset();
 	plan_fetch = !o.pretend && !o.ask;
@@ -630,7 +642,7 @@ int cmd_upgrade(int argc, char **argv)
 	n = db_all(&all);
 	for (rank = 0; rank < 4; rank++)
 	for (i = 0; i < n; i++) {
-		if (crit_rank(all[i].category, all[i].name) != rank) continue;
+		if (!strcmp(all[i].category, "foreign") || crit_rank(all[i].category, all[i].name) != rank) continue;
 		if (recipe_best(all[i].category, all[i].name, best, sizeof best)) {
 			if (vercmp(best, all[i].version) > 0 && !visit(all[i].category, all[i].name, best, all[i].explicit)) goto out;
 		} else if (find_category(all[i].name, cat2, sizeof cat2) && recipe_best(cat2, all[i].name, best, sizeof best)) {

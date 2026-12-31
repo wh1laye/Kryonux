@@ -29,6 +29,7 @@ The standalone package manager of Kryonux. Written in C, it builds packages from
 | `recipe.c` | `.kpkg` parser without a shell, lint, recipe trees and overlays |
 | `build.c` | distfiles cache, sandboxed build phases, staging, file conflicts |
 | `binpkg.c` | binary package cache |
+| `foreign.c` | `.deb` and Arch package files |
 | `db.c`, `lock.c` | package database, lock, journal, battery check |
 | `snap.c` | btrfs snapshots and rollback |
 | `update.c` | self-update, minisign and `self-rollback` |

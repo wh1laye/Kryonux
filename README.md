@@ -94,6 +94,21 @@ curl -fsSL https://raw.githubusercontent.com/wh1laye/Kryonux/main/kpkg/install.s
 
 Overlays, the distfiles cache, the sandbox and rollback are described in [kpkg/README.md](kpkg/README.md) and [kpkg/CONFIG.md](kpkg/CONFIG.md); the recipe guide is [kpkg/RECIPES.md](kpkg/RECIPES.md).
 
+### `.deb` and Arch package files
+
+```sh
+doas kpkg install ./file.deb
+doas kpkg install ./file.pkg.tar.zst
+```
+
+`kpkg` unpacks the file and installs it through its own transaction, so `list`, `files` and `remove` work; the package is recorded as `foreign/name`. This is on the main branch and not in ISO 0.0.7.
+
+- systemd units and SysV scripts are not installed and package scripts are not run; write your own OpenRC script
+- Dependencies are not downloaded. Missing `.so` files or a too old glibc stop the install with a list
+- Existing files are never replaced, the kernel, glibc and OpenRC cannot be replaced, and suid bits are removed
+- A local file has no signature check: compare the SHA256 that `kpkg` shows before you confirm
+- Debian libraries move from `/usr/lib/x86_64-linux-gnu` to `/usr/lib`
+
 ## 🐚 Kryntal
 
 `kryntal` is the login shell of new users and the installer user, with a safe fallback: `kryntal-login` starts it only when `kryntal -c true` works and otherwise runs `/bin/sh` (`KRYNTAL_FORCE_SH=1`, `~/.kryntal-disable` and `/etc/kryntal-disable` skip it on purpose; `root` keeps `/bin/sh`). It adds:

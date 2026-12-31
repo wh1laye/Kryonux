@@ -58,3 +58,13 @@ html,body{min-height:100%}
 @media(max-width:860px){.pg.home{grid-template-columns:1fr;gap:16px}}
 .layout main *:not(th):not(td):not(h2),.layout .toc *{border-color:transparent!important}
 .pg.home~.ut{display:none!important}
+html[data-theme=light]{--line:#c4c9cf}
+html[data-theme=light] .top{border-bottom:1px solid var(--line)!important}
+html[data-theme=light] body main :is(.card,.feat,.flow a,.links a,.note,.warn,.sc,.post,.poll,.ann,.term,.rlist,.relbody,.shab,details,.hbt,.hlp,.ni,.fpanel,pre,table,.cmd,.tw,.hbq1,.hbs,.hbdg,.btn){border:1px solid var(--line)!important}
+html[data-theme=light] body main :not(pre)>code{border:1px solid var(--line)!important}
+html[data-theme=light] body main .sc>table,html[data-theme=light] body main .tw>table{border:0!important}
+html[data-theme=light] body main :is(th,td){border-bottom:1px solid var(--line)!important}
+html[data-theme=light] body .toc{border-right:1px solid var(--line)!important}
+html[data-theme=light] body .toc :is(.tsr,.seg2,details){border-color:var(--line)!important}
+html[data-theme=light] body .toc .tsr,html[data-theme=light] body .toc .seg2{border:1px solid var(--line)!important}
+html[data-theme=light] body .kft{border-top:1px solid var(--line)!important}

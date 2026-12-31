@@ -29,7 +29,7 @@ gcc -O2 -std=gnu17 -Wall -Wextra -Wsign-conversion -Wformat=2 -Wno-format-trunca
   -fstack-protector-strong -fPIE -D_FORTIFY_SOURCE=3 ${KPKG_TEST_CFLAGS:-} \
   -DCONF="\"$T/kpkg.conf\"" -DREPOSCONF="\"$T/repos.conf\"" -DPKGOPTS="\"$T/package.kpkg\"" -DUSERCONF="\"$T/config.kpkg\"" -DDBDIR="\"$T/db\"" -DJOURNALDIR="\"$T/jr\"" -DLOCKFILE="\"$T/lock\"" -DHOLDFILE="\"$T/hold\"" -DMOUNTINFO="\"$T/mountinfo\"" -DTOPMNT="\"$T/topmnt\"" \
   -pie -Wl,-z,relro,-z,now -o "$T/kpkg" \
-  "$T"/kpkg.c "$T"/util.c "$T"/lock.c "$T"/recipe.c "$T"/db.c "$T"/build.c "$T"/cmds.c "$T"/snap.c "$T"/update.c "$T"/check.c "$T"/binpkg.c
+  "$T"/kpkg.c "$T"/util.c "$T"/lock.c "$T"/recipe.c "$T"/db.c "$T"/build.c "$T"/cmds.c "$T"/snap.c "$T"/update.c "$T"/check.c "$T"/binpkg.c "$T"/foreign.c
 
 mkdir -p "$T/pkg/hello-1.0"
 printf '#!/bin/sh\necho configured\n' > "$T/pkg/hello-1.0/configure"
@@ -83,6 +83,25 @@ check owns 1 "$(run owns /usr/bin/definitely-not-tracked)" "untracked"
 check clean-pretend 0 "$(run clean -p)" "would clear distfiles"
 check upgrade-pretend 0 "$(run upgrade -p)" "up to date"
 check doctor 1 "$(run doctor)" "system id"
+
+FD="$T/foreign"
+mkdir -p "$FD/deb/control" "$FD/deb/data/usr/bin" "$FD/deb/data/usr/lib/x86_64-linux-gnu" "$FD/deb/data/usr/lib/systemd/system"
+printf '#!/bin/sh\necho deb\n' > "$FD/deb/data/usr/bin/kpkg-test-deb"
+chmod 4755 "$FD/deb/data/usr/bin/kpkg-test-deb"
+echo data > "$FD/deb/data/usr/lib/x86_64-linux-gnu/kpkg-test.dat"
+echo unit > "$FD/deb/data/usr/lib/systemd/system/kpkg-test.service"
+printf 'Package: kpkg-test-deb\nVersion: 1:2.0-1\nArchitecture: amd64\nDescription: test\n' > "$FD/deb/control/control"
+printf '2.0\n' > "$FD/debian-binary"
+tar -cJf "$FD/control.tar.xz" -C "$FD/deb/control" .
+tar -cJf "$FD/data.tar.xz" -C "$FD/deb/data" .
+(cd "$FD" && ar rc t.deb debian-binary control.tar.xz data.tar.xz)
+mkdir -p "$FD/arch/boot"
+printf 'pkgname = kpkg-test-arch\npkgver = 1.0-1\narch = any\n' > "$FD/arch/.PKGINFO"
+echo x > "$FD/arch/boot/kpkg-test"
+tar -cJf "$FD/bad.pkg.tar.xz" -C "$FD/arch" .PKGINFO boot
+check foreign-pretend 0 "$(KPKG_FORCE=1 run install -p "$FD/t.deb")" "foreign/kpkg-test-deb-1_2.0-1"
+check foreign-units 0 "$(KPKG_FORCE=1 run install -p "$FD/t.deb")" "write your own OpenRC script"
+check foreign-protected 1 "$(KPKG_FORCE=1 run install -p "$FD/bad.pkg.tar.xz")" "protected path /boot/kpkg-test"
 
 mkdir -p "$T/rec"
 SUM=$(sha256sum "$T/src/hello-1.0.tar.gz" | awk '{print $1}')
@@ -845,7 +864,7 @@ REC
   sed 's/^snapshots=.*/snapshots=3/' "$T/kpkg.conf" > "$T/kpkg-snap.conf"
   gcc -O2 -std=gnu17 -Wall -Wextra -Wno-format-truncation -fPIE -D_FORTIFY_SOURCE=3 \
     -DCONF="\"$T/kpkg-snap.conf\"" -DREPOSCONF="\"$T/repos.conf\"" -DPKGOPTS="\"$T/package.kpkg\"" -DUSERCONF="\"$T/config.kpkg\"" -DDBDIR="\"$T/db\"" -DJOURNALDIR="\"$T/jr\"" -DLOCKFILE="\"$T/lock\"" -DHOLDFILE="\"$T/hold\"" -DMOUNTINFO="\"$T/mi.btrfs\"" -DTOPMNT="\"$T/top\"" \
-    -pie -o "$T/kpkg-snap" "$T"/kpkg.c "$T"/util.c "$T"/lock.c "$T"/recipe.c "$T"/db.c "$T"/build.c "$T"/cmds.c "$T"/snap.c "$T"/update.c "$T"/check.c "$T"/binpkg.c
+    -pie -o "$T/kpkg-snap" "$T"/kpkg.c "$T"/util.c "$T"/lock.c "$T"/recipe.c "$T"/db.c "$T"/build.c "$T"/cmds.c "$T"/snap.c "$T"/update.c "$T"/check.c "$T"/binpkg.c "$T"/foreign.c
   cat > "$CB/btrfs" <<'EOS'
 #!/bin/sh
 echo "btrfs $*" >> "$SNAPLOG"

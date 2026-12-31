@@ -6,6 +6,16 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## Unreleased
 
+### kpkg: package files
+
+- `kpkg install` accepts local `.deb` and `.pkg.tar.{zst,xz,gz}` files as `foreign/name`, with library and glibc checks, no package scripts, no systemd units, no overwriting and no suid bits
+
+### Website: handbook and light theme
+
+- The Kryonux handbook is split into Kryonux, Stage 3, Kryonk, Kryntal, Kpkg, ISO and Troubleshooting parts, in Russian and English
+- Troubleshooting is grouped by topic with error diagnostics; the Linux mode has a chapter on memory, load and isolation
+- The light theme has grey borders around elements
+
 ### Website 0.0.7
 
 - Removed the More menu with the status, news, hardware, compare and security pages and the news RSS feed

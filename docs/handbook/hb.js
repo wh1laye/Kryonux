@@ -267,19 +267,12 @@ var ribbon=d.createElement('div');
 ribbon.className='hbs';
 ribbon.innerHTML='<span class="hbs-n"></span><b class="hbs-t"></b><i><u></u></i>';
 main.insertBefore(ribbon,main.firstChild);
-var STEPS=8;
 function stepUI(id,prevI){
   var i=-1;
   for(var k=0;k<h2s.length;k++)if(h2s[k].id===id)i=k;
   if(i<0)return;
   var t=h2s[i].textContent.replace(/#$/,'').replace(/^\s*\d+\.\s*/,'').trim();
-  var n,pct;
-  if(h2s[i].hasAttribute('data-x')){n=T('устройство системы');pct=100}
-  else if(i===0){n=T('знакомство');pct=0}
-  else if(i<=STEPS){n=T('шаг')+' '+i+' '+T('из')+' '+STEPS;pct=Math.round(i*100/STEPS)}
-  else if(i<13){n=T('после установки');pct=100}
-  else if(i<16){n=T('помощь');pct=100}
-  else{n=T('приложения');pct=100}
+  var n=h2s[i].getAttribute('data-part')||'',pct=h2s.length>1?Math.round(i*100/(h2s.length-1)):100;
   ribbon.querySelector('.hbs-n').textContent=n;
   ribbon.querySelector('.hbs-t').textContent=t;
   ribbon.querySelector('u').style.width=pct+'%';
@@ -329,7 +322,7 @@ if(errs.length){
       });
       return {i:i,s:s};
     }).filter(function(x){return x.s>0}).sort(function(a,b){return b.s-a.s}).slice(0,3);
-    if(!sc.length){out.innerHTML='<p class="mu">ничего похожего не нашлось. посмотри главу 14 целиком или спроси на <a href="../forum/">форуме</a>.</p>';return}
+    if(!sc.length){out.innerHTML='<p class="mu">ничего похожего не нашлось. посмотри раздел «Решение проблем» или спроси на <a href="../forum/">форуме</a>.</p>';return}
     out.innerHTML='<p class="mu">похожие записи</p>'+sc.map(function(x){
       var sm=docs[x.i].el.querySelector('summary');
       return '<button type="button" class="hbdh" data-i="'+x.i+'"><strong>'+esc((sm?sm.textContent:'').replace(/\s+/g,' ').trim())+'</strong><span>открыть</span></button>';
@@ -351,7 +344,7 @@ hashTarget();
     var en=/\/en\/?$/.test(location.pathname.replace(/index\.html$/,''));
     var q=d.createElement('div');
     q.className='hbq';
-    q.innerHTML='<a class="hbq1" href="#prep"><b>'+esc(T('иду по шагам'))+'</b><span>'+esc(T('8 шагов от live iso до первой загрузки'))+'</span></a><a class="hbq1" href="#errors"><b>'+esc(T('что-то сломалось'))+'</b><span>'+esc(T('ошибки, решения и диагностика по тексту ошибки'))+'</span></a>';
+    q.innerHTML='<a class="hbq1" href="#prep"><b>'+esc(T('иду по шагам'))+'</b><span>'+esc(T('от live iso до первой загрузки'))+'</span></a><a class="hbq1" href="#errors"><b>'+esc(T('что-то сломалось'))+'</b><span>'+esc(T('ошибки, решения и диагностика по тексту ошибки'))+'</span></a>';
     lead.parentNode.insertBefore(q,lead.nextSibling);
   }
   qa('h3[id]',main).forEach(function(x){

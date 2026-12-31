@@ -1112,7 +1112,7 @@ static int pkg_build_install_inner(const char *cat, const char *name, const char
 	struct build_ctx c;
 	char bkey[72] = "", path[BUF + 256], oldver[64] = "", srcarg[BUF + 8], txnname[320];
 	char **files = NULL, **dirs = NULL;
-	int nf = 0, nd = 0, r = 1, was_installed, old_explicit = 0, from_bin = 0;
+	int nf = 0, nd = 0, r = 1, was_installed, old_explicit = 0, from_bin = 0, foreign;
 	struct jr j;
 	unsigned long long img;
 	char *a[6];
@@ -1120,32 +1120,37 @@ static int pkg_build_install_inner(const char *cat, const char *name, const char
 	recipe_init(&c.r);
 	if (cfg_weak_note[0]) fprintf(stderr, "kpkg: warning: weaker isolation in the configuration is ignored (%s)\n", cfg_weak_note);
 	if (!cfg_network_sandbox) fputs("kpkg: warning: the network sandbox is switched off for this run\n", stderr);
-	if (!recipe_path(cat, name, ver, path, sizeof path)) {
-		fprintf(stderr, "kpkg: recipe not found: %s/%s-%s\n", cat, name, ver);
-		return 1;
-	}
-	if (!recipe_load(path, &c.r)) goto out;
-	if (c.r.name[0] && strcmp(c.r.name, name)) {
-		fprintf(stderr, "kpkg: %s: PACKAGE field %s does not match directory name %s\n", path, c.r.name, name);
-		goto out;
-	}
-	if (c.r.version[0] && strcmp(c.r.version, ver)) {
-		fprintf(stderr, "kpkg: %s: VERSION field %s does not match directory version %s\n", path, c.r.version, ver);
-		goto out;
-	}
-	snprintf(c.r.category, sizeof c.r.category, "%s", cat);
-	snprintf(c.r.name, sizeof c.r.name, "%s", name);
-	snprintf(c.r.version, sizeof c.r.version, "%s", ver);
-	if (strlen(path) >= sizeof c.r.dir) {
-		fprintf(stderr, "kpkg: recipe path is too long: %s\n", path);
-		goto out;
-	}
-	memcpy(c.r.dir, path, strlen(path) + 1);
-	if (strrchr(c.r.dir, '/')) *strrchr(c.r.dir, '/') = 0;
-	recipe_expand(&c.r);
-	if (cfg_extra_build_flags[0]) {
-		size_t bl = strlen(c.r.build_flags);
-		snprintf(c.r.build_flags + bl, sizeof c.r.build_flags - bl, "%s%s", bl ? " " : "", cfg_extra_build_flags);
+	foreign = !strcmp(cat, "foreign");
+	if (foreign) {
+		c.r = foreign_recipe;
+	} else {
+		if (!recipe_path(cat, name, ver, path, sizeof path)) {
+			fprintf(stderr, "kpkg: recipe not found: %s/%s-%s\n", cat, name, ver);
+			return 1;
+		}
+		if (!recipe_load(path, &c.r)) goto out;
+		if (c.r.name[0] && strcmp(c.r.name, name)) {
+			fprintf(stderr, "kpkg: %s: PACKAGE field %s does not match directory name %s\n", path, c.r.name, name);
+			goto out;
+		}
+		if (c.r.version[0] && strcmp(c.r.version, ver)) {
+			fprintf(stderr, "kpkg: %s: VERSION field %s does not match directory version %s\n", path, c.r.version, ver);
+			goto out;
+		}
+		snprintf(c.r.category, sizeof c.r.category, "%s", cat);
+		snprintf(c.r.name, sizeof c.r.name, "%s", name);
+		snprintf(c.r.version, sizeof c.r.version, "%s", ver);
+		if (strlen(path) >= sizeof c.r.dir) {
+			fprintf(stderr, "kpkg: recipe path is too long: %s\n", path);
+			goto out;
+		}
+		memcpy(c.r.dir, path, strlen(path) + 1);
+		if (strrchr(c.r.dir, '/')) *strrchr(c.r.dir, '/') = 0;
+		recipe_expand(&c.r);
+		if (cfg_extra_build_flags[0]) {
+			size_t bl = strlen(c.r.build_flags);
+			snprintf(c.r.build_flags + bl, sizeof c.r.build_flags - bl, "%s%s", bl ? " " : "", cfg_extra_build_flags);
+		}
 	}
 	was_installed = db_installed_version(cat, name, oldver, sizeof oldver);
 	if (was_installed && !strcmp(oldver, ver) && !force) {
@@ -1158,7 +1163,7 @@ static int pkg_build_install_inner(const char *cat, const char *name, const char
 	if (snprintf(c.base, sizeof c.base, "%s/%s-%s-%s", workdir, cat, name, ver) >= (int)sizeof c.base) goto out;
 	if (snprintf(c.image, sizeof c.image, "%s/image", c.base) >= (int)sizeof c.image) goto out;
 	if (snprintf(c.log, sizeof c.log, "%s/build.log", c.base) >= (int)sizeof c.log) goto out;
-	if (!setup_build_user()) goto out;
+	if (!foreign && !setup_build_user()) goto out;
 	rm_tree(c.base);
 	if (!mkdirs(c.base) || !mkdirs(c.image)) {
 		fprintf(stderr, "kpkg: cannot create build directory %s\n", c.base);
@@ -1170,6 +1175,14 @@ static int pkg_build_install_inner(const char *cat, const char *name, const char
 		goto out;
 	}
 	printf("%s::%s kpkg: building %s/%s-%s with %d jobs\n", C('b'), C('0'), cat, name, ver, c.jobcount);
+	if (foreign) {
+		from_bin = 1;
+		if (rmdir(c.image) != 0 || rename(foreign_image, c.image) != 0) {
+			fprintf(stderr, "kpkg: cannot move the unpacked package: %s\n", strerror(errno));
+			goto fail;
+		}
+		goto staged;
+	}
 	if (binpkg_key(&c.r, bkey) && binpkg_use(&c.r, bkey, c.image)) {
 		from_bin = 1;
 		goto staged;

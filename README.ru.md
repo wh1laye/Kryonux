@@ -94,6 +94,21 @@ curl -fsSL https://raw.githubusercontent.com/wh1laye/Kryonux/main/kpkg/install.s
 
 Overlays, кэш исходников, sandbox и откат описаны в [kpkg/README.ru.md](kpkg/README.ru.md) и [kpkg/CONFIG.ru.md](kpkg/CONFIG.ru.md); руководство по рецептам — [kpkg/RECIPES.ru.md](kpkg/RECIPES.ru.md).
 
+### Файлы `.deb` и пакеты Arch
+
+```sh
+doas kpkg install ./file.deb
+doas kpkg install ./file.pkg.tar.zst
+```
+
+`kpkg` распаковывает файл и ставит его своей обычной транзакцией, поэтому работают `list`, `files` и `remove`; пакет записывается как `foreign/имя`. Это есть в ветке main, в ISO 0.0.7 этого нет.
+
+- Юниты systemd и SysV-скрипты не ставятся, скрипты пакета не запускаются; OpenRC-скрипт напишите свой
+- Зависимости не скачиваются. Если не хватает `.so` или glibc слишком старая, установка отклоняется со списком
+- Чужие файлы не перезаписываются, ядро, glibc и OpenRC заменить нельзя, suid-биты снимаются
+- Подпись локального файла не проверяется: сверьте SHA256, который показывает `kpkg`, до подтверждения
+- Библиотеки Debian переносятся из `/usr/lib/x86_64-linux-gnu` в `/usr/lib`
+
 ## 🐚 Kryntal
 
 `kryntal` — оболочка входа для новых пользователей и пользователя установщика с безопасным запасным вариантом: `kryntal-login` запускает её, только если работает `kryntal -c true`, иначе запускается `/bin/sh` (`KRYNTAL_FORCE_SH=1`, `~/.kryntal-disable` и `/etc/kryntal-disable` отключают её намеренно; `root` остаётся на `/bin/sh`). Она добавляет:

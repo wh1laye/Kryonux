@@ -105,6 +105,8 @@ void binpkg_store(const struct recipe *r, const char *key, const char *image);
 extern int opt_bin; extern char cfg_binrepo[512]; extern char cfg_binfiles[512];
 void binpkg_require(const char *catname); int binpkg_required(const char *cat, const char *name); int binpkg_available(const struct recipe *r, int fetch); int cmd_binkey(int argc, char **argv);
 int cmd_binpkgs(int argc, char **argv); void pkgopts_apply(const char *cat, const char *name); void pkgopts_restore(void);
+extern char foreign_image[BUF]; extern struct recipe foreign_recipe;
+int foreign_is(const char *arg); int foreign_install(const char *path, int pretend, int yes, int force);
 int cmd_deptree(int argc, char **argv); int cmd_revdeps(int argc, char **argv);
 int resolve_name(const char *arg, char *cat, size_t cn, char *name, size_t nn, char *ver, size_t vn);
 int resolve_dep(const char *token, char *cat, size_t cn, char *name, size_t nn, char *ver, size_t vn);
