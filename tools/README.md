@@ -16,7 +16,7 @@ The first stage 3 has no previous base: without `BASE` (or `BASE_TAG` and `BASE_
 
 ## 🧠 Building the kernel
 
-`kernel/build-kryonk.sh` builds `kryonk` from pinned upstream sources. The pin and checksums are stored in `kernel/kernel-pin.txt`.
+`kernel/build-kryonk.sh` builds `kryonk` from pinned upstream sources. `kernel/pin-kernel.sh` writes the pin and checksums to `kernel/kernel-pin.txt`; the file is not in the repository until you pin a release.
 
 ## 📊 Benchmarks and binary host
 
@@ -28,7 +28,7 @@ sudo bash tools/benchmark.sh --base --build toolchain/make --iso kryonux-live-am
 
 ## 🧪 Tests
 
-The `test-*.sh` scripts cover `kpkg` (`test-kpkg.sh` also runs `kpkg-stress-test.sh`, eight destructive scenarios in a private mount namespace, as root), the firewall, hardening, snapshots, forum policies and update signing. `test-site.js` checks the website.
+The `test-*.sh` scripts cover `kpkg` (`test-kpkg.sh` also runs `kpkg-stress-test.sh`, eight destructive scenarios in a private mount namespace, as root), `.deb` and Arch package files (`test-foreign.sh`), the firewall, hardening, snapshots, forum policies and update signing. `test-site.js` checks the website.
 
 ```sh
 node tools/test-site.js

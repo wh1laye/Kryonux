@@ -138,7 +138,7 @@ Scripts with a shebang go to their own interpreter and never get hints. See [kry
 
 1. 🧠 **kryonk**: the Linux 6.18 LTS tree from kernel.org with the Kryonux patch series, boot-tested in QEMU
 2. 🗜️ **Stage 3**: a minimal root filesystem, only the toolchain, core utilities and `kpkg` 0.0.1, built with `kpkg` inside a chroot
-3. 💿 **Live ISO 0.0.1**: stage 3 built with `kpkg` 0.0.1, the `kryonk` kernel and `Limine`, smoke-tested and install-tested in QEMU
+3. 💿 **Live ISO**: the stage 3 archive, the `kryonk` kernel and `Limine`, smoke-tested and install-tested in QEMU
 4. ✍️ **Signing**: every artifact gets a `sha256` file and a `minisign` signature
 
 ## 🌐 Website
@@ -154,6 +154,7 @@ Run the site checks with `node tools/test-site.js`.
 
 ```sh
 bash tools/test-kpkg.sh        # package manager, recipes, checksums
+bash tools/test-foreign.sh     # .deb and Arch package files
 bash tools/test-iso.sh         # ISO, installer, versions, stage 3 list
 bash tools/test-stage3-gate.sh # stage 3 rules
 bash tools/test-kernel-patches.sh # kernel patch series on the latest 6.18
@@ -180,9 +181,9 @@ The recipe tree has its own checks in [kpkg-recipes](https://github.com/wh1laye/
 | Disks | SATA, NVMe, virtio, USB storage; `ext4` and `btrfs` |
 | Network | wired DHCP, Wi-Fi through `iwctl` |
 | Tested | Ryzen 7 5700X, Radeon RX 9060 XT, SATA: works |
-| Everything else | `Untested` or `Known Issues`, see the [compatibility matrix](https://wh1laye.github.io/Kryonux/hardware/) |
+| Everything else | `Untested` or `Known Issues` |
 
-Add your hardware on the [hardware page](https://wh1laye.github.io/Kryonux/hardware/).
+Report your hardware in a [GitHub issue](https://github.com/wh1laye/Kryonux/issues).
 
 ## 🤝 Contributing
 

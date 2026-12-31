@@ -6,6 +6,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## Unreleased
 
+### repository: documentation
+
+- Fixed outdated versions, dead website links, the build privilege description and missing commands and tests in the Markdown documents
+
 ### repository: troubleshooting
 
 - Recorded the package file and recipe build failures

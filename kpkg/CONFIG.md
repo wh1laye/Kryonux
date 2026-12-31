@@ -25,16 +25,16 @@ Recipe phases `prepare`, `configure` and `build` (older names `src_prepare`, `sr
 | Key | Default | Meaning |
 | :--- | :--- | :--- |
 | `build_user` | `kpkg-build` | User for the unprivileged phases; `root` turns the drop off and prints a warning |
-| `allow_root_build` | no | Build as root when the build user does not exist; meant for the stage 3 chroot only |
+| `allow_root_build` | no | Build as root when the build user does not exist; meant for the stage 3 chroot only; `yes` in this file is ignored, see below |
 | `network_sandbox` | yes | Run prepare, configure and compile in new network, IPC, PID and mount namespaces: no network except an empty loopback, and the host filesystem is read-only except `/tmp` and the work directory `/var/tmp/kpkg-build/<category>-<name>-<version>`. Needs root and `CAP_SYS_ADMIN` |
 | `strict_sandbox` | yes | With `network_sandbox=yes`, abort the build when a namespace or mount cannot be set up (not root, no `CAP_SYS_ADMIN`, a restricted container, a chroot that is not a mount point). `no` prints a warning and builds with weaker isolation; use it only where the sandbox cannot exist, such as CI without `CAP_SYS_ADMIN` or the stage 3 chroot |
 | `install_root_fallback` | yes | Ignored since this release: `src_install` runs as root only when the recipe sets `ROOT_INSTALL="1"` |
 
-`kpkg --allow-root-build ...` and `KPKG_ALLOW_ROOT_BUILD=1` do the same as `allow_root_build=yes` for one run. Without the user and without one of these, `kpkg` refuses to build.
+`kpkg --allow-root-build ...` and `KPKG_ALLOW_ROOT_BUILD=1` allow root builds for one run. Without the user and without one of these, `kpkg` refuses to build.
 
 The keys `allow_root_build=yes`, `strict_sandbox=no` and `network_sandbox=no` in the configuration files are ignored with a warning: weaker isolation needs the explicit command line flag (`--allow-root-build`, `--no-strict-sandbox`, `--no-network-sandbox`) or `KPKG_ALLOW_ROOT_BUILD=1`.
 
-`kpkg --no-network-sandbox ...` turns the namespaces off for one run. `kpkg --no-strict-sandbox ...` is `strict_sandbox=no` for one run. Files owned by anyone other than root in a staged image are reset to `root:root` after an unprivileged `src_install`; a recipe that must install files with another owner needs the root fallback.
+`kpkg --no-network-sandbox ...` turns the namespaces off for one run. `kpkg --no-strict-sandbox ...` is `strict_sandbox=no` for one run. Files owned by anyone other than root in a staged image are reset to `root:root` after an unprivileged `src_install`; a recipe that must install files with another owner must set `ROOT_INSTALL="1"`.
 
 ## Files and paths
 

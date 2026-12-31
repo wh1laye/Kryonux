@@ -9,16 +9,11 @@ Static site published at https://wh1laye.github.io/Kryonux/ and https://kryonux.
 | `/` | Home |
 | `handbook/`, `handbook/en/` | Handbook (Russian and English) |
 | `releases/` | Releases |
-| `news/` | News |
-| `compare/` | Comparison with other distributions |
-| `hardware/` | Hardware compatibility |
-| `status/` | Build status |
-| `security/` | Security model |
 | `forum/` | Forum |
 
 ## 📚 Content
 
-The handbook (`handbook/`, `handbook/en/`) covers installation, recovery with `kryonux-rescue`, kpkg architecture (overlays, cache, sandbox, rollback), the recipe guide and the `kryntal` shell (Flow, Context, Recovery, fallback). `releases/` lists artifacts, verification, recovery and known issues; `hardware/` has the supported hardware table.
+The handbook (`handbook/`, `handbook/en/`) covers installation, recovery with `kryonux-rescue`, kpkg architecture (overlays, cache, sandbox, rollback), the recipe guide and the `kryntal` shell (Flow, Context, Recovery, fallback). `releases/` lists artifacts, verification, recovery and known issues.
 
 ## 🌍 Languages
 

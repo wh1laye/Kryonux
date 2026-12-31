@@ -138,7 +138,7 @@ doas kpkg install ./file.pkg.tar.zst
 
 1. 🧠 **kryonk**: дерево Linux 6.18 LTS с kernel.org с серией патчей Kryonux, проверка загрузки в QEMU
 2. 🗜️ **Stage 3**: минимальная корневая файловая система, только набор компиляции, базовые утилиты и `kpkg` 0.0.1, собирается `kpkg` внутри chroot
-3. 💿 **Live ISO 0.0.1**: stage 3, собранный `kpkg` 0.0.1, ядро `kryonk` и `Limine`, проверяется запуском и пробной установкой в QEMU
+3. 💿 **Live ISO**: архив stage 3, ядро `kryonk` и `Limine`, проверяется запуском и пробной установкой в QEMU
 4. ✍️ **Подпись**: каждый артефакт получает файл `sha256` и подпись `minisign`
 
 ## 🌐 Сайт
@@ -154,6 +154,7 @@ doas kpkg install ./file.pkg.tar.zst
 
 ```sh
 bash tools/test-kpkg.sh        # менеджер пакетов, рецепты, контрольные суммы
+bash tools/test-foreign.sh     # файлы пакетов .deb и Arch
 bash tools/test-iso.sh         # ISO, установщик, версии, список stage 3
 bash tools/test-stage3-gate.sh # правила stage 3
 bash tools/test-kernel-patches.sh # серия патчей ядра на последнем 6.18
@@ -180,9 +181,9 @@ node tools/test-site.js        # сайт
 | Диски | SATA, NVMe, virtio, USB-накопители; `ext4` и `btrfs` |
 | Сеть | проводная DHCP, Wi-Fi через `iwctl` |
 | Проверено | Ryzen 7 5700X, Radeon RX 9060 XT, SATA: работает |
-| Остальное | `Untested` или `Known Issues`, см. [матрицу совместимости](https://wh1laye.github.io/Kryonux/hardware/) |
+| Остальное | `Untested` или `Known Issues` |
 
-Добавьте своё оборудование на [странице оборудования](https://wh1laye.github.io/Kryonux/hardware/).
+Сообщите о своём оборудовании в [GitHub issue](https://github.com/wh1laye/Kryonux/issues).
 
 ## 🤝 Участие в проекте
 

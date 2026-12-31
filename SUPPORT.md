@@ -23,7 +23,7 @@ Include:
 
 ## Versioning
 
-Releases are numbered `MAJOR.MINOR.PATCH` and tagged `vMAJOR.MINOR.PATCH`. One number covers Kryonux, the website, `kpkg`, `kryntal`, stage 3, the live ISO and `kryonk`. Artifacts are named `kryonux-live-amd64-VERSION.iso`, `kryonux-stage3-amd64-VERSION.tar.xz` and `kryonk-VERSION`, each with a `.sha256` file and a `.minisig` signature. Every change is recorded in [CHANGELOG.md](CHANGELOG.md). Only the newest release is supported.
+Releases are numbered `MAJOR.MINOR.PATCH` and tagged `MAJOR.MINOR.PATCH` (live ISO), `kryonk-VERSION` (kernel) and `base-VERSION` (stage 3). Each component has its own number; `kpkg` is `0.0.1`. Artifacts are named `kryonux-live-amd64-VERSION.iso`, `kryonux-stage3-amd64-VERSION.tar.xz` and `kryonk-VERSION`, each with a `.sha256` file and a `.minisig` signature. Every change is recorded in [CHANGELOG.md](CHANGELOG.md). Only the newest release is supported.
 
 ## Updating Between Releases
 
@@ -37,7 +37,7 @@ Releases are numbered `MAJOR.MINOR.PATCH` and tagged `vMAJOR.MINOR.PATCH`. One n
 Use the **Bug report** issue form. Plain text version:
 
 ```text
-Version: 0.0.1 (ISO, stage 3 or kryonk)
+Version: 0.0.7 (ISO, stage 3 or kryonk)
 Hardware and boot mode: model, UEFI or BIOS
 Steps to reproduce: exact commands from a fresh boot
 Expected and actual result: command output

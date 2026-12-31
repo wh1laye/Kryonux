@@ -62,6 +62,7 @@ make
 | `snapshot-rm` | Delete a snapshot |
 | `deptree`, `revdeps` | Dependency tree and reverse dependencies |
 | `binpkgs` | `list`, `verify` and `clean` the binary package cache |
+| `binkey` | Print the binary package key of a recipe |
 | `repos` | List recipe trees by priority |
 | `clean` | Remove what is no longer needed |
 | `self-rollback` | Restore the previous `kpkg` binary |

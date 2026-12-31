@@ -8,7 +8,7 @@ Instructions for AI coding agents (OpenCode, Claude Code and others) working in 
 
 - **Author and copyright:** The Kryonux Project
 - **License:** GNU GPLv3 (`LICENSE`, trademark notice in `NOTICE`)
-- **Current version:** `v0.0.1` for the website, project, `kpkg`, stage 3, live ISO and `kryonk`. The live ISO 0.0.1 is built from stage 3 0.0.1, which is built by `kpkg` 0.0.1 (version defined in `kpkg/kpkg.c`). Stage 3 0.0.1 is the first stage 3: there is no earlier base release, so `tools/build-stage3.sh` bootstraps it from a `debootstrap` seed; later versions can be built inside an earlier base with `BASE_TAG` and `BASE_VERSION`
+- **Current versions:** live ISO and website `0.0.7`, `kryonk` `0.0.7`, stage 3 `0.0.5`, `kpkg` `0.0.1` (defined in `kpkg/kpkg.c`). The first stage 3 had no earlier base release, so `tools/build-stage3.sh` bootstraps it from a `debootstrap` seed; later versions can be built inside an earlier base with `BASE_TAG` and `BASE_VERSION`
 - **Target:** `x86_64`, UEFI and Legacy BIOS, `ext4` and `btrfs`, optional `LUKS2` + `TPM2` and custom `Secure Boot` UKI
 
 ## Repositories and paths
@@ -61,14 +61,14 @@ Instructions for AI coding agents (OpenCode, Claude Code and others) working in 
 - **kpkg:** read the actual files in `kpkg/` before changing internal logic, flags or filesystem paths. It is source-based and uses its own `.kpkg` recipes and per-recipe build options
 - **Kernel:** `kryonk` is a fork of the Linux 6.18 LTS series. Sources come from kernel.org and must be verified with the kernel.org PGP signature. The fork is the patch series in `tools/kernel/patches/` (listed in `series`) plus the scripted edits in `tools/kernel/kryonk-source.sh`. Do not add third-party kernel patch sets
 - **Stage 3:** keep it minimal: toolchain, core utilities, networking basics and `kpkg`. Add a package to `tools/stage3/kryonux-packages.list` only when the system cannot work without it
-- **Recipes:** the recipe tree is the separate repository `wh1laye/kpkg-recipes`, reset to a clean layout with two reference recipes. `.kpkg` format is documented in `kpkg/RECIPES.md`; every recipe needs a `SHA256` and verification can never be disabled; user settings live in `/etc/kpkg/config.kpkg` (empty by default); `kpkg` is an independent package manager
+- **Recipes:** the recipe tree is the separate repository `wh1laye/kpkg-recipes`, with two reference recipes (`libs/json-c`, `tools/fastfetch`). `.kpkg` format is documented in `kpkg/RECIPES.md`; every recipe needs a `SHA256` and verification can never be disabled; user settings live in `/etc/kpkg/config.kpkg` (empty by default); `kpkg` is an independent package manager
 - **Git:** commit and push only when asked, using the style described in "Finishing a task"
 
 ## Release artifacts
 
 - Kernel: `kryonk-0.0.7`
 - Live ISO: `kryonux-live-amd64-0.0.7.iso`
-- Stage 3: `kryonux-stage3-amd64-0.0.1.tar.xz`
+- Stage 3: `kryonux-stage3-amd64-0.0.5.tar.xz`
 - Every artifact has a `.sha256` file and a `minisign` signature checked with `docs/kryonux.pub`
 
 ## Finishing a task

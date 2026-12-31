@@ -11,10 +11,10 @@ Because Kryonux is under active development, security patches are only applied t
 | Version / Branch | Supported |
 | :--- | :--- |
 | `main` (Latest) | :white_check_mark: Yes |
-| Latest tagged release (currently `v0.0.4`) | :white_check_mark: Yes |
+| Latest tagged release (currently `0.0.7`) | :white_check_mark: Yes |
 | Older snapshots / tags | :x: No |
 
-Versions follow `MAJOR.MINOR.PATCH`. Kryonux, the website, `kpkg`, `kryntal`, stage 3, the live ISO and `kryonk` share one version number in a release; `kryonk` is named `kryonk-VERSION`. While the major version is `0`, any release can change behaviour, and only the newest release gets fixes.
+Versions follow `MAJOR.MINOR.PATCH`. The live ISO and `kryonk` are released as `0.0.7`, stage 3 as `0.0.5` and `kpkg` as `0.0.1`; each component has its own number. While the major version is `0`, any release can change behaviour, and only the newest release gets fixes.
 
 ## 2. Reporting a Vulnerability
 
@@ -52,11 +52,11 @@ To help us triage and fix the issue quickly, please include:
 
 ### Package build privileges
 
-`kpkg` runs the `src_prepare`, `src_configure` and `src_compile` phases of a recipe as an unprivileged system user (`kpkg-build` by default, `build_user` in `/etc/kpkg/kpkg.conf`). The work directory `/var/tmp/kpkg-build/<category>-<name>-<version>` is handed to that user after the source archive has passed its SHA256 check and has been unpacked. `src_install`, `pkg_preinst` and `pkg_postinst` still run as root, because they create root-owned files in the staged image (`DESTDIR`) and run maintainer commands. The staged image is copied into `/` by `kpkg` itself, as root, after the conflict check.
+`kpkg` runs the `src_prepare`, `src_configure` and `src_compile` phases of a recipe as an unprivileged system user (`kpkg-build` by default, `build_user` in `/etc/kpkg/kpkg.conf`). The work directory `/var/tmp/kpkg-build/<category>-<name>-<version>` is handed to that user after the source archive has passed its SHA256 check and has been unpacked. `src_install` also runs as that user, with `fakeroot` when it is installed, and as root only when the recipe sets `ROOT_INSTALL="1"`. `pkg_preinst` and `pkg_postinst` run as root. The staged image is copied into `/` by `kpkg` itself, as root, after the conflict check.
 
-This limits what a malicious or buggy source tree can do while it is configured and compiled. It is not a sandbox: code built in the unprivileged phases is executed as root during `src_install`, so recipes and sources must still be trusted. SHA256 and minisign verification stay mandatory.
+This limits what a malicious or buggy source tree can do while it is configured and compiled. It is not a complete sandbox: the installed programs and maintainer scripts later run with full rights, so recipes and sources must still be trusted. SHA256 and minisign verification stay mandatory.
 
-If the build user does not exist, `kpkg` refuses to build. `--allow-root-build`, `KPKG_ALLOW_ROOT_BUILD=1` or `allow_root_build=yes` selects root builds and is meant only for the stage 3 chroot bootstrap. `tools/stage3/build-inside.sh` creates the user when it can and falls back to root builds only when it cannot.
+If the build user does not exist, `kpkg` refuses to build. `--allow-root-build` or `KPKG_ALLOW_ROOT_BUILD=1` selects root builds and is meant only for the stage 3 chroot bootstrap. `tools/stage3/build-inside.sh` creates the user when it can and falls back to root builds only when it cannot.
 
 ### Build sandbox
 
@@ -64,7 +64,7 @@ With `network_sandbox=yes` (the default) the `src_prepare`, `src_configure` and 
 
 ### Maintainer scripts
 
-`pkg_preinst` and `pkg_postinst` are the only recipe code that runs as root outside `src_install`. They run in a separate function with a cleared environment and a minimal `PATH`, and each start and end is written to `/var/log/kpkg/audit.log`. A recipe without these functions never starts a root shell. Review them like any other root code before accepting a recipe.
+`pkg_preinst` and `pkg_postinst` are the recipe code that runs as root (besides `src_install` with `ROOT_INSTALL="1"`). They run in a separate function with a cleared environment and a minimal `PATH`, and each start and end is written to `/var/log/kpkg/audit.log`. A recipe without these functions never starts a root shell. Review them like any other root code before accepting a recipe.
 
 ### The kryonk kernel
 
