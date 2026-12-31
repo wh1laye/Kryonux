@@ -6,6 +6,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## Unreleased
 
+### repository: troubleshooting
+
+- Recorded the package file and recipe build failures
+
 ### kpkg: package file fixes
 
 - A package with very deeply nested directories no longer crashes `kpkg`, and an overlong name or version is refused instead of truncated
