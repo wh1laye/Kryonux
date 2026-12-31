@@ -9,6 +9,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ### repository: troubleshooting
 
 - Recorded the package file and recipe build failures
+- Recorded the `setuptools` failure on the system Python
 
 ### kpkg: package file fixes
 

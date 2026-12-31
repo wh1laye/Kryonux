@@ -157,3 +157,4 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `tools/test-foreign.sh` segfaults on a deeply nested package, and long names are cut silently | `kpkg/foreign.c` recursed without a limit and truncated header fields | Refuse trees deeper than 96 directories and overlong names, versions and architectures |
 | `src_install produced no files` for `linux-firmware` and `edk2-ovmf` | The Ubuntu archives were empty meta packages | Use the kernel.org firmware tarball and `ovmf-generic` |
 | Recipe builds fail in `binpkgs` with missing tools such as `xmlto`, `groff`, `cargo` or `cython` | Undeclared build tools, and Python packages installed without metadata | Fix the recipes in `kpkg-recipes`, install Python packages with `pip` |
+| `KeyError: 'posix_local'` while `pip` builds a Python package | `setuptools` loaded the Debian `_distutils_system_mod` of the seed Python | Install `setuptools` from its wheel and drop that import |
