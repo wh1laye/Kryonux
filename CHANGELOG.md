@@ -6,6 +6,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## Unreleased
 
+### website: handbook order
+
+- Reordered the handbook chapters from installation to reference, added package manager sections based on the `kpkg` help and corrected the statement that there are no binary packages
+
 ### kpkg: dependency names
 
 - A dependency without a version operator keeps its full name, so `libs/cairomm-1.16` is no longer read as `libs/cairomm`

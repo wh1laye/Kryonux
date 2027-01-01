@@ -42,7 +42,8 @@
 <div class="hbm seg2" role="group" aria-label="Handbook mode"><button type="button" data-m="kryonux" class="on" aria-pressed="true">Kryonux</button><button type="button" data-m="linux" aria-pressed="false">Linux</button></div>
 <button type="button" class="tsr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search</span><kbd>ctrl k</kbd></button>
 <details open><summary>Contents</summary>
-<ol><li class="tg">Kryonux</li><li><a href="#about">1. About Kryonux</a><ol><li><a href="#s1-1">1.1 Requirements</a></li><li><a href="#s1-2">1.2 What is inside</a></li><li><a href="#s1-3">1.3 What is configured</a></li><li><a href="#s1-4">1.4 What is not there yet</a></li><li><a href="#s1-5">How Kryonux differs</a></li></ol></li><li><a href="#after">2. After the install</a><ol><li><a href="#s4-1">2.1 Login and rights</a></li><li><a href="#s4-2">2.2 Timezone and hostname</a></li><li><a href="#s4-3">2.3 Network</a></li><li><a href="#s4-4">2.4 Services and firewall</a></li><li><a href="#s4-5">2.5 Swap and zram</a></li><li><a href="#s4-6">2.6 Hardening: apparmor, uki, tpm2, cis</a></li></ol></li><li><a href="#maint">3. Maintenance</a><ol><li><a href="#s7-1">3.1 Emergency recovery from the live ISO</a></li></ol></li><li><a href="#arch">4. Project architecture</a><ol><li><a href="#k10-1">4.1 System layers</a></li><li><a href="#k10-2">4.2 The build chain</a></li><li><a href="#k10-3">4.3 Architecture features</a></li><li><a href="#k13-4">4.4 Project checks</a></li></ol></li><li><a href="#utils">5. Utilities and system configuration</a><ol><li><a href="#k14-1">5.1 Key utilities</a></li><li><a href="#k14-2">5.2 Stage 3 configuration files</a></li><li><a href="#k14-3">5.3 sysctl parameters</a></li><li><a href="#k14-4">5.4 OpenRC services</a></li></ol></li><li><a href="#cheat">6. Cheat sheet</a></li><li><a href="#faq">7. Questions</a><ol><li><a href="#s10-1">Can it run on a server</a></li><li><a href="#s10-2">Where to download the image</a></li><li><a href="#s10-3">Is secure boot available</a></li></ol></li><li class="tg">Stage 3</li><li><a href="#stage3">8. Stage 3</a><ol><li><a href="#k13-2">8.1 Stage 3</a></li><li><a href="#st-how">How it is built</a></li><li><a href="#st-check">Verifying the archive</a></li></ol></li><li class="tg">Kryonk</li><li><a href="#kryonk">9. The kryonk kernel</a><ol><li><a href="#k13-1">9.1 The kryonk kernel</a></li><li><a href="#kk-see">What to check on your machine</a></li></ol></li><li><a href="#kernel">10. Your own kernel (optional)</a></li><li class="tg">Kryntal</li><li><a href="#kryntal">11. The kryntal shell</a><ol><li><a href="#ky-1">Flow</a></li><li><a href="#ky-2">Context</a></li><li><a href="#ky-3">Recovery</a></li><li><a href="#ky-4">Safe fallback</a></li><li><a href="#ky-5">Install, start and language</a></li><li><a href="#ky-6">Config</a></li><li><a href="#ky-7">The command language: quoting, variables, pipelines</a></li><li><a href="#ky-8">Line editor, history and completion</a></li><li><a href="#ky-9">Prompt, Git and themes</a></li><li><a href="#ky-10">Scripts and the shebang</a></li><li><a href="#ky-11">Help and when something goes wrong</a></li></ol></li><li class="tg">Kpkg</li><li><a href="#cpkg">12. Packages and kpkg</a></li><li><a href="#pkgfile">13. .deb and Arch packages</a><ol><li><a href="#pf-limit">What happens and what will not</a></li></ol></li><li><a href="#kpkgin">14. Inside kpkg</a><ol><li><a href="#k11-1">14.1 What it consists of</a></li><li><a href="#k11-2">14.2 What happens on install</a></li><li><a href="#k11-3">14.3 Paths and the database</a></li><li><a href="#k11-4">14.4 Failure protection</a></li><li><a href="#k11-5">14.5 The config.kpkg settings</a></li><li><a href="#k11-6">14.6 kpkg commands</a></li><li><a href="#k11-7">Overlays, cache, sandbox and rollback</a></li><li><a href="#k11-8">Binary packages</a></li></ol></li><li><a href="#recipe">15. Recipes and file layout</a><ol><li><a href="#k12-1">15.1 Where a recipe lives</a></li><li><a href="#k12-2">15.2 Header fields</a></li><li><a href="#k12-3">15.3 Build functions</a></li><li><a href="#k12-4">15.4 A sample recipe</a></li><li><a href="#k12-5">15.5 Checking and installing your own recipe</a></li></ol></li><li class="tg">ISO</li><li><a href="#isoimg">16. Live ISO</a><ol><li><a href="#k13-3">16.1 The live iso and signatures</a></li><li><a href="#iso-tools">Commands of the live system</a></li></ol></li><li><a href="#prep">17. Preparation</a><ol><li><a href="#s2-1">17.1 Writing the iso to a stick</a></li><li><a href="#s2-2">17.2 Logging in to the live system</a></li><li><a href="#s2-3">17.3 Network</a></li></ol></li><li><a href="#quick">18. One-command install</a></li><li class="tg">Troubleshooting</li><li><a href="#errors">19. Troubleshooting</a><ol><li><a href="#s8-i">ISO and installation</a></li><li><a href="#s8-b">Boot</a></li><li><a href="#s8-n">Network and login</a></li><li><a href="#s8-k">kpkg</a></li><li><a href="#s8-f">.deb and Arch files</a></li><li><a href="#s8-r">Kryntal and builds</a></li><li><a href="#s8-1">Known issues</a></li></ol></li></ol></details>
+<ol><li class="tg">Kryonux</li><li><a href="#about">1. About Kryonux</a><ol><li><a href="#s1-1">1.1 Requirements</a></li><li><a href="#s1-2">1.2 What is inside</a></li><li><a href="#s1-3">1.3 What is configured</a></li><li><a href="#s1-4">1.4 What is not there yet</a></li><li><a href="#s1-5">How Kryonux differs</a></li></ol></li><li class="tg">Installation</li><li><a href="#isoimg">2. Live ISO</a><ol><li><a href="#k13-3">2.1 The live iso and signatures</a></li><li><a href="#iso-tools">Commands of the live system</a></li></ol></li><li><a href="#prep">3. Preparation</a><ol><li><a href="#s2-1">3.1 Writing the iso to a stick</a></li><li><a href="#s2-2">3.2 Logging in to the live system</a></li><li><a href="#s2-3">3.3 Network</a></li></ol></li><li><a href="#quick">4. One-command install</a></li><li class="tg">The system</li><li><a href="#after">5. After the install</a><ol><li><a href="#s4-1">5.1 Login and rights</a></li><li><a href="#s4-2">5.2 Timezone and hostname</a></li><li><a href="#s4-3">5.3 Network</a></li><li><a href="#s4-4">5.4 Services and firewall</a></li><li><a href="#s4-5">5.5 Swap and zram</a></li><li><a href="#s4-6">5.6 Hardening: apparmor, uki, tpm2, cis</a></li></ol></li><li><a href="#utils">6. Utilities and system configuration</a><ol><li><a href="#k14-1">6.1 Key utilities</a></li><li><a href="#k14-2">6.2 Stage 3 configuration files</a></li><li><a href="#k14-3">6.3 sysctl parameters</a></li><li><a href="#k14-4">6.4 OpenRC services</a></li></ol></li><li><a href="#maint">7. Maintenance</a><ol><li><a href="#s7-1">7.1 Emergency recovery from the live ISO</a></li></ol></li><li class="tg">Kpkg</li><li><a href="#cpkg">8. Packages and kpkg</a><ol><li><a href="#s12-1">8.1 The recipe tree</a></li><li><a href="#s12-2">8.2 Installing</a></li><li><a href="#s12-3">8.3 Binary packages</a></li><li><a href="#s12-4">8.4 Dependencies and files</a></li><li><a href="#s12-5">8.5 Upgrading, holding and removing</a></li><li><a href="#s12-6">8.6 When something is broken</a></li></ol></li><li><a href="#pkgfile">9. .deb and Arch packages</a><ol><li><a href="#pf-limit">What happens and what will not</a></li></ol></li><li><a href="#recipe">10. Recipes and file layout</a><ol><li><a href="#k12-1">10.1 Where a recipe lives</a></li><li><a href="#k12-2">10.2 Header fields</a></li><li><a href="#k12-3">10.3 Build functions</a></li><li><a href="#k12-4">10.4 A sample recipe</a></li><li><a href="#k12-5">10.5 Checking and installing your own recipe</a></li></ol></li><li><a href="#kpkgin">11. Inside kpkg</a><ol><li><a href="#k11-1">11.1 What it consists of</a></li><li><a href="#k11-2">11.2 What happens on install</a></li><li><a href="#k11-3">11.3 Paths and the database</a></li><li><a href="#k11-4">11.4 Failure protection</a></li><li><a href="#k11-5">11.5 The config.kpkg settings</a></li><li><a href="#k11-6">11.6 kpkg commands</a></li><li><a href="#k11-7">Overlays, cache, sandbox and rollback</a></li></ol></li><li class="tg">Kryntal</li><li><a href="#kryntal">12. The kryntal shell</a><ol><li><a href="#ky-1">Flow</a></li><li><a href="#ky-2">Context</a></li><li><a href="#ky-3">Recovery</a></li><li><a href="#ky-4">Safe fallback</a></li><li><a href="#ky-5">Install, start and language</a></li><li><a href="#ky-6">Config</a></li><li><a href="#ky-7">The command language: quoting, variables, pipelines</a></li><li><a href="#ky-8">Line editor, history and completion</a></li><li><a href="#ky-9">Prompt, Git and themes</a></li><li><a href="#ky-10">Scripts and the shebang</a></li><li><a href="#ky-11">Help and when something goes wrong</a></li></ol></li><li class="tg">Kryonk</li><li><a href="#kryonk">13. The kryonk kernel</a><ol><li><a href="#k13-1">13.1 The kryonk kernel</a></li><li><a href="#kk-see">What to check on your machine</a></li></ol></li><li><a href="#kernel">14. Your own kernel (optional)</a></li><li class="tg">Project internals</li><li><a href="#arch">15. Project architecture</a><ol><li><a href="#k10-1">15.1 System layers</a></li><li><a href="#k10-2">15.2 The build chain</a></li><li><a href="#k10-3">15.3 Architecture features</a></li><li><a href="#k13-4">15.4 Project checks</a></li></ol></li><li><a href="#stage3">16. Stage 3</a><ol><li><a href="#k13-2">16.1 Stage 3</a></li><li><a href="#st-how">How it is built</a></li><li><a href="#st-check">Verifying the archive</a></li></ol></li><li class="tg">Reference</li><li><a href="#errors">17. Troubleshooting</a><ol><li><a href="#s8-i">ISO and installation</a></li><li><a href="#s8-b">Boot</a></li><li><a href="#s8-n">Network and login</a></li><li><a href="#s8-k">kpkg</a></li><li><a href="#s8-f">.deb and Arch files</a></li><li><a href="#s8-r">Kryntal and builds</a></li><li><a href="#s8-1">Known issues</a></li></ol></li><li><a href="#cheat">18. Cheat sheet</a></li><li><a href="#faq">19. Questions</a><ol><li><a href="#s10-1">Can it run on a server</a></li><li><a href="#s10-2">Where to download the image</a></li><li><a href="#s10-3">Is secure boot available</a></li></ol></li></ol>
+</details>
 </nav>
 <nav class="toc" data-doc="linux" hidden aria-label="Linux contents">
 <div class="hbm seg2" role="group" aria-label="Handbook mode"><button type="button" data-m="kryonux" aria-pressed="false">Kryonux</button><button type="button" data-m="linux" class="on" aria-pressed="true">Linux</button></div>
@@ -94,85 +95,79 @@
 <tr><td>Packages</td><td>.kpkg recipes from the separate kpkg-recipes repository. The package set is much smaller than in large distributions</td></tr>
 <tr><td>Maturity</td><td>A young project with no independent audit; keep backups of important data</td></tr>
 </table></div>
-<h2 id="after" data-part="Kryonux">2. After the install</h2>
-<h3 id="s4-1">2.1 Login and rights</h3>
+<h1 id="part-is">Installation</h1>
+<h2 id="isoimg" data-x data-part="Installation">2. Live ISO</h2>
+<p>The ISO is a bootable image: the kryonk kernel, the Limine boot loader, a small initramfs and a compressed squashfs root. It runs from a USB stick and leaves the disk alone until you start the installer.</p>
+<h3 id="k13-3">2.1 The live iso and signatures</h3>
+<p><code>tools/mkiso.sh</code> builds the image from stage 3 and the kernel. Release artifacts: kernel <code>kryonk-0.0.7</code>, image <code>kryonux-live-amd64-0.0.7.iso</code>, archive <code>kryonux-stage3-amd64-0.0.5.tar.xz</code>. Each comes with a <code>.sha256</code> file and a minisign signature.</p>
+<pre><code>sha256sum -c kryonux-live-amd64-0.0.7.iso.sha256
+minisign -V -p kryonux.pub -m kryonux-live-amd64-0.0.7.iso</code></pre>
+<h3 id="iso-tools">Commands of the live system</h3>
+<div class="sc"><table><tr><td>kryonux-install</td><td>install to a disk</td></tr>
+<tr><td>kryonux-rescue</td><td>repair an installed system</td></tr>
+<tr><td>kryonux-wifi</td><td>connect to Wi-Fi</td></tr>
+<tr><td>kryonux-firewall</td><td>manage the nftables rules</td></tr>
+<tr><td>kryonux-audit</td><td>check the system settings</td></tr>
+</table></div>
+<h2 id="prep" data-part="Installation">3. Preparation</h2>
+<h3 id="s2-1">3.1 Writing the iso to a stick</h3>
+<p>The live ISO 0.0.7 is published in GitHub Releases; it can also be built from source with <code>tools/iso/</code>. Download the iso and checksum from the <a href="../../releases/">releases</a> page and verify:</p>
+<pre><code>sha256sum -c kryonux-live-amd64-0.0.7.iso.sha256</code></pre>
+<p>Write the image to the stick (careful: pick the stick, its data will be erased):</p>
+<pre><code>sudo dd if=kryonux-live-amd64-0.0.7.iso of=/dev/sdX bs=4M status=progress conv=fsync</code></pre>
+<h3 id="s2-2">3.2 Logging in to the live system</h3>
+<p>Boot from the stick. Login is automatic: user <code>kryonux</code>, password <code>kryonux</code>, root through <code>doas -s</code>. This is for the live system only, ssh is closed for these accounts and the firewall is on.</p>
+<h3 id="s2-3">3.3 Network</h3>
+<p>The install itself needs no network. Wired comes up by itself. Wifi:</p>
+<pre><code>doas iwctl station wlan0 scan
+doas iwctl station wlan0 get-networks
+doas iwctl station wlan0 connect network_name</code></pre>
+<pre><code>ip addr
+ping -c1 github.com</code></pre>
+<h2 id="quick" data-part="Installation">4. One-command install</h2>
+<p>In the live system run:</p>
+<pre><code>doas kryonux-install</code></pre>
+<p>The installer asks for the disk, filesystem (ext4 or btrfs), hostname, username and two passwords. Then it does everything itself:</p>
+<ol class="steps"><li>Partitions the disk: gpt with a 512 mb efi partition for uefi, dos with a 512 mb boot partition for bios, the rest is root</li><li>Formats the partitions and mounts them at <code>/mnt/kryonux</code></li><li>Unpacks the system from the iso with <code>unsquashfs</code></li><li>Writes fstab, installs limine and the kernel into <code>/boot</code></li><li>Removes live leftovers, creates the user and passwords</li><li>Checks the result and unmounts the disk</li></ol>
+<p>The installer first asks for the mode. <b>Auto</b> wipes the whole disk you pick. <b>Manual</b> lets you partition yourself with <code>cfdisk</code>, <code>fdisk</code> or <code>sfdisk</code>, then asks for the boot partition (efi system partition on uefi, vfat, 100 mb or more) and the root partition (4 gb or more). Only those two partitions are touched, all other partitions and their data stay intact. An existing vfat boot partition can be kept as is, the old fallback loader is saved as <code>BOOTX64.EFI.bak</code>. For scripts: <code>KRYONUX_MODE=manual KRYONUX_ROOT=/dev/sda3 KRYONUX_BOOT=/dev/sda1 KRYONUX_FORMAT_BOOT=0</code>.</p>
+<div class="warn"><b>Important</b> in auto mode the chosen disk is erased completely, in manual mode only the root partition (and the boot partition if you format it). The installer refuses the media the iso booted from and asks you to type the disk path to confirm.</div>
+<p>When you see the done message run <code>reboot</code> and remove the stick. For scripts the installer takes variables instead of questions, see <code>kryonux-install --help</code>.</p>
+<h1 id="part-os">The system</h1>
+<h2 id="after" data-part="The system">5. After the install</h2>
+<h3 id="s4-1">5.1 Login and rights</h3>
 <p>Log in as the user you created. Root commands go through doas:</p>
 <pre><code>doas kpkg install nano</code></pre>
-<h3 id="s4-2">2.2 Timezone and hostname</h3>
+<h3 id="s4-2">5.2 Timezone and hostname</h3>
 <pre><code>ls /usr/share/zoneinfo
 doas ln -sfv /usr/share/zoneinfo/Europe/Moscow /etc/localtime
 date</code></pre>
-<h3 id="s4-3">2.3 Network</h3>
+<h3 id="s4-3">5.3 Network</h3>
 <p>dhcpcd gets an address by itself. For wifi:</p>
 <pre><code>doas iwctl station wlan0 connect network_name
 ip addr</code></pre>
 <p>A static address goes into <code>/etc/dhcpcd.conf</code>.</p>
-<h3 id="s4-4">2.4 Services and firewall</h3>
+<h3 id="s4-4">5.4 Services and firewall</h3>
 <pre><code>rc-update show
 doas rc-service sshd start
 doas rc-update add sshd default
 doas kryonux-firewall status
 doas kryonux-audit</code></pre>
 <p>SSH is off by default and the nftables firewall runs with a drop policy. Open the port with <code>kryonux-firewall</code> before enabling sshd (run <code>kryonux-firewall</code> with no arguments for help).</p>
-<h3 id="s4-5">2.5 Swap and zram</h3>
+<h3 id="s4-5">5.5 Swap and zram</h3>
 <p>Swap is optional. As a file:</p>
 <pre><code>doas dd if=/dev/zero of=/swapfile bs=1M count=4096 status=progress
 doas chmod 600 /swapfile
 doas mkswap /swapfile
 doas swapon /swapfile</code></pre>
 <p>Plus a line in <code>/etc/fstab</code>: <code>/swapfile none swap defaults 0 0</code>. The kernel supports zswap and zram with zstd.</p>
-<h3 id="s4-6">2.6 Hardening: apparmor, uki, tpm2, cis</h3>
+<h3 id="s4-6">5.6 Hardening: apparmor, uki, tpm2, cis</h3>
 <p>The secure boot, uki and tpm2 scripts below are in the repository, but they have not been tested on real hardware yet.</p>
 <p><strong>AppArmor</strong> is built into the kernel. No userspace tools or profiles are shipped. Profiles and userspace are installed separately; after that a profile is enabled with <code>aa-enforce</code> and the state is checked with <code>aa-status</code>.</p>
 <p><strong>Signed uki</strong>: kernel, initramfs and kernel command line in one file signed with your db key. Enable it at install time (<code>KRYONUX_SECUREBOOT=1 KRYONUX_UKI=1</code>) or later: <code>doas kryonux-uki build &amp;&amp; doas kryonux-secureboot sign</code>. The command line is baked in and cannot be changed at boot. Repeat after every kernel update.</p>
 <p><strong>TPM2 for luks</strong>: <code>doas kryonux-tpm2 enroll</code> seals the disk key in the tpm2 against pcr 7 (secure boot state) and adds luks slot 7. Run it when secure boot is already on and you booted with it. If keys change, secure boot is turned off or the disk moves, the tpm will not release the key and the system asks for the luks passphrase. The passphrase always keeps working, store it. Remove: <code>doas kryonux-tpm2 remove</code>.</p>
 <p><strong>CIS profile</strong>: <code>doas kryonux-audit --cis</code> adds checks for file permissions, passwords, disabled rare filesystems, network settings and ssh. These are checks inspired by the cis benchmark, not a certification.</p>
-<h2 id="maint" data-part="Kryonux">3. Maintenance</h2>
-<pre><code>doas kpkg sync
-doas kpkg upgrade
-doas kpkg clean
-df -h</code></pre>
-<p>System updates ship as new live iso versions: reinstall or update packages with kpkg. Backup:</p>
-<pre><code>doas tar cpf /mnt/usb/kryonux-backup.tar.xz --xattrs-include='*.*' --numeric-owner --one-file-system -I xz /</code></pre>
-<h3 id="s7-1">3.1 Emergency recovery from the live ISO</h3>
-<p>If the system does not boot or an update was interrupted, boot the live iso and pick the Limine entry "Kryonux Rescue / Recovery Mode". The <code>kryonux-rescue</code> menu opens (in a normal live session start it by hand: <code>doas kryonux-rescue</code>).</p>
-<pre><code>doas kryonux-rescue</code></pre>
-<p>The script finds the Kryonux partition, mounts it under <code>/mnt/kryonux</code> (the <code>@</code>, <code>@home</code> and <code>@snapshots</code> subvolumes when they exist) together with the EFI partition, and offers:</p>
-<ul>
-<li><code>1</code> roll back to a snapshot with <code>kpkg rollback</code>, the best choice when the failure began after an update;</li>
-<li><code>2</code> repair with <code>kpkg doctor --fix</code>, which finishes an interrupted transaction and checks the database, the kernel, the Limine config and the snapshots;</li>
-<li><code>3</code> repair the bootloader: restores an empty <code>limine.conf</code> from <code>.bak</code> or writes a new one, and writes Limine again;</li>
-<li><code>4</code> a chroot into the system for manual fixes, for example <code>kpkg install --force kryonk</code>.</li>
-</ul>
-<p>Quit (<code>q</code>) unmounts everything; then remove the stick and run <code>reboot</code>. For an encrypted disk the script asks for the passphrase. You can name the partition yourself: <code>doas kryonux-rescue --root /dev/nvme0n1p2</code>.</p>
-<h2 id="arch" data-x data-part="Kryonux">4. Project architecture</h2>
-<p>Kryonux is made of parts that are built one from another: the kryonk kernel, the kpkg package manager, stage 3 and the live iso. Package recipes live in a separate repository.</p>
-<h3 id="k10-1">4.1 System layers</h3>
-<div class="sc"><table><tr><th>Layer</th><th>What it is</th><th>Where it lives</th></tr>
-<tr><td>kryonk</td><td>Linux 6.18 LTS with a patch series and a hardened config</td><td><code>tools/kernel/</code></td></tr>
-<tr><td>kpkg</td><td>A package manager in C that builds from source</td><td><code>kpkg/</code></td></tr>
-<tr><td>Recipes</td><td>A tree of <code>.kpkg</code> files, a separate repository</td><td><code>wh1laye/kpkg-recipes</code></td></tr>
-<tr><td>Stage 3</td><td>The minimal base: toolchain, core utilities, networking and kpkg</td><td><code>tools/stage3/</code>, <code>tools/build-stage3.sh</code></td></tr>
-<tr><td>Live iso</td><td>A squashfs image, Limine and the <code>kryonux-install</code> installer</td><td><code>tools/iso/</code>, <code>tools/mkiso.sh</code></td></tr>
-<tr><td>Website</td><td>Static pages and this handbook</td><td><code>docs/</code></td></tr>
-</table></div>
-<h3 id="k10-2">4.2 The build chain</h3>
-<ol class="steps"><li><code>build-kryonk.sh</code> builds the kernel from kernel.org sources and verifies the PGP signature of the archive</li><li><code>build-stage3.sh</code> starts a chroot and runs <code>build-inside.sh</code>, which installs packages with kpkg from the list <code>kryonux-packages.list</code></li><li>The first stage 3 has no previous base: it is built from a temporary debootstrap seed, and <code>apt</code> and <code>dpkg</code> are removed before packing</li><li><code>mkiso.sh</code> unpacks stage 3 and the kernel, <code>mkiso-inside.sh</code> assembles the squashfs and the Limine boot setup</li><li>From the live iso <code>kryonux-install</code> puts the system on the disk. Every artifact has a <code>.sha256</code> file and a minisign signature, the key is in <code>docs/kryonux.pub</code></li></ol>
-<h3 id="k10-3">4.3 Architecture features</h3>
-<ul><li><b>No systemd.</b> glibc and OpenRC: services are plain scripts, <code>opendoas</code> instead of <code>sudo</code></li><li><b>Source only.</b> There are no prebuilt binary packages, kpkg builds everything from recipes</li><li><b>Verification cannot be turned off.</b> SHA256 of every source, minisign for the recipe tree and for kpkg self-updates</li><li><b>The kernel is a set of patches.</b> kryonk is a patch series and scripted edits on top of kernel.org, third-party patch sets are not added</li><li><b>A minimal stage 3.</b> A package enters the list only if the system cannot work without it</li><li><b>Safe changes.</b> A lock, an unfinished transaction marker and btrfs snapshots before an upgrade</li><li><b>Target.</b> x86_64, UEFI and BIOS, ext4 and btrfs, optionally LUKS2 with TPM2 and custom Secure Boot with a UKI</li></ul>
-<h3 id="k13-4">4.4 Project checks</h3>
-<div class="sc"><table><tr><th>Command</th><th>What it checks</th></tr>
-<tr><td><code>make -C kpkg</code></td><td>kpkg build with <code>-Werror</code></td></tr>
-<tr><td><code>bash tools/test-kpkg.sh</code></td><td>kpkg behaviour</td></tr>
-<tr><td><code>bash tools/test-iso.sh</code></td><td>the live iso image</td></tr>
-<tr><td><code>bash tools/test-stage3-gate.sh</code></td><td>the stage 3 release gate</td></tr>
-<tr><td><code>bash tools/test-all.sh</code></td><td>everything at once</td></tr>
-<tr><td><code>node tools/test-site.js</code></td><td>the website and the handbook</td></tr>
-<tr><td><code>bash -n</code> и <code>shellcheck -x</code></td><td>syntax and quality of shell scripts</td></tr>
-</table></div>
-<div class="note"><b>Note</b> Most <code>tools/test-*.sh</code> scripts need root, a chroot or QEMU, so read a script before running it.</div>
-<h2 id="utils" data-x data-part="Kryonux">5. Utilities and system configuration</h2>
-<h3 id="k14-1">5.1 Key utilities</h3>
+<h2 id="utils" data-x data-part="The system">6. Utilities and system configuration</h2>
+<h3 id="k14-1">6.1 Key utilities</h3>
 <div class="sc"><table><tr><th>Utility</th><th>Purpose</th></tr>
 <tr><td><code>kpkg</code></td><td>the package manager, builds from source</td></tr>
 <tr><td><code>kryonux-install</code></td><td>the installer in live: partitioning, the system from the iso, the bootloader</td></tr>
@@ -184,7 +179,7 @@ df -h</code></pre>
 <tr><td><code>kryonux-tpm2</code></td><td>LUKS2 unlock through TPM2</td></tr>
 </table></div>
 <p>Secure Boot is enabled with <code>KRYONUX_SECUREBOOT=1</code> in the installer and the UKI with <code>KRYONUX_UKI=1</code>. This chain has not been tested on real hardware yet.</p>
-<h3 id="k14-2">5.2 Stage 3 configuration files</h3>
+<h3 id="k14-2">6.2 Stage 3 configuration files</h3>
 <div class="sc"><table><tr><th>File in <code>tools/stage3/</code></th><th>What it configures</th></tr>
 <tr><td><code>sysctl-kryonux.conf</code></td><td>kernel parameters for hardening and networking</td></tr>
 <tr><td><code>nftables.conf</code>, <code>nftables.local</code>, <code>nftables.initd</code></td><td>firewall rules and the OpenRC service</td></tr>
@@ -194,7 +189,7 @@ df -h</code></pre>
 <tr><td><code>modprobe-kryonux.conf</code></td><td>kernel module loading rules</td></tr>
 <tr><td><code>fastfetch.jsonc</code></td><td>the fastfetch logo and output, installed as <code>/etc/xdg/fastfetch/config.jsonc</code></td></tr>
 </table></div>
-<h3 id="k14-3">5.3 sysctl parameters</h3>
+<h3 id="k14-3">6.3 sysctl parameters</h3>
 <div class="sc"><table><tr><th>Parameter</th><th>Value</th><th>Meaning</th></tr>
 <tr><td><code>kernel.kptr_restrict</code></td><td>2</td><td>hides kernel addresses</td></tr>
 <tr><td><code>kernel.dmesg_restrict</code></td><td>1</td><td><code>dmesg</code> for root only</td></tr>
@@ -207,85 +202,209 @@ df -h</code></pre>
 <tr><td><code>net.ipv4.tcp_syncookies</code></td><td>1</td><td>SYN flood protection</td></tr>
 <tr><td><code>net.ipv4.conf.all.rp_filter</code></td><td>1</td><td>reverse path filtering</td></tr>
 </table></div>
-<h3 id="k14-4">5.4 OpenRC services</h3>
+<h3 id="k14-4">6.4 OpenRC services</h3>
 <pre><code>rc-update show
 rc-update add имя default
 rc-service имя start
 rc-service имя restart</code></pre>
 <p>A service is a script in <code>/etc/init.d/</code> and <code>rc-update</code> enables it for a runlevel. More about init in the Linux mode.</p>
-<h2 id="cheat" data-part="Kryonux">6. Cheat sheet</h2>
+<h2 id="maint" data-part="The system">7. Maintenance</h2>
+<pre><code>doas kpkg sync
+doas kpkg upgrade
+doas kpkg clean
+df -h</code></pre>
+<p>System updates ship as new live iso versions: reinstall or update packages with kpkg. Backup:</p>
+<pre><code>doas tar cpf /mnt/usb/kryonux-backup.tar.xz --xattrs-include='*.*' --numeric-owner --one-file-system -I xz /</code></pre>
+<h3 id="s7-1">7.1 Emergency recovery from the live ISO</h3>
+<p>If the system does not boot or an update was interrupted, boot the live iso and pick the Limine entry "Kryonux Rescue / Recovery Mode". The <code>kryonux-rescue</code> menu opens (in a normal live session start it by hand: <code>doas kryonux-rescue</code>).</p>
+<pre><code>doas kryonux-rescue</code></pre>
+<p>The script finds the Kryonux partition, mounts it under <code>/mnt/kryonux</code> (the <code>@</code>, <code>@home</code> and <code>@snapshots</code> subvolumes when they exist) together with the EFI partition, and offers:</p>
+<ul>
+<li><code>1</code> roll back to a snapshot with <code>kpkg rollback</code>, the best choice when the failure began after an update;</li>
+<li><code>2</code> repair with <code>kpkg doctor --fix</code>, which finishes an interrupted transaction and checks the database, the kernel, the Limine config and the snapshots;</li>
+<li><code>3</code> repair the bootloader: restores an empty <code>limine.conf</code> from <code>.bak</code> or writes a new one, and writes Limine again;</li>
+<li><code>4</code> a chroot into the system for manual fixes, for example <code>kpkg install --force kryonk</code>.</li>
+</ul>
+<p>Quit (<code>q</code>) unmounts everything; then remove the stick and run <code>reboot</code>. For an encrypted disk the script asks for the passphrase. You can name the partition yourself: <code>doas kryonux-rescue --root /dev/nvme0n1p2</code>.</p>
+<h1 id="part-kp">Kpkg</h1>
+<h2 id="cpkg" data-part="Kpkg">8. Packages and kpkg</h2>
+<p>kpkg builds packages from source using its own recipes.</p>
+<pre><code>doas kpkg sync
+kpkg search name
+kpkg info name
+doas kpkg install name
+doas kpkg remove name
+doas kpkg upgrade
+doas kpkg clean</code></pre>
+<p>If a package fails, read the last log lines and look in <a href="#errors">errors and fixes</a>. Builds need free space in <code>/var/tmp</code> and enough ram.</p>
+<h3 id="s12-1">8.1 The recipe tree</h3>
+<p>Recipes live in the separate repository <code>wh1laye/kpkg-recipes</code>, sorted into the categories <code>system</code>, <code>fs</code>, <code>network</code>, <code>toolchain</code>, <code>build</code>, <code>tools</code>, <code>libs</code>, <code>boot</code>, <code>init</code> and <code>admin</code>. The command <code>kpkg sync</code> downloads the tree and verifies its minisign signature.</p>
+<h3 id="s12-2">8.2 Installing</h3>
+<p>A package is given as <code>name</code>, <code>category/name</code>, <code>name@version</code> or a path to a <code>.kpkg</code> file. Before changing anything kpkg shows the plan and asks for confirmation.</p>
+<div class="sc"><table><tr><th>Flag</th><th>What it does</th></tr>
+<tr><td><code>-p</code></td><td>only show the plan</td></tr>
+<tr><td><code>-y</code></td><td>do not ask for confirmation</td></tr>
+<tr><td><code>-o</code></td><td>do not add the package to world</td></tr>
+<tr><td><code>--jobs N</code></td><td>number of parallel build jobs</td></tr>
+<tr><td><code>--rebuild</code></td><td>build an installed package again</td></tr>
+<tr><td><code>--overwrite</code></td><td>replace files of other packages and untracked files</td></tr>
+</table></div>
+<h3 id="s12-3">8.3 Binary packages</h3>
+<p>The <code>kpkg install name-bin</code> command or the <code>--bin</code> flag installs a signed prebuilt package when one exists, <code>--bin-only</code> forbids compiling. Plain <code>kpkg install name</code> builds from source.</p>
+<p>The signature and SHA256 are checked before installation. Packages are built by the binpkgs workflow of the recipe repository, which is started manually. The local cache is handled by <code>kpkg binpkgs list</code>, <code>verify</code> and <code>clean</code>.</p>
+<h3 id="s12-4">8.4 Dependencies and files</h3>
+<pre><code>kpkg deptree name
+kpkg revdeps name
+kpkg files name
+kpkg owns /usr/bin/name</code></pre>
+<p><code>deptree</code> prints the dependency tree of a recipe, <code>revdeps</code> lists installed packages that need this one, with <code>-a</code> all recipes. <code>files</code> and <code>owns</code> connect a package and its files.</p>
+<h3 id="s12-5">8.5 Upgrading, holding and removing</h3>
+<p><code>kpkg upgrade</code> updates installed packages and takes a snapshot first on btrfs, <code>--no-snapshot</code> turns that off. <code>kpkg hold</code> keeps a package at the installed version, <code>kpkg unhold</code> releases it. <code>kpkg remove</code> checks reverse dependencies, <code>kpkg clean</code> removes what is no longer needed.</p>
+<h3 id="s12-6">8.6 When something is broken</h3>
+<p><code>kpkg doctor</code> checks the environment, database, journal, installed files, kernel, Limine and snapshots. <code>kpkg fix</code> recreates directories, fetches recipes and runs the checks.</p>
+<h2 id="pkgfile" data-x data-part="Kpkg">9. .deb and Arch packages</h2>
+<p><code>kpkg install</code> accepts a package file. The files go through the normal kpkg transaction, so <code>list</code>, <code>files</code> and <code>remove</code> work. The package is recorded in the <code>foreign</code> category. The feature is in the kpkg sources on the main branch; ISO 0.0.7 does not have it.</p>
+<pre>doas kpkg install ./file.deb
+doas kpkg install ./file.pkg.tar.zst
+kpkg files name
+doas kpkg remove name</pre>
+<h3 id="pf-limit">What happens and what will not</h3>
+<div class="sc"><table><tr><td>systemd</td><td>Units and SysV scripts are not installed and package scripts are not run. Write your own OpenRC script for a service</td></tr>
+<tr><td>Dependencies</td><td>Not downloaded, because Debian and Arch use other names. Required .so files and the glibc version are checked; if something is missing, the install is refused with a list</td></tr>
+<tr><td>Protection</td><td>Existing files are never replaced, even with --overwrite; the kernel, glibc and OpenRC cannot be replaced; suid and sgid bits are removed</td></tr>
+<tr><td>Signature</td><td>A local file has no signature check: kpkg shows the SHA256 and asks for confirmation</td></tr>
+<tr><td>Debian paths</td><td>/usr/lib/x86_64-linux-gnu is moved to /usr/lib. A program with the old path compiled in may fail to start</td></tr>
+</table></div>
+<p>Prefer a recipe from kpkg-recipes when one exists: it is built for this system. A foreign package is a fallback.</p>
+<h2 id="recipe" data-x data-part="Kpkg">10. Recipes and file layout</h2>
+<p>A recipe is a plain text <code>.kpkg</code> file. kpkg parses the header itself and never runs it as shell code. Only the build functions run in a shell.</p>
+<h3 id="k12-1">10.1 Where a recipe lives</h3>
+<pre><code>категория/имя/имя-версия/имя-версия.kpkg</code></pre>
+<ul><li>The name is lowercase: letters, digits, <code>-</code>, <code>+</code> and <code>.</code></li><li>The directory and the file must match <code>PACKAGE</code> and <code>VERSION</code></li><li>Categories: <code>system</code>, <code>fs</code>, <code>network</code>, <code>toolchain</code>, <code>build</code>, <code>tools</code>, <code>libs</code>, <code>boot</code>, <code>init</code>, <code>admin</code></li><li>A <code>files/</code> directory may sit next to it and is available in functions as <code>FILESDIR</code></li></ul>
+<h3 id="k12-2">10.2 Header fields</h3>
+<div class="sc"><table><tr><th>Field</th><th>Required</th><th>Meaning</th></tr>
+<tr><td><code>PACKAGE</code>, <code>VERSION</code></td><td>yes</td><td>package name and version</td></tr>
+<tr><td><code>DESCRIPTION</code>, <code>LICENSE</code></td><td>yes</td><td>a one line description and the license of the program</td></tr>
+<tr><td><code>SRC_URI</code></td><td>yes</td><td>source URLs separated by spaces, https only; <code>url -&gt; file</code> renames the download</td></tr>
+<tr><td><code>SHA256</code></td><td>yes, always</td><td>one sum per source in the same order</td></tr>
+<tr><td><code>DEPEND</code>, <code>RDEPEND</code></td><td>no</td><td>build and runtime dependencies as <code>category/name</code></td></tr>
+<tr><td><code>SLOT</code></td><td>no</td><td>slot for parallel versions</td></tr>
+<tr><td><code>BUILD_FLAGS</code></td><td>no</td><td>flags for the default configure step</td></tr>
+<tr><td><code>HOMEPAGE</code></td><td>no</td><td>project website</td></tr>
+</table></div>
+<p>An unknown header field is an error, so a recipe cannot add a switch that skips a check.</p>
+<h3 id="k12-3">10.3 Build functions</h3>
+<div class="sc"><table><tr><th>Function</th><th>When it runs</th></tr>
+<tr><td><code>prepare</code></td><td>after unpacking, before configuring</td></tr>
+<tr><td><code>configure</code></td><td>configures the build</td></tr>
+<tr><td><code>build</code></td><td>compiles</td></tr>
+<tr><td><code>install</code></td><td>installs into <code>$DESTDIR</code></td></tr>
+<tr><td><code>pre_install</code>, <code>post_install</code></td><td>before and after files reach the system</td></tr>
+<tr><td><code>pre_remove</code>, <code>post_remove</code></td><td>before and after removal</td></tr>
+</table></div>
+<p>All functions are optional. By default kpkg picks <code>./configure --prefix=/usr</code>, CMake or Meson from the source tree and a parallel build, and installs through cmake, ninja or make with <code>DESTDIR</code>. The variables <code>DESTDIR</code>, <code>JOBS</code>, <code>BUILD_FLAGS</code>, <code>FILESDIR</code> and also <code>CFLAGS</code>, <code>CXXFLAGS</code>, <code>LDFLAGS</code> are available when set in <code>config.kpkg</code>.</p>
+<h3 id="k12-4">10.4 A sample recipe</h3>
+<pre><code>PACKAGE="hello"
+VERSION="2.12.1"
+DESCRIPTION="Prints a greeting"
+LICENSE="GPL-3"
+HOMEPAGE="https://www.gnu.org/software/hello/"
+SRC_URI="https://ftp.gnu.org/gnu/hello/hello-2.12.1.tar.gz"
+SHA256="0000000000000000000000000000000000000000000000000000000000000000"
+DEPEND="toolchain/make"
+BUILD_FLAGS="--disable-nls"
+
+post_install() {
+    echo "hello installed"
+}</code></pre>
+<div class="note"><b>Note</b> The sum in the sample is a placeholder. The real one comes from <code>kpkg checksum</code>, computed over the file that <code>SRC_URI</code> downloads after any rename.</div>
+<h3 id="k12-5">10.5 Checking and installing your own recipe</h3>
+<pre><code>kpkg checksum путь/к/hello-2.12.1.kpkg
+kpkg lint путь/к/hello-2.12.1.kpkg
+doas kpkg install ./путь/к/hello-2.12.1.kpkg
+kpkg check путь/к/дереву</code></pre>
+<p>The full format description is in <code>kpkg/RECIPES.md</code>, working samples are in the <code>kpkg-recipes</code> repository: a CMake library (<code>json-c</code>) and an application with every function (<code>fastfetch</code>).</p>
+<h2 id="kpkgin" data-x data-part="Kpkg">11. Inside kpkg</h2>
+<p>kpkg is a single program in C, not a wrapper around another package manager. The sources are in <code>kpkg/</code>, built with <code>make -C kpkg</code> and <code>-Werror</code>.</p>
+<h3 id="k11-1">11.1 What it consists of</h3>
+<div class="sc"><table><tr><th>File</th><th>What it does</th></tr>
+<tr><td><code>kpkg.c</code></td><td>command parsing, help, the unfinished transaction warning, the <code>-p</code> dry run</td></tr>
+<tr><td><code>cmds.c</code></td><td>manager commands: install, remove, upgrade, clean, search, info, list and others</td></tr>
+<tr><td><code>recipe.c</code></td><td>parsing <code>.kpkg</code> without running a shell, linting, finding recipes and versions</td></tr>
+<tr><td><code>build.c</code></td><td>downloading sources, build phases, installing into an image, protecting files in <code>/etc</code></td></tr>
+<tr><td><code>db.c</code></td><td>the database of installed packages and the world list</td></tr>
+<tr><td><code>lock.c</code></td><td>the lock, the transaction journal, the battery check</td></tr>
+<tr><td><code>snap.c</code></td><td>btrfs snapshots and rollback</td></tr>
+<tr><td><code>update.c</code></td><td>kpkg self-update and minisign signature checks</td></tr>
+<tr><td><code>check.c</code></td><td>checking a whole recipe tree</td></tr>
+<tr><td><code>util.c</code></td><td>running processes, downloading files, comparing versions, reading settings</td></tr>
+</table></div>
+<h3 id="k11-2">11.2 What happens on install</h3>
+<ol class="steps"><li>The name is parsed: <code>name</code>, <code>category/name</code> or <code>name@version</code>. A path to a <code>.kpkg</code> file can be given instead</li><li>The recipe is looked up in the tree, the best version is taken and the install plan is built from <code>DEPEND</code> and <code>RDEPEND</code></li><li>kpkg shows the plan and asks for confirmation. <code>-y</code> skips the question, <code>-p</code> only shows the plan</li><li>Sources are downloaded into <code>distdir</code> over https only and checked against the recipe <code>SHA256</code>. Without a match the build never starts</li><li>The archive is unpacked in <code>workdir</code>, then <code>prepare</code>, <code>configure</code>, <code>build</code> and <code>install</code> run in turn. Files are installed into a temporary <code>DESTDIR</code></li><li><code>pre_install</code> runs, files move into the system (files in <code>/etc</code> that you edited are kept), then <code>post_install</code> runs</li><li>The lists of files and directories are written to the database. If the package was installed explicitly (without <code>-o</code>), it goes into world</li></ol>
+<h3 id="k11-3">11.3 Paths and the database</h3>
+<div class="sc"><table><tr><th>Path</th><th>Purpose</th></tr>
+<tr><td><code>/etc/kpkg/kpkg.conf</code></td><td>main paths, job count, snapshot count</td></tr>
+<tr><td><code>/etc/kpkg/config.kpkg</code></td><td>user settings, empty by default</td></tr>
+<tr><td><code>/etc/kpkg/kryonux.pub</code>, <code>recipes.pub</code></td><td>minisign keys for self-updates and for the recipe tree</td></tr>
+<tr><td><code>/var/db/repos/kpkg-recipes</code></td><td>the local recipe tree</td></tr>
+<tr><td><code>/var/cache/kpkg/distfiles</code></td><td>downloaded sources</td></tr>
+<tr><td><code>/var/tmp/kpkg-build</code></td><td>the build working directory</td></tr>
+<tr><td><code>/var/db/kpkg/installed/категория/имя/версия</code></td><td>the record of an installed package: metadata and file lists</td></tr>
+<tr><td><code>/var/db/kpkg/world</code></td><td>packages installed on purpose</td></tr>
+<tr><td><code>/run/kpkg.lock</code></td><td>the lock, only one kpkg runs at a time</td></tr>
+<tr><td><code>/var/db/kpkg/.transaction</code></td><td>the marker of an unfinished system change</td></tr>
+</table></div>
+<pre><code>repo=/var/db/repos/kpkg-recipes
+distdir=/var/cache/kpkg/distfiles
+workdir=/var/tmp/kpkg-build
+jobs=0
+snapshots=5
+keep_workdir=no
+allow_host=no</code></pre>
+<h3 id="k11-4">11.4 Failure protection</h3>
+<ul><li>An <code>flock</code> lock stops two kpkg processes from running at once</li><li>Before the system changes, a <code>.transaction</code> marker is created. After a power loss the next run warns you and suggests <code>kpkg install --force package</code></li><li><code>MIN_BATTERY</code> refuses changes on a low battery</li><li>On btrfs <code>kpkg upgrade</code> takes a snapshot itself and <code>kpkg rollback</code> brings the system back</li><li><code>kpkg remove</code> checks reverse dependencies, <code>--force</code> turns the check off</li><li><code>kpkg hold</code> pins a version, <code>kpkg doctor</code> and <code>kpkg fix</code> diagnose and repair the environment</li></ul>
+<h3 id="k11-5">11.5 The config.kpkg settings</h3>
+<p>Format: one <code>KEY=value</code> per line, <code>#</code> starts a comment, values may be quoted. The file is owned by root and not writable by others. Unknown keys and bad values are reported and ignored.</p>
+<div class="sc"><table><tr><th>Key</th><th>Default</th><th>Meaning</th></tr>
+<tr><td><code>JOBS</code></td><td>all cores</td><td>parallel build jobs, 0 to 256</td></tr>
+<tr><td><code>CFLAGS</code>, <code>CXXFLAGS</code>, <code>LDFLAGS</code></td><td>unset</td><td>passed to builds, <code>-wrapper</code>, <code>-fplugin</code>, <code>-specs</code> and <code>-B</code> are refused</td></tr>
+<tr><td><code>NICE</code></td><td>0</td><td>build priority, 0 to 19</td></tr>
+<tr><td><code>ASK</code></td><td>yes</td><td>ask before installing</td></tr>
+<tr><td><code>SNAPSHOTS</code></td><td>5</td><td>how many btrfs snapshots to keep</td></tr>
+<tr><td><code>MIN_BATTERY</code></td><td>10</td><td>battery threshold in percent, 0 disables the check</td></tr>
+<tr><td><code>KEEP_WORKDIR</code></td><td>no</td><td>keep build directories</td></tr>
+</table></div>
+<div class="note"><b>Note</b> Verification of SHA256 and minisign cannot be switched off by any setting.</div>
+<h3 id="k11-6">11.6 kpkg commands</h3>
 <div class="sc"><table><tr><th>Command</th><th>What it does</th></tr>
-<tr><td><code>doas kryonux-install</code></td><td>Install to disk</td></tr>
-<tr><td><code>doas -s</code></td><td>Root shell</td></tr>
-<tr><td><code>kpkg install name</code></td><td>Install a package</td></tr>
-<tr><td><code>rc-update show</code></td><td>Services by runlevel</td></tr>
-<tr><td><code>rc-service name restart</code></td><td>Restart a service</td></tr>
-<tr><td><code>kryonux-firewall status</code></td><td>Firewall state</td></tr>
-<tr><td><code>kryonux-audit</code></td><td>Security settings check</td></tr>
-<tr><td><code>iwctl</code></td><td>Wifi</td></tr>
-<tr><td><code>lsblk -f</code></td><td>Disks and filesystems</td></tr>
+<tr><td><code>sync [--file tree.tar.gz]</code></td><td>downloads and verifies the recipe tree</td></tr>
+<tr><td><code>install [-p] [-y] [-o] [--jobs N] [--force]</code></td><td>installs packages by name or from a <code>.kpkg</code> file</td></tr>
+<tr><td><code>remove [-p] [-a] [--force]</code></td><td>removes packages</td></tr>
+<tr><td><code>upgrade [-p] [-a] [--jobs N] [--no-snapshot]</code></td><td>upgrades installed packages</td></tr>
+<tr><td><code>clean [-p] [-a]</code></td><td>removes what is no longer needed</td></tr>
+<tr><td><code>search</code>, <code>info</code>, <code>list</code></td><td>search recipes, show package details, list installed packages</td></tr>
+<tr><td><code>files</code>, <code>owns</code></td><td>files of a package and the package that owns a path</td></tr>
+<tr><td><code>hold</code>, <code>unhold</code></td><td>pin a version and release the pin</td></tr>
+<tr><td><code>lint</code>, <code>check</code>, <code>checksum</code></td><td>recipe lint, tree check, writing SHA256</td></tr>
+<tr><td><code>snapshot</code>, <code>snapshots</code>, <code>snapshot-rm</code>, <code>rollback</code></td><td>btrfs snapshots and rollback</td></tr>
+<tr><td><code>update [--force]</code></td><td>updates kpkg itself from signed releases</td></tr>
+<tr><td><code>doctor</code>, <code>fix</code></td><td>diagnose and repair the environment</td></tr>
 </table></div>
-<h2 id="faq" data-part="Kryonux">7. Questions</h2>
-<h3 id="s10-1">Can it run on a server</h3>
-<p>Yes, with honest limits in mind: updates are manual. kpkg update verifies signatures, but no apparmor profiles or userspace tools are shipped: you add and enable your own. For critical systems judge the risks yourself.</p>
-<h3 id="s10-2">Where to download the image</h3>
-<p>The live iso and checksums are published in the releases on the <a href="../../releases/">releases</a> page, the current project version is 0.0.7. The installer is already inside the image, no separate archives are needed.</p>
-<h3 id="s10-3">Is secure boot available</h3>
-<p>The scripts exist: KRYONUX_SECUREBOOT=1 in the installer and the kryonux-secureboot command (own keys, signed limine, kernel hashes). A signed unified kernel image is added with KRYONUX_UKI=1. This chain has not been tested on real hardware yet.</p>
-<h1 id="part-s3">Stage 3</h1>
-<h2 id="stage3" data-x data-part="Stage 3">8. Stage 3</h2>
-<p>Stage 3 is an archive with a minimal root filesystem. It is not an installer or a finished system: the live ISO is built from it.</p>
-<h3 id="k13-2">8.1 Stage 3</h3>
-<p>Stage 3 is the minimal base: the toolchain (gcc, binutils, make, cmake, meson, python and others), libraries, core utilities, networking and kpkg itself. The package list is <code>tools/stage3/kryonux-packages.list</code>, extra packages are in <code>kryonux-extra.list</code>.</p>
-<p>Later versions can be built inside an earlier base:</p>
-<pre><code>BASE_TAG=base-0.0.5 BASE_VERSION=0.0.5 sudo -E bash tools/build-stage3.sh</code></pre>
-<h3 id="st-how">How it is built</h3>
-<p><code>tools/build-stage3.sh</code> takes a temporary seed system from debootstrap (or an earlier Kryonux base through <code>BASE_TAG</code>), chroots into it and builds the listed packages from recipes with kpkg. Root and network access are required.</p>
-<pre>sudo -E bash tools/build-stage3.sh
-bash tools/test-stage3-gate.sh</pre>
-<h3 id="st-check">Verifying the archive</h3>
-<pre>sha256sum -c kryonux-stage3-amd64-0.0.5.tar.xz.sha256
-minisign -V -p kryonux.pub -m kryonux-stage3-amd64-0.0.5.tar.xz</pre>
-<h1 id="part-kk">Kryonk</h1>
-<h2 id="kryonk" data-x data-part="Kryonk">9. The kryonk kernel</h2>
-<p>The kernel manages processors, memory, devices and filesystems. kryonk is not a kernel written from scratch: it is Linux 6.18 LTS with a patch series and a hardened config. These are hardening measures, not a security guarantee.</p>
-<h3 id="k13-1">9.1 The kryonk kernel</h3>
-<p>kryonk is a fork of the Linux 6.18 LTS series. The build downloads the newest <code>linux-6.18.y</code> from kernel.org, verifies the PGP signature, applies the patches from <code>tools/kernel/patches/</code> in the order of the <code>series</code> file and builds the kernel with <code>kryonk.config</code>.</p>
-<div class="sc"><table><tr><th>Patch</th><th>What it does</th></tr>
-<tr><td><code>0001-security-add-kryonk-guard</code></td><td>adds <code>security/kryonk</code>: at boot sets <code>kptr_restrict=2</code>, <code>dmesg_restrict=1</code>, <code>panic_on_oops=1</code> and creates <code>/proc/kryonk</code>; the <code>kryonk.guard=0</code> parameter disables it</td></tr>
-<tr><td><code>0002-security-kryonk-add-lock-sysctl</code></td><td>the one-way sysctl <code>kernel.kryonk.lock</code>: writing <code>1</code> re-asserts the values and cannot be undone</td></tr>
-<tr><td><code>0003-security-kryonk-report-lock-state</code></td><td>shows the lock state and the module loading state in <code>/proc/kryonk</code></td></tr>
+<p>A package can be given as <code>name</code>, <code>category/name</code> or <code>name@version</code>.</p>
+<h3 id="k11-7">Overlays, cache, sandbox and rollback</h3>
+<p>Recipes can come from several trees (overlays). The list is the file /etc/kpkg/repos.conf: one line per tree, the format is name = absolute path [priority]. The priority is 1 to 1000, default 10, a higher number wins, the main tree is 0. A package is taken from the first tree by priority that has the directory category/name, so an overlay can replace a package of the main tree or add a new one.</p>
+<pre><code>mytree = /home/user/recipes 20
+</code></pre>
+<p>Relative and missing paths, unsafe directories and duplicates are skipped, an empty file changes nothing. The command kpkg repos lists the trees by priority.</p>
+<div class="sc"><table><tr><th>Part</th><th>How it works</th></tr>
+<tr><td>Distfiles cache</td><td>Sources live in distdir and are checked against the recipe SHA256 before every use. A damaged file is removed and downloaded again</td></tr>
+<tr><td>Binary cache</td><td>The --binpkg option stores the built image and installs it without rebuilding while the recipe and flags are unchanged. Commands: kpkg binpkgs list, verify, clean. Off by default</td></tr>
+<tr><td>Sandbox</td><td>The prepare, configure and build phases run as kpkg-build in new network, IPC, PID and mount namespaces: no network, the host is read-only except /tmp and the work directory. If the sandbox cannot be set up, the build stops</td></tr>
+<tr><td>Transactions</td><td>Before copying, file conflicts are checked, replaced files are saved to /var/lib/kpkg/backup and the state is written to the journal txn.journal. After a failure the next changing command finishes or rolls back the transaction</td></tr>
+<tr><td>Rollback</td><td>kpkg upgrade takes a btrfs snapshot and kpkg rollback restores it. kpkg self-rollback restores the previous kpkg binary after a bad kpkg update. From the live ISO there is kryonux-rescue</td></tr>
 </table></div>
-<p>Besides the patches, <code>kryonk-source.sh</code> wires <code>security/kryonk</code> into the build and changes a few defaults (<code>kptr_restrict</code>, dirty page ratios, swappiness). With <code>STRICT=1</code> the build fails when an edit does not apply. <code>kryonk.config</code> is merged on top of <code>x86_64_defconfig</code>: it enables KSPP style hardening, signed modules, Landlock, Yama and AppArmor and turns off <code>kexec</code>, hibernation, <code>/proc/kcore</code> and <code>TIOCSTI</code>.</p>
-<pre><code>bash tools/kernel/build-kryonk.sh
-sysctl -w kernel.kryonk.lock=1
-cat /proc/kryonk</code></pre>
-<div class="sc"><table><tr><th>Variable</th><th>Meaning</th></tr>
-<tr><td><code>KERNEL_SERIES</code></td><td>kernel series, <code>6.18</code> by default</td></tr>
-<tr><td><code>KVER</code></td><td>exact version, the latest in the series by default</td></tr>
-<tr><td><code>KRYONK_VER</code></td><td>kryonk version, <code>0.0.1</code> by default</td></tr>
-<tr><td><code>STRICT=1</code></td><td>fail when a scripted edit does not apply</td></tr>
-</table></div>
-<h3 id="kk-see">What to check on your machine</h3>
-<pre>uname -r
-cat /proc/cmdline
-cat /proc/kryonk
-dmesg | less
-lsmod</pre>
-<h2 id="kernel" data-part="Kryonk">10. Your own kernel (optional)</h2>
-<p>The kernel from the iso fits most machines and needs no tuning. Build your own only if you need a driver the image lacks. GCC, make and the rest are already installed.</p>
-<pre><code>cd /usr/src
-curl -LO https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.10.tar.xz
-tar xf linux-6.18.10.tar.xz
-cd linux-6.18.10
-zcat /proc/config.gz &gt; .config 2&gt;/dev/null || make defconfig
-make menuconfig
-make -j$(nproc)
-doas make modules_install
-doas cp arch/x86/boot/bzImage /boot/vmlinuz-6.18.10</code></pre>
-<p>Add a second entry to <code>/boot/limine/limine.conf</code> with <code>path: boot():/vmlinuz-6.18.10</code> and reboot. The disk driver and root filesystem must be built in (<code>=y</code>): without encryption there is no initramfs. The cmdline has <code>module.sig_enforce=1</code>: modules of your own kernel must be signed or the parameter removed.</p>
 <h1 id="part-kt">Kryntal</h1>
-<h2 id="kryntal" data-x data-part="Kryntal">11. The kryntal shell</h2>
+<h2 id="kryntal" data-x data-part="Kryntal">12. The kryntal shell</h2>
 <p>kryntal is the Kryonux command shell. It is built from source (kryntal/) for Linux x86_64 and ARM64, and its settings live in ~/.config/kryntal/config.</p>
 <h3 id="ky-1">Flow</h3>
 <p>A flow is a named scenario of commands. The command flow run name runs the steps in order in the current shell, prints the time of every step and stops at the first failure. A flow is a block in the config or a file ~/.config/kryntal/flows/name.flow.</p>
@@ -352,200 +471,86 @@ duration_min = 2000</code></pre>
 <h3 id="ky-11">Help and when something goes wrong</h3>
 <p><code>help</code> lists the built-ins, <code>help COMMAND</code> shows a page with usage and examples (<code>help cd</code>, <code>help flow</code>, <code>help context</code>, <code>help retry</code>, <code>help config</code>), and <code>help syntax</code>, <code>help editing</code>, <code>help functions</code> and <code>help recovery</code> cover the topics. The help and the <code>Tab</code> completion come from one catalogue in <code>help.c</code>.</p>
 <div class="sc"><table><tr><th>Problem</th><th>What to do</th></tr><tr><td>kryntal misbehaves after an update</td><td>run <code>KRYNTAL_FORCE_SH=1 kryntal</code> or create <code>~/.kryntal-disable</code> for a while: the login falls back to <code>/bin/sh</code></td></tr><tr><td>a bad config line</td><td>read the message: it names the line; the bad line is skipped and the rest applies</td></tr><tr><td>hints are in the way</td><td><code>recovery = off</code> in the config</td></tr><tr><td>the prompt is slow in a huge repository</td><td><code>git_untracked = ""</code> or <code>git = off</code>, and <code>git_timeout</code> if needed</td></tr><tr><td>no colours wanted</td><td>the <code>NO_COLOR</code> variable, or <code>highlight = off</code> and <code>palette = none</code></td></tr><tr><td>you need <code>if</code> or <code>for</code></td><td>write a <code>.sh</code> or <code>.bash</code> script: it runs under its own interpreter</td></tr></table></div>
-<h1 id="part-kp">Kpkg</h1>
-<h2 id="cpkg" data-part="Kpkg">12. Packages and kpkg</h2>
-<p>kpkg builds packages from source using its own recipes.</p>
-<pre><code>doas kpkg sync
-kpkg search name
-kpkg info name
-doas kpkg install name
-doas kpkg remove name
-doas kpkg upgrade
-doas kpkg clean</code></pre>
-<p>If a package fails, read the last log lines and look in <a href="#errors">errors and fixes</a>. Builds need free space in <code>/var/tmp</code> and enough ram.</p>
-<h2 id="pkgfile" data-x data-part="Kpkg">13. .deb and Arch packages</h2>
-<p><code>kpkg install</code> accepts a package file. The files go through the normal kpkg transaction, so <code>list</code>, <code>files</code> and <code>remove</code> work. The package is recorded in the <code>foreign</code> category. The feature is in the kpkg sources on the main branch; ISO 0.0.7 does not have it.</p>
-<pre>doas kpkg install ./file.deb
-doas kpkg install ./file.pkg.tar.zst
-kpkg files name
-doas kpkg remove name</pre>
-<h3 id="pf-limit">What happens and what will not</h3>
-<div class="sc"><table><tr><td>systemd</td><td>Units and SysV scripts are not installed and package scripts are not run. Write your own OpenRC script for a service</td></tr>
-<tr><td>Dependencies</td><td>Not downloaded, because Debian and Arch use other names. Required .so files and the glibc version are checked; if something is missing, the install is refused with a list</td></tr>
-<tr><td>Protection</td><td>Existing files are never replaced, even with --overwrite; the kernel, glibc and OpenRC cannot be replaced; suid and sgid bits are removed</td></tr>
-<tr><td>Signature</td><td>A local file has no signature check: kpkg shows the SHA256 and asks for confirmation</td></tr>
-<tr><td>Debian paths</td><td>/usr/lib/x86_64-linux-gnu is moved to /usr/lib. A program with the old path compiled in may fail to start</td></tr>
+<h1 id="part-kk">Kryonk</h1>
+<h2 id="kryonk" data-x data-part="Kryonk">13. The kryonk kernel</h2>
+<p>The kernel manages processors, memory, devices and filesystems. kryonk is not a kernel written from scratch: it is Linux 6.18 LTS with a patch series and a hardened config. These are hardening measures, not a security guarantee.</p>
+<h3 id="k13-1">13.1 The kryonk kernel</h3>
+<p>kryonk is a fork of the Linux 6.18 LTS series. The build downloads the newest <code>linux-6.18.y</code> from kernel.org, verifies the PGP signature, applies the patches from <code>tools/kernel/patches/</code> in the order of the <code>series</code> file and builds the kernel with <code>kryonk.config</code>.</p>
+<div class="sc"><table><tr><th>Patch</th><th>What it does</th></tr>
+<tr><td><code>0001-security-add-kryonk-guard</code></td><td>adds <code>security/kryonk</code>: at boot sets <code>kptr_restrict=2</code>, <code>dmesg_restrict=1</code>, <code>panic_on_oops=1</code> and creates <code>/proc/kryonk</code>; the <code>kryonk.guard=0</code> parameter disables it</td></tr>
+<tr><td><code>0002-security-kryonk-add-lock-sysctl</code></td><td>the one-way sysctl <code>kernel.kryonk.lock</code>: writing <code>1</code> re-asserts the values and cannot be undone</td></tr>
+<tr><td><code>0003-security-kryonk-report-lock-state</code></td><td>shows the lock state and the module loading state in <code>/proc/kryonk</code></td></tr>
 </table></div>
-<p>Prefer a recipe from kpkg-recipes when one exists: it is built for this system. A foreign package is a fallback.</p>
-<h2 id="kpkgin" data-x data-part="Kpkg">14. Inside kpkg</h2>
-<p>kpkg is a single program in C, not a wrapper around another package manager. The sources are in <code>kpkg/</code>, built with <code>make -C kpkg</code> and <code>-Werror</code>.</p>
-<h3 id="k11-1">14.1 What it consists of</h3>
-<div class="sc"><table><tr><th>File</th><th>What it does</th></tr>
-<tr><td><code>kpkg.c</code></td><td>command parsing, help, the unfinished transaction warning, the <code>-p</code> dry run</td></tr>
-<tr><td><code>cmds.c</code></td><td>manager commands: install, remove, upgrade, clean, search, info, list and others</td></tr>
-<tr><td><code>recipe.c</code></td><td>parsing <code>.kpkg</code> without running a shell, linting, finding recipes and versions</td></tr>
-<tr><td><code>build.c</code></td><td>downloading sources, build phases, installing into an image, protecting files in <code>/etc</code></td></tr>
-<tr><td><code>db.c</code></td><td>the database of installed packages and the world list</td></tr>
-<tr><td><code>lock.c</code></td><td>the lock, the transaction journal, the battery check</td></tr>
-<tr><td><code>snap.c</code></td><td>btrfs snapshots and rollback</td></tr>
-<tr><td><code>update.c</code></td><td>kpkg self-update and minisign signature checks</td></tr>
-<tr><td><code>check.c</code></td><td>checking a whole recipe tree</td></tr>
-<tr><td><code>util.c</code></td><td>running processes, downloading files, comparing versions, reading settings</td></tr>
+<p>Besides the patches, <code>kryonk-source.sh</code> wires <code>security/kryonk</code> into the build and changes a few defaults (<code>kptr_restrict</code>, dirty page ratios, swappiness). With <code>STRICT=1</code> the build fails when an edit does not apply. <code>kryonk.config</code> is merged on top of <code>x86_64_defconfig</code>: it enables KSPP style hardening, signed modules, Landlock, Yama and AppArmor and turns off <code>kexec</code>, hibernation, <code>/proc/kcore</code> and <code>TIOCSTI</code>.</p>
+<pre><code>bash tools/kernel/build-kryonk.sh
+sysctl -w kernel.kryonk.lock=1
+cat /proc/kryonk</code></pre>
+<div class="sc"><table><tr><th>Variable</th><th>Meaning</th></tr>
+<tr><td><code>KERNEL_SERIES</code></td><td>kernel series, <code>6.18</code> by default</td></tr>
+<tr><td><code>KVER</code></td><td>exact version, the latest in the series by default</td></tr>
+<tr><td><code>KRYONK_VER</code></td><td>kryonk version, <code>0.0.1</code> by default</td></tr>
+<tr><td><code>STRICT=1</code></td><td>fail when a scripted edit does not apply</td></tr>
 </table></div>
-<h3 id="k11-2">14.2 What happens on install</h3>
-<ol class="steps"><li>The name is parsed: <code>name</code>, <code>category/name</code> or <code>name@version</code>. A path to a <code>.kpkg</code> file can be given instead</li><li>The recipe is looked up in the tree, the best version is taken and the install plan is built from <code>DEPEND</code> and <code>RDEPEND</code></li><li>kpkg shows the plan and asks for confirmation. <code>-y</code> skips the question, <code>-p</code> only shows the plan</li><li>Sources are downloaded into <code>distdir</code> over https only and checked against the recipe <code>SHA256</code>. Without a match the build never starts</li><li>The archive is unpacked in <code>workdir</code>, then <code>prepare</code>, <code>configure</code>, <code>build</code> and <code>install</code> run in turn. Files are installed into a temporary <code>DESTDIR</code></li><li><code>pre_install</code> runs, files move into the system (files in <code>/etc</code> that you edited are kept), then <code>post_install</code> runs</li><li>The lists of files and directories are written to the database. If the package was installed explicitly (without <code>-o</code>), it goes into world</li></ol>
-<h3 id="k11-3">14.3 Paths and the database</h3>
-<div class="sc"><table><tr><th>Path</th><th>Purpose</th></tr>
-<tr><td><code>/etc/kpkg/kpkg.conf</code></td><td>main paths, job count, snapshot count</td></tr>
-<tr><td><code>/etc/kpkg/config.kpkg</code></td><td>user settings, empty by default</td></tr>
-<tr><td><code>/etc/kpkg/kryonux.pub</code>, <code>recipes.pub</code></td><td>minisign keys for self-updates and for the recipe tree</td></tr>
-<tr><td><code>/var/db/repos/kpkg-recipes</code></td><td>the local recipe tree</td></tr>
-<tr><td><code>/var/cache/kpkg/distfiles</code></td><td>downloaded sources</td></tr>
-<tr><td><code>/var/tmp/kpkg-build</code></td><td>the build working directory</td></tr>
-<tr><td><code>/var/db/kpkg/installed/категория/имя/версия</code></td><td>the record of an installed package: metadata and file lists</td></tr>
-<tr><td><code>/var/db/kpkg/world</code></td><td>packages installed on purpose</td></tr>
-<tr><td><code>/run/kpkg.lock</code></td><td>the lock, only one kpkg runs at a time</td></tr>
-<tr><td><code>/var/db/kpkg/.transaction</code></td><td>the marker of an unfinished system change</td></tr>
+<h3 id="kk-see">What to check on your machine</h3>
+<pre>uname -r
+cat /proc/cmdline
+cat /proc/kryonk
+dmesg | less
+lsmod</pre>
+<h2 id="kernel" data-part="Kryonk">14. Your own kernel (optional)</h2>
+<p>The kernel from the iso fits most machines and needs no tuning. Build your own only if you need a driver the image lacks. GCC, make and the rest are already installed.</p>
+<pre><code>cd /usr/src
+curl -LO https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.10.tar.xz
+tar xf linux-6.18.10.tar.xz
+cd linux-6.18.10
+zcat /proc/config.gz &gt; .config 2&gt;/dev/null || make defconfig
+make menuconfig
+make -j$(nproc)
+doas make modules_install
+doas cp arch/x86/boot/bzImage /boot/vmlinuz-6.18.10</code></pre>
+<p>Add a second entry to <code>/boot/limine/limine.conf</code> with <code>path: boot():/vmlinuz-6.18.10</code> and reboot. The disk driver and root filesystem must be built in (<code>=y</code>): without encryption there is no initramfs. The cmdline has <code>module.sig_enforce=1</code>: modules of your own kernel must be signed or the parameter removed.</p>
+<h1 id="part-pr">Project internals</h1>
+<h2 id="arch" data-x data-part="Project internals">15. Project architecture</h2>
+<p>Kryonux is made of parts that are built one from another: the kryonk kernel, the kpkg package manager, stage 3 and the live iso. Package recipes live in a separate repository.</p>
+<h3 id="k10-1">15.1 System layers</h3>
+<div class="sc"><table><tr><th>Layer</th><th>What it is</th><th>Where it lives</th></tr>
+<tr><td>kryonk</td><td>Linux 6.18 LTS with a patch series and a hardened config</td><td><code>tools/kernel/</code></td></tr>
+<tr><td>kpkg</td><td>A package manager in C that builds from source</td><td><code>kpkg/</code></td></tr>
+<tr><td>Recipes</td><td>A tree of <code>.kpkg</code> files, a separate repository</td><td><code>wh1laye/kpkg-recipes</code></td></tr>
+<tr><td>Stage 3</td><td>The minimal base: toolchain, core utilities, networking and kpkg</td><td><code>tools/stage3/</code>, <code>tools/build-stage3.sh</code></td></tr>
+<tr><td>Live iso</td><td>A squashfs image, Limine and the <code>kryonux-install</code> installer</td><td><code>tools/iso/</code>, <code>tools/mkiso.sh</code></td></tr>
+<tr><td>Website</td><td>Static pages and this handbook</td><td><code>docs/</code></td></tr>
 </table></div>
-<pre><code>repo=/var/db/repos/kpkg-recipes
-distdir=/var/cache/kpkg/distfiles
-workdir=/var/tmp/kpkg-build
-jobs=0
-snapshots=5
-keep_workdir=no
-allow_host=no</code></pre>
-<h3 id="k11-4">14.4 Failure protection</h3>
-<ul><li>An <code>flock</code> lock stops two kpkg processes from running at once</li><li>Before the system changes, a <code>.transaction</code> marker is created. After a power loss the next run warns you and suggests <code>kpkg install --force package</code></li><li><code>MIN_BATTERY</code> refuses changes on a low battery</li><li>On btrfs <code>kpkg upgrade</code> takes a snapshot itself and <code>kpkg rollback</code> brings the system back</li><li><code>kpkg remove</code> checks reverse dependencies, <code>--force</code> turns the check off</li><li><code>kpkg hold</code> pins a version, <code>kpkg doctor</code> and <code>kpkg fix</code> diagnose and repair the environment</li></ul>
-<h3 id="k11-5">14.5 The config.kpkg settings</h3>
-<p>Format: one <code>KEY=value</code> per line, <code>#</code> starts a comment, values may be quoted. The file is owned by root and not writable by others. Unknown keys and bad values are reported and ignored.</p>
-<div class="sc"><table><tr><th>Key</th><th>Default</th><th>Meaning</th></tr>
-<tr><td><code>JOBS</code></td><td>all cores</td><td>parallel build jobs, 0 to 256</td></tr>
-<tr><td><code>CFLAGS</code>, <code>CXXFLAGS</code>, <code>LDFLAGS</code></td><td>unset</td><td>passed to builds, <code>-wrapper</code>, <code>-fplugin</code>, <code>-specs</code> and <code>-B</code> are refused</td></tr>
-<tr><td><code>NICE</code></td><td>0</td><td>build priority, 0 to 19</td></tr>
-<tr><td><code>ASK</code></td><td>yes</td><td>ask before installing</td></tr>
-<tr><td><code>SNAPSHOTS</code></td><td>5</td><td>how many btrfs snapshots to keep</td></tr>
-<tr><td><code>MIN_BATTERY</code></td><td>10</td><td>battery threshold in percent, 0 disables the check</td></tr>
-<tr><td><code>KEEP_WORKDIR</code></td><td>no</td><td>keep build directories</td></tr>
+<h3 id="k10-2">15.2 The build chain</h3>
+<ol class="steps"><li><code>build-kryonk.sh</code> builds the kernel from kernel.org sources and verifies the PGP signature of the archive</li><li><code>build-stage3.sh</code> starts a chroot and runs <code>build-inside.sh</code>, which installs packages with kpkg from the list <code>kryonux-packages.list</code></li><li>The first stage 3 has no previous base: it is built from a temporary debootstrap seed, and <code>apt</code> and <code>dpkg</code> are removed before packing</li><li><code>mkiso.sh</code> unpacks stage 3 and the kernel, <code>mkiso-inside.sh</code> assembles the squashfs and the Limine boot setup</li><li>From the live iso <code>kryonux-install</code> puts the system on the disk. Every artifact has a <code>.sha256</code> file and a minisign signature, the key is in <code>docs/kryonux.pub</code></li></ol>
+<h3 id="k10-3">15.3 Architecture features</h3>
+<ul><li><b>No systemd.</b> glibc and OpenRC: services are plain scripts, <code>opendoas</code> instead of <code>sudo</code></li><li><b>Source first.</b> kpkg builds packages from recipes, signed binary packages are installed on request</li><li><b>Verification cannot be turned off.</b> SHA256 of every source, minisign for the recipe tree and for kpkg self-updates</li><li><b>The kernel is a set of patches.</b> kryonk is a patch series and scripted edits on top of kernel.org, third-party patch sets are not added</li><li><b>A minimal stage 3.</b> A package enters the list only if the system cannot work without it</li><li><b>Safe changes.</b> A lock, an unfinished transaction marker and btrfs snapshots before an upgrade</li><li><b>Target.</b> x86_64, UEFI and BIOS, ext4 and btrfs, optionally LUKS2 with TPM2 and custom Secure Boot with a UKI</li></ul>
+<h3 id="k13-4">15.4 Project checks</h3>
+<div class="sc"><table><tr><th>Command</th><th>What it checks</th></tr>
+<tr><td><code>make -C kpkg</code></td><td>kpkg build with <code>-Werror</code></td></tr>
+<tr><td><code>bash tools/test-kpkg.sh</code></td><td>kpkg behaviour</td></tr>
+<tr><td><code>bash tools/test-iso.sh</code></td><td>the live iso image</td></tr>
+<tr><td><code>bash tools/test-stage3-gate.sh</code></td><td>the stage 3 release gate</td></tr>
+<tr><td><code>bash tools/test-all.sh</code></td><td>everything at once</td></tr>
+<tr><td><code>node tools/test-site.js</code></td><td>the website and the handbook</td></tr>
+<tr><td><code>bash -n</code> и <code>shellcheck -x</code></td><td>syntax and quality of shell scripts</td></tr>
 </table></div>
-<div class="note"><b>Note</b> Verification of SHA256 and minisign cannot be switched off by any setting.</div>
-<h3 id="k11-6">14.6 kpkg commands</h3>
-<div class="sc"><table><tr><th>Command</th><th>What it does</th></tr>
-<tr><td><code>sync [--file tree.tar.gz]</code></td><td>downloads and verifies the recipe tree</td></tr>
-<tr><td><code>install [-p] [-y] [-o] [--jobs N] [--force]</code></td><td>installs packages by name or from a <code>.kpkg</code> file</td></tr>
-<tr><td><code>remove [-p] [-a] [--force]</code></td><td>removes packages</td></tr>
-<tr><td><code>upgrade [-p] [-a] [--jobs N] [--no-snapshot]</code></td><td>upgrades installed packages</td></tr>
-<tr><td><code>clean [-p] [-a]</code></td><td>removes what is no longer needed</td></tr>
-<tr><td><code>search</code>, <code>info</code>, <code>list</code></td><td>search recipes, show package details, list installed packages</td></tr>
-<tr><td><code>files</code>, <code>owns</code></td><td>files of a package and the package that owns a path</td></tr>
-<tr><td><code>hold</code>, <code>unhold</code></td><td>pin a version and release the pin</td></tr>
-<tr><td><code>lint</code>, <code>check</code>, <code>checksum</code></td><td>recipe lint, tree check, writing SHA256</td></tr>
-<tr><td><code>snapshot</code>, <code>snapshots</code>, <code>snapshot-rm</code>, <code>rollback</code></td><td>btrfs snapshots and rollback</td></tr>
-<tr><td><code>update [--force]</code></td><td>updates kpkg itself from signed releases</td></tr>
-<tr><td><code>doctor</code>, <code>fix</code></td><td>diagnose and repair the environment</td></tr>
-</table></div>
-<p>A package can be given as <code>name</code>, <code>category/name</code> or <code>name@version</code>.</p>
-<h3 id="k11-7">Overlays, cache, sandbox and rollback</h3>
-<p>Recipes can come from several trees (overlays). The list is the file /etc/kpkg/repos.conf: one line per tree, the format is name = absolute path [priority]. The priority is 1 to 1000, default 10, a higher number wins, the main tree is 0. A package is taken from the first tree by priority that has the directory category/name, so an overlay can replace a package of the main tree or add a new one.</p>
-<pre><code>mytree = /home/user/recipes 20
-</code></pre>
-<p>Relative and missing paths, unsafe directories and duplicates are skipped, an empty file changes nothing. The command kpkg repos lists the trees by priority.</p>
-<div class="sc"><table><tr><th>Part</th><th>How it works</th></tr>
-<tr><td>Distfiles cache</td><td>Sources live in distdir and are checked against the recipe SHA256 before every use. A damaged file is removed and downloaded again</td></tr>
-<tr><td>Binary cache</td><td>The --binpkg option stores the built image and installs it without rebuilding while the recipe and flags are unchanged. Commands: kpkg binpkgs list, verify, clean. Off by default</td></tr>
-<tr><td>Sandbox</td><td>The prepare, configure and build phases run as kpkg-build in new network, IPC, PID and mount namespaces: no network, the host is read-only except /tmp and the work directory. If the sandbox cannot be set up, the build stops</td></tr>
-<tr><td>Transactions</td><td>Before copying, file conflicts are checked, replaced files are saved to /var/lib/kpkg/backup and the state is written to the journal txn.journal. After a failure the next changing command finishes or rolls back the transaction</td></tr>
-<tr><td>Rollback</td><td>kpkg upgrade takes a btrfs snapshot and kpkg rollback restores it. kpkg self-rollback restores the previous kpkg binary after a bad kpkg update. From the live ISO there is kryonux-rescue</td></tr>
-</table></div>
-<h3 id="k11-8">Binary packages</h3>
-<p>The <code>kpkg install name-bin</code> command or the <code>--bin</code> flag installs a signed prebuilt package, <code>--bin-only</code> forbids compiling. Plain <code>kpkg install name</code> builds from source.</p>
-<p>The signature and SHA256 are checked before installation. Packages are built by the binpkgs workflow of the recipe repository, which is started manually.</p>
-<h2 id="recipe" data-x data-part="Kpkg">15. Recipes and file layout</h2>
-<p>A recipe is a plain text <code>.kpkg</code> file. kpkg parses the header itself and never runs it as shell code. Only the build functions run in a shell.</p>
-<h3 id="k12-1">15.1 Where a recipe lives</h3>
-<pre><code>категория/имя/имя-версия/имя-версия.kpkg</code></pre>
-<ul><li>The name is lowercase: letters, digits, <code>-</code>, <code>+</code> and <code>.</code></li><li>The directory and the file must match <code>PACKAGE</code> and <code>VERSION</code></li><li>Categories: <code>system</code>, <code>fs</code>, <code>network</code>, <code>toolchain</code>, <code>build</code>, <code>tools</code>, <code>libs</code>, <code>boot</code>, <code>init</code>, <code>admin</code></li><li>A <code>files/</code> directory may sit next to it and is available in functions as <code>FILESDIR</code></li></ul>
-<h3 id="k12-2">15.2 Header fields</h3>
-<div class="sc"><table><tr><th>Field</th><th>Required</th><th>Meaning</th></tr>
-<tr><td><code>PACKAGE</code>, <code>VERSION</code></td><td>yes</td><td>package name and version</td></tr>
-<tr><td><code>DESCRIPTION</code>, <code>LICENSE</code></td><td>yes</td><td>a one line description and the license of the program</td></tr>
-<tr><td><code>SRC_URI</code></td><td>yes</td><td>source URLs separated by spaces, https only; <code>url -&gt; file</code> renames the download</td></tr>
-<tr><td><code>SHA256</code></td><td>yes, always</td><td>one sum per source in the same order</td></tr>
-<tr><td><code>DEPEND</code>, <code>RDEPEND</code></td><td>no</td><td>build and runtime dependencies as <code>category/name</code></td></tr>
-<tr><td><code>SLOT</code></td><td>no</td><td>slot for parallel versions</td></tr>
-<tr><td><code>BUILD_FLAGS</code></td><td>no</td><td>flags for the default configure step</td></tr>
-<tr><td><code>HOMEPAGE</code></td><td>no</td><td>project website</td></tr>
-</table></div>
-<p>An unknown header field is an error, so a recipe cannot add a switch that skips a check.</p>
-<h3 id="k12-3">15.3 Build functions</h3>
-<div class="sc"><table><tr><th>Function</th><th>When it runs</th></tr>
-<tr><td><code>prepare</code></td><td>after unpacking, before configuring</td></tr>
-<tr><td><code>configure</code></td><td>configures the build</td></tr>
-<tr><td><code>build</code></td><td>compiles</td></tr>
-<tr><td><code>install</code></td><td>installs into <code>$DESTDIR</code></td></tr>
-<tr><td><code>pre_install</code>, <code>post_install</code></td><td>before and after files reach the system</td></tr>
-<tr><td><code>pre_remove</code>, <code>post_remove</code></td><td>before and after removal</td></tr>
-</table></div>
-<p>All functions are optional. By default kpkg picks <code>./configure --prefix=/usr</code>, CMake or Meson from the source tree and a parallel build, and installs through cmake, ninja or make with <code>DESTDIR</code>. The variables <code>DESTDIR</code>, <code>JOBS</code>, <code>BUILD_FLAGS</code>, <code>FILESDIR</code> and also <code>CFLAGS</code>, <code>CXXFLAGS</code>, <code>LDFLAGS</code> are available when set in <code>config.kpkg</code>.</p>
-<h3 id="k12-4">15.4 A sample recipe</h3>
-<pre><code>PACKAGE="hello"
-VERSION="2.12.1"
-DESCRIPTION="Prints a greeting"
-LICENSE="GPL-3"
-HOMEPAGE="https://www.gnu.org/software/hello/"
-SRC_URI="https://ftp.gnu.org/gnu/hello/hello-2.12.1.tar.gz"
-SHA256="0000000000000000000000000000000000000000000000000000000000000000"
-DEPEND="toolchain/make"
-BUILD_FLAGS="--disable-nls"
-
-post_install() {
-    echo "hello installed"
-}</code></pre>
-<div class="note"><b>Note</b> The sum in the sample is a placeholder. The real one comes from <code>kpkg checksum</code>, computed over the file that <code>SRC_URI</code> downloads after any rename.</div>
-<h3 id="k12-5">15.5 Checking and installing your own recipe</h3>
-<pre><code>kpkg checksum путь/к/hello-2.12.1.kpkg
-kpkg lint путь/к/hello-2.12.1.kpkg
-doas kpkg install ./путь/к/hello-2.12.1.kpkg
-kpkg check путь/к/дереву</code></pre>
-<p>The full format description is in <code>kpkg/RECIPES.md</code>, working samples are in the <code>kpkg-recipes</code> repository: a CMake library (<code>json-c</code>) and an application with every function (<code>fastfetch</code>).</p>
-<h1 id="part-is">ISO</h1>
-<h2 id="isoimg" data-x data-part="ISO">16. Live ISO</h2>
-<p>The ISO is a bootable image: the kryonk kernel, the Limine boot loader, a small initramfs and a compressed squashfs root. It runs from a USB stick and leaves the disk alone until you start the installer.</p>
-<h3 id="k13-3">16.1 The live iso and signatures</h3>
-<p><code>tools/mkiso.sh</code> builds the image from stage 3 and the kernel. Release artifacts: kernel <code>kryonk-0.0.7</code>, image <code>kryonux-live-amd64-0.0.7.iso</code>, archive <code>kryonux-stage3-amd64-0.0.5.tar.xz</code>. Each comes with a <code>.sha256</code> file and a minisign signature.</p>
-<pre><code>sha256sum -c kryonux-live-amd64-0.0.7.iso.sha256
-minisign -V -p kryonux.pub -m kryonux-live-amd64-0.0.7.iso</code></pre>
-<h3 id="iso-tools">Commands of the live system</h3>
-<div class="sc"><table><tr><td>kryonux-install</td><td>install to a disk</td></tr>
-<tr><td>kryonux-rescue</td><td>repair an installed system</td></tr>
-<tr><td>kryonux-wifi</td><td>connect to Wi-Fi</td></tr>
-<tr><td>kryonux-firewall</td><td>manage the nftables rules</td></tr>
-<tr><td>kryonux-audit</td><td>check the system settings</td></tr>
-</table></div>
-<h2 id="prep" data-part="ISO">17. Preparation</h2>
-<h3 id="s2-1">17.1 Writing the iso to a stick</h3>
-<p>The live ISO 0.0.7 is published in GitHub Releases; it can also be built from source with <code>tools/iso/</code>. Download the iso and checksum from the <a href="../../releases/">releases</a> page and verify:</p>
-<pre><code>sha256sum -c kryonux-live-amd64-0.0.7.iso.sha256</code></pre>
-<p>Write the image to the stick (careful: pick the stick, its data will be erased):</p>
-<pre><code>sudo dd if=kryonux-live-amd64-0.0.7.iso of=/dev/sdX bs=4M status=progress conv=fsync</code></pre>
-<h3 id="s2-2">17.2 Logging in to the live system</h3>
-<p>Boot from the stick. Login is automatic: user <code>kryonux</code>, password <code>kryonux</code>, root through <code>doas -s</code>. This is for the live system only, ssh is closed for these accounts and the firewall is on.</p>
-<h3 id="s2-3">17.3 Network</h3>
-<p>The install itself needs no network. Wired comes up by itself. Wifi:</p>
-<pre><code>doas iwctl station wlan0 scan
-doas iwctl station wlan0 get-networks
-doas iwctl station wlan0 connect network_name</code></pre>
-<pre><code>ip addr
-ping -c1 github.com</code></pre>
-<h2 id="quick" data-part="ISO">18. One-command install</h2>
-<p>In the live system run:</p>
-<pre><code>doas kryonux-install</code></pre>
-<p>The installer asks for the disk, filesystem (ext4 or btrfs), hostname, username and two passwords. Then it does everything itself:</p>
-<ol class="steps"><li>Partitions the disk: gpt with a 512 mb efi partition for uefi, dos with a 512 mb boot partition for bios, the rest is root</li><li>Formats the partitions and mounts them at <code>/mnt/kryonux</code></li><li>Unpacks the system from the iso with <code>unsquashfs</code></li><li>Writes fstab, installs limine and the kernel into <code>/boot</code></li><li>Removes live leftovers, creates the user and passwords</li><li>Checks the result and unmounts the disk</li></ol>
-<p>The installer first asks for the mode. <b>Auto</b> wipes the whole disk you pick. <b>Manual</b> lets you partition yourself with <code>cfdisk</code>, <code>fdisk</code> or <code>sfdisk</code>, then asks for the boot partition (efi system partition on uefi, vfat, 100 mb or more) and the root partition (4 gb or more). Only those two partitions are touched, all other partitions and their data stay intact. An existing vfat boot partition can be kept as is, the old fallback loader is saved as <code>BOOTX64.EFI.bak</code>. For scripts: <code>KRYONUX_MODE=manual KRYONUX_ROOT=/dev/sda3 KRYONUX_BOOT=/dev/sda1 KRYONUX_FORMAT_BOOT=0</code>.</p>
-<div class="warn"><b>Important</b> in auto mode the chosen disk is erased completely, in manual mode only the root partition (and the boot partition if you format it). The installer refuses the media the iso booted from and asks you to type the disk path to confirm.</div>
-<p>When you see the done message run <code>reboot</code> and remove the stick. For scripts the installer takes variables instead of questions, see <code>kryonux-install --help</code>.</p>
-<h1 id="part-tr">Troubleshooting</h1>
-<h2 id="errors" data-part="Troubleshooting">19. Troubleshooting</h2>
+<div class="note"><b>Note</b> Most <code>tools/test-*.sh</code> scripts need root, a chroot or QEMU, so read a script before running it.</div>
+<h2 id="stage3" data-x data-part="Project internals">16. Stage 3</h2>
+<p>Stage 3 is an archive with a minimal root filesystem. It is not an installer or a finished system: the live ISO is built from it.</p>
+<h3 id="k13-2">16.1 Stage 3</h3>
+<p>Stage 3 is the minimal base: the toolchain (gcc, binutils, make, cmake, meson, python and others), libraries, core utilities, networking and kpkg itself. The package list is <code>tools/stage3/kryonux-packages.list</code>, extra packages are in <code>kryonux-extra.list</code>.</p>
+<p>Later versions can be built inside an earlier base:</p>
+<pre><code>BASE_TAG=base-0.0.5 BASE_VERSION=0.0.5 sudo -E bash tools/build-stage3.sh</code></pre>
+<h3 id="st-how">How it is built</h3>
+<p><code>tools/build-stage3.sh</code> takes a temporary seed system from debootstrap (or an earlier Kryonux base through <code>BASE_TAG</code>), chroots into it and builds the listed packages from recipes with kpkg. Root and network access are required.</p>
+<pre>sudo -E bash tools/build-stage3.sh
+bash tools/test-stage3-gate.sh</pre>
+<h3 id="st-check">Verifying the archive</h3>
+<pre>sha256sum -c kryonux-stage3-amd64-0.0.5.tar.xz.sha256
+minisign -V -p kryonux.pub -m kryonux-stage3-amd64-0.0.5.tar.xz</pre>
+<h1 id="part-tr">Reference</h1>
+<h2 id="errors" data-part="Reference">17. Troubleshooting</h2>
 <p>Find the section and open the line with your symptom. Read the whole output: the cause is usually the first error, not the last.</p>
 <pre>dmesg | less
 kpkg doctor
@@ -594,6 +599,25 @@ df -h</pre>
 </div></details>
 <h3 id="s8-1">Known issues</h3>
 <ul><li>The ready-made live ISO 0.0.7 is published in releases and can also be built from source</li><li>Secure Boot with own keys, signed UKI and LUKS2 with TPM2 are not tested on real hardware</li><li>Snapshots and kpkg rollback work only on btrfs; on ext4 make backups</li><li>Disk controllers other than sata, nvme, virtio and usb may need your own kernel</li><li>AppArmor profiles are not shipped and the kryonk kernel has not been independently audited</li></ul>
+<h2 id="cheat" data-part="Reference">18. Cheat sheet</h2>
+<div class="sc"><table><tr><th>Command</th><th>What it does</th></tr>
+<tr><td><code>doas kryonux-install</code></td><td>Install to disk</td></tr>
+<tr><td><code>doas -s</code></td><td>Root shell</td></tr>
+<tr><td><code>kpkg install name</code></td><td>Install a package</td></tr>
+<tr><td><code>rc-update show</code></td><td>Services by runlevel</td></tr>
+<tr><td><code>rc-service name restart</code></td><td>Restart a service</td></tr>
+<tr><td><code>kryonux-firewall status</code></td><td>Firewall state</td></tr>
+<tr><td><code>kryonux-audit</code></td><td>Security settings check</td></tr>
+<tr><td><code>iwctl</code></td><td>Wifi</td></tr>
+<tr><td><code>lsblk -f</code></td><td>Disks and filesystems</td></tr>
+</table></div>
+<h2 id="faq" data-part="Reference">19. Questions</h2>
+<h3 id="s10-1">Can it run on a server</h3>
+<p>Yes, with honest limits in mind: updates are manual. kpkg update verifies signatures, but no apparmor profiles or userspace tools are shipped: you add and enable your own. For critical systems judge the risks yourself.</p>
+<h3 id="s10-2">Where to download the image</h3>
+<p>The live iso and checksums are published in the releases on the <a href="../../releases/">releases</a> page, the current project version is 0.0.7. The installer is already inside the image, no separate archives are needed.</p>
+<h3 id="s10-3">Is secure boot available</h3>
+<p>The scripts exist: KRYONUX_SECUREBOOT=1 in the installer and the kryonux-secureboot command (own keys, signed limine, kernel hashes). A signed unified kernel image is added with KRYONUX_UKI=1. This chain has not been tested on real hardware yet.</p>
 </main>
 <main id="linux" hidden>
 <h1>Linux handbook</h1>
