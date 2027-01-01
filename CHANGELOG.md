@@ -6,6 +6,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## Unreleased
 
+### kpkg: several binary releases
+
+- A `release=` line in the signed binary metadata selects the `binpkgs-N` release that holds the package
+
 ### website: handbook order
 
 - Reordered the handbook chapters from installation to reference, added package manager sections based on the `kpkg` help and corrected the statement that there are no binary packages

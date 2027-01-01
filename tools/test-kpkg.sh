@@ -722,7 +722,7 @@ if [ "$(id -u)" = 0 ]; then
   KPKG_FORCE=1 run remove -y bpk >/dev/null
   check binpkg-clean 0 "$(KPKG_FORCE=1 run binpkgs clean)" "removed"
   mkdir -p "$T/stub" "$T/bh" "$T/bh.good"
-  printf '#!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" = -o ] && out=$2; shift; done\nsrc="$BH_DIR/${1##*/}"\n[ -f "$src" ] || exit 22\ncp "$src" "$out"\n' > "$T/stub/curl"
+  printf '#!/bin/sh\nwhile [ $# -gt 1 ]; do [ "$1" = -o ] && out=$2; shift; done\necho "$1" >> "$BH_DIR.urls"\nsrc="$BH_DIR/${1##*/}"\n[ -f "$src" ] || exit 22\ncp "$src" "$out"\n' > "$T/stub/curl"
   printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do case $1 in -x) sig=$2; shift;; -m) f=$2; shift;; -p) k=$2; shift;; esac; shift; done\n[ -r "$k" ] || exit 1\n[ "$(cat "$sig")" = "SIG:$(sha256sum "$f" | cut -c1-64)" ]\n' > "$T/stub/minisign"
   chmod 755 "$T/stub/curl" "$T/stub/minisign"
   : > "$T/binhost.pub"
@@ -769,6 +769,12 @@ if [ "$(id -u)" = 0 ]; then
   repo_reset
   check binrepo-suffix-downloads 0 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y bpk-bin)" "signature and SHA256 verified"
   if grep -q "using binary package" "$T/out" && ! bh_src; then printf 'PASS  binrepo-no-source-build\n'; pass=$((pass+1)); else printf 'FAIL  binrepo-no-source-build\n'; fail=$((fail+1)); fi
+  repo_release() { repo_reset; echo "release=$1" >> "$T/bh/bpk-1.0.kpkbin.meta"; printf 'SIG:%s' "$(sha256sum "$T/bh/bpk-1.0.kpkbin.meta" | cut -c1-64)" > "$T/bh/bpk-1.0.kpkbin.meta.minisig"; rm -f "$T/bh.urls"; }
+  repo_release binpkgs-2
+  check binrepo-second-release 0 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y bpk-bin)" "signature and SHA256 verified"
+  if grep -qx 'https://files.example/dl-2/editors-bpk-1.0.kpkbin' "$T/bh.urls"; then printf 'PASS  binrepo-second-release-url\n'; pass=$((pass+1)); else printf 'FAIL  binrepo-second-release-url\n'; fail=$((fail+1)); fi
+  repo_release ../x
+  check binrepo-bad-release-refused 1 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y bpk-bin)" "binary package"
   repo_reset
   check binrepo-plain-name-compiles 0 "$(PATH="$T/stub:$PATH" KPKG_FORCE=1 run install -y bpk)" "phase src_compile"
   repo_reset; printf x >> "$T/bh/editors-bpk-1.0.kpkbin"

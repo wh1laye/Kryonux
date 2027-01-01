@@ -208,7 +208,7 @@ static int repo_meta(const struct recipe *r, const char *key, char *base, size_t
 }
 static int repo_pull(const struct recipe *r, const char *key, const char *tar, const char *meta)
 {
-	char base[BUF + 600], file[256], url[BUF + 900], mp[BUF + 270], tp[BUF + 270], pp[BUF + 280], num[16], k[72], s[72], got[72];
+	char base[BUF + 600], file[256], rel[32], files[560], url[BUF + 900], mp[BUF + 270], tp[BUF + 270], pp[BUF + 280], num[16], k[72], s[72], got[72];
 	FILE *out;
 	long parts;
 	int i, ok = 1;
@@ -222,12 +222,18 @@ static int repo_pull(const struct recipe *r, const char *key, const char *tar, c
 		unlink(mp);
 		return 0;
 	}
+	if (!meta_field(mp, "release", rel, sizeof rel)) snprintf(rel, sizeof rel, "binpkgs");
+	if (strncmp(rel, "binpkgs", 7) || (rel[7] && (rel[7] != '-' || !rel[8] || strspn(rel + 8, "0123456789") != strlen(rel + 8)))) {
+		unlink(mp);
+		return 0;
+	}
+	snprintf(files, sizeof files, "%s%s", cfg_binfiles, rel + 7);
 	out = parts >= 1 && parts <= 100 ? fopen(tp, "wb") : NULL;
 	if (!out) { unlink(mp); return 0; }
 	printf("kpkg: downloading binary package %s/%s-%s\n", r->category, r->name, r->version);
 	for (i = 0; i < parts && ok; i++) {
-		if (parts == 1) snprintf(url, sizeof url, "%s/%s", cfg_binfiles, file);
-		else snprintf(url, sizeof url, "%s/%s.%02d", cfg_binfiles, file, i);
+		if (parts == 1) snprintf(url, sizeof url, "%s/%s", files, file);
+		else snprintf(url, sizeof url, "%s/%s.%02d", files, file, i);
 		ok = repo_get(url, pp) && append_file(out, pp);
 		unlink(pp);
 	}
