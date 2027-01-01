@@ -158,3 +158,4 @@ Causes of CI and build failures and how each was fixed. Format: symptom (a line 
 | `src_install produced no files` for `linux-firmware` and `edk2-ovmf` | The Ubuntu archives were empty meta packages | Use the kernel.org firmware tarball and `ovmf-generic` |
 | Recipe builds fail in `binpkgs` with missing tools such as `xmlto`, `groff`, `cargo` or `cython` | Undeclared build tools, and Python packages installed without metadata | Fix the recipes in `kpkg-recipes`, install Python packages with `pip` |
 | `KeyError: 'posix_local'` while `pip` builds a Python package | `setuptools` loaded the Debian `_distutils_system_mod` of the seed Python | Install `setuptools` from its wheel and drop that import |
+| `Run-time dependency cairomm-1.16 found: NO` while building `pangomm-2.48` | `kpkg` cut `-1.16` from the dependency name as a version | Strip a version only from atoms with a version operator |

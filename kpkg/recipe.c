@@ -506,6 +506,7 @@ void dep_split(const char *deps, char ***out, int *n)
 {
 	char buf[4096], *tok, *save = NULL, *p, *slash, *dash;
 	char clean[256];
+	int versioned;
 	snprintf(buf, sizeof buf, "%s", deps);
 	for (tok = strtok_r(buf, " \t\n", &save); tok; tok = strtok_r(NULL, " \t\n", &save)) {
 		if (*tok == '!') {
@@ -515,13 +516,14 @@ void dep_split(const char *deps, char ***out, int *n)
 		if (!strcmp(tok, "||") || !strcmp(tok, "(") || !strcmp(tok, ")")) continue;
 		p = tok;
 		while (*p == '>' || *p == '<' || *p == '=' || *p == '~') p++;
+		versioned = p != tok;
 		snprintf(clean, sizeof clean, "%s", p);
 		p = strchr(clean, '[');
 		if (p) *p = 0;
 		slash = strchr(clean, '/');
 		p = slash ? slash + 1 : clean;
 		if (!*p || *p == '*') continue;
-		for (dash = p; *dash; dash++) {
+		for (dash = p; versioned && *dash; dash++) {
 			if (*dash == '-' && dash[1] >= '0' && dash[1] <= '9') {
 				*dash = 0;
 				break;

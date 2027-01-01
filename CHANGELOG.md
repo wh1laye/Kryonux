@@ -6,6 +6,10 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## Unreleased
 
+### kpkg: dependency names
+
+- A dependency without a version operator keeps its full name, so `libs/cairomm-1.16` is no longer read as `libs/cairomm`
+
 ### repository: documentation
 
 - Fixed outdated versions, dead website links, the build privilege description and missing commands and tests in the Markdown documents
