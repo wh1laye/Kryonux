@@ -159,3 +159,4 @@
 | Сборки рецептов в `binpkgs` падают без `xmlto`, `groff`, `cargo` или `cython` | Не объявленные инструменты сборки и Python-пакеты без метаданных | Исправлены рецепты в `kpkg-recipes`, Python-пакеты ставятся через `pip` |
 | `KeyError: 'posix_local'` при сборке Python-пакета через `pip` | `setuptools` подхватывал Debian-модуль `_distutils_system_mod` из стартового Python | `setuptools` ставится из wheel, этот импорт убран |
 | `Run-time dependency cairomm-1.16 found: NO` при сборке `pangomm-2.48` | `kpkg` отрезал `-1.16` от имени зависимости как версию | Версия отрезается только у атомов с оператором версии |
+| `Dependency "xapp" not found`, не найден `cairo-fc`, старый `pixman-1`, `field_trial.h: No such file` в `binpkgs` | Не хватало рецептов и `DEPEND`, старый `pixman`, а `tg-owt` новее, чем ждёт AyuGram | Исправлены рецепты в `kpkg-recipes` |
