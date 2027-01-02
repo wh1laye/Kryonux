@@ -9,6 +9,7 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 ### repository: binary build failures
 
 - Recorded the remaining `binpkgs` recipe failures in the troubleshooting tables
+- Recorded the fixes for the next round of `binpkgs` and `release` failures
 
 ### kpkg: several binary releases
 
