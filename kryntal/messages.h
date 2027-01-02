@@ -110,6 +110,36 @@
 	  "kryntal: неверный интерпретатор: {}") \
 	X(M_ERR_BINARY, "kryntal: {}: cannot execute binary file", \
 	  "kryntal: {}: не удаётся выполнить двоичный файл") \
+	X(M_HELP_REBOOT, "  reboot              restart the computer", \
+	  "  reboot              перезагрузить компьютер") \
+	X(M_HP_REBOOT, "reboot - restart the computer\n\nUsage: reboot", \
+	  "reboot - перезагрузить компьютер\n\nИспользование: reboot") \
+	X(M_HELP_POWEROFF, "  poweroff            turn the computer off", \
+	  "  poweroff            выключить компьютер") \
+	X(M_HP_POWEROFF, "poweroff - turn the computer off\n\nUsage: poweroff", \
+	  "poweroff - выключить компьютер\n\nИспользование: poweroff") \
+	X(M_HELP_HALT, "  halt                stop the system", \
+	  "  halt                остановить систему") \
+	X(M_HP_HALT, "halt - stop the system\n\nUsage: halt", \
+	  "halt - остановить систему\n\nИспользование: halt") \
+	X(M_HELP_SUSPEND, "  suspend             sleep to memory", \
+	  "  suspend             усыпить в память") \
+	X(M_HP_SUSPEND, "suspend - sleep to memory\n\nUsage: suspend", \
+	  "suspend - усыпить в память\n\nИспользование: suspend") \
+	X(M_HELP_HIBERNATE, "  hibernate           sleep to disk", \
+	  "  hibernate           усыпить на диск") \
+	X(M_HP_HIBERNATE, "hibernate - sleep to disk\n\nUsage: hibernate", \
+	  "hibernate - усыпить на диск\n\nИспользование: hibernate") \
+	X(M_HELP_LOGOUT, "  logout              leave the shell", \
+	  "  logout              выйти из оболочки") \
+	X(M_HP_LOGOUT, "logout - leave the shell\n\nUsage: logout", \
+	  "logout - выйти из оболочки\n\nИспользование: logout") \
+	X(M_HELP_SOURCE, "  source FILE         run a file in this shell", \
+	  "  source ФАЙЛ         выполнить файл в этой оболочке") \
+	X(M_HP_SOURCE, "source - run a file in this shell\n\nUsage: source FILE", \
+	  "source - выполнить файл в этой оболочке\n\nИспользование: source ФАЙЛ") \
+	X(M_ERR_POWER, "kryntal: {}: no power management tool found", \
+	  "kryntal: {}: не найдено средство управления питанием") \
 	X(M_ERR_ARGS, "kryntal: {}: too many arguments", \
 	  "kryntal: {}: слишком много аргументов") \
 	X(M_ERR_TOKEN, "kryntal: syntax error near unexpected token '{}'", \

@@ -53,6 +53,64 @@ int verify_sig_with(const char *key, const char *file, const char *sig)
 	a[5] = "-x"; a[6] = (char *)sig; a[7] = "-m"; a[8] = (char *)file; a[9] = NULL;
 	return run(a) == 0;
 }
+static int same_bytes(const char *a, const char *b)
+{
+	FILE *x = fopen(a, "r"), *y = fopen(b, "r");
+	int p = 0, q = 0, same = 0;
+	if (x && y) {
+		do {
+			p = getc(x);
+			q = getc(y);
+		} while (p == q && p != EOF);
+		same = p == q;
+	}
+	if (x) fclose(x);
+	if (y) fclose(y);
+	return same;
+}
+static int update_kryntal(const char *tmp, const char *tgz, int force)
+{
+	static const char *const prefixes[] = { "/usr", "/usr/local" };
+	const char *prefix = NULL;
+	char dir[BUF], bin[BUF + 16], cur[BUF], pre[BUF], *a[10];
+	int i;
+	for (i = 0; i < 2 && !prefix; i++) {
+		snprintf(cur, sizeof cur, "%s/bin/kryntal", prefixes[i]);
+		if (access(cur, X_OK) == 0) prefix = prefixes[i];
+	}
+	if (!prefix) return 0;
+	snprintf(dir, sizeof dir, "%s/kryntal", tmp);
+	if (mkdir(dir, 0700) != 0) return 1;
+	a[0] = "tar"; a[1] = "xzf"; a[2] = (char *)tgz; a[3] = "--strip-components=2"; a[4] = "--no-same-owner";
+	a[5] = "-C"; a[6] = dir; a[7] = "--wildcards"; a[8] = "*/kryntal/*"; a[9] = NULL;
+	if (run(a) != 0) {
+		fputs("kpkg: the archive has no kryntal sources\n", stderr);
+		return 1;
+	}
+	snprintf(pre, sizeof pre, "PREFIX=%s", prefix);
+	a[0] = "make"; a[1] = "-C"; a[2] = dir; a[3] = pre; a[4] = "kryntal"; a[5] = NULL;
+	if (run(a) != 0) {
+		fputs("kpkg: the new kryntal failed to build, keeping the current one\n", stderr);
+		return 1;
+	}
+	snprintf(bin, sizeof bin, "%s/kryntal", dir);
+	if (!force && same_bytes(bin, cur)) {
+		puts("kpkg: kryntal is up to date");
+		return 0;
+	}
+	a[0] = bin; a[1] = "-c"; a[2] = "true"; a[3] = NULL;
+	if (run(a) != 0) {
+		fputs("kpkg: the new kryntal failed to run, keeping the current one\n", stderr);
+		return 1;
+	}
+	a[0] = "make"; a[1] = "-C"; a[2] = dir; a[3] = pre; a[4] = "install"; a[5] = NULL;
+	if (run(a) != 0) {
+		fputs("kpkg: cannot install kryntal\n", stderr);
+		return 1;
+	}
+	puts("kpkg: kryntal updated from source, it applies to new shells");
+	return 0;
+}
 int cmd_update(int argc, char **argv)
 {
 	char tmp[] = "/var/tmp/kpkg-upd.XXXXXX";
@@ -119,16 +177,18 @@ int cmd_update(int argc, char **argv)
 	newer = vercmp(rv, cp_version) > 0;
 	if (vercmp(rv, cp_version) < 0 && !force) {
 		printf("kpkg: repository version %s is older than installed %s, skipped (--force overrides)\n", rv, cp_version);
-	} else if (!newer && !force) {
+		goto conf;
+	}
+	a[0] = "make"; a[1] = "-C"; a[2] = tmp; a[3] = "kpkg"; a[4] = NULL;
+	if (run(a) != 0) {
+		fputs("kpkg: the new version failed to build, keeping the current one\n", stderr);
+		goto out;
+	}
+	snprintf(bin, sizeof bin, "%s/kpkg", tmp);
+	if (!newer && !force && same_bytes(bin, me)) {
 		printf("kpkg: already at the latest version (%s)\n", cp_version);
 	} else {
 		printf("kpkg: updating %s -> %s\n", cp_version, rv);
-		a[0] = "make"; a[1] = "-C"; a[2] = tmp; a[3] = "kpkg"; a[4] = NULL;
-		if (run(a) != 0) {
-			fputs("kpkg: the new version failed to build, keeping the current one\n", stderr);
-			goto out;
-		}
-		snprintf(bin, sizeof bin, "%s/kpkg", tmp);
 		a[0] = bin; a[1] = "version"; a[2] = NULL;
 		if (run(a) != 0) {
 			fputs("kpkg: the new version failed to run, keeping the current one\n", stderr);
@@ -154,10 +214,11 @@ int cmd_update(int argc, char **argv)
 		}
 		printf("kpkg: updated to %s, previous binary kept at %s\n", rv, bak);
 	}
+conf:
 	a[0] = "make"; a[1] = "-C"; a[2] = tmp; a[3] = "conf"; a[4] = NULL;
 	if (run(a) != 0) fputs("kpkg: configuration files were not refreshed\n", stderr);
+	r = update_kryntal(tmp, tgz, force);
 	puts("kpkg: run kpkg sync to refresh the recipe tree");
-	r = 0;
 out:
 	a[0] = "rm"; a[1] = "-rf"; a[2] = tmp; a[3] = NULL;
 	run(a);

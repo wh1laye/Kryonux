@@ -547,6 +547,12 @@ int help_builtin(struct state *st, int argc, char **argv);
 size_t help_topic_count(void);
 const char *help_topic_name(size_t i);
 int edit_distance(const char *a, const char *b);
+int bi_reboot(struct state *st, int argc, char **argv);
+int bi_poweroff(struct state *st, int argc, char **argv);
+int bi_halt(struct state *st, int argc, char **argv);
+int bi_suspend(struct state *st, int argc, char **argv);
+int bi_hibernate(struct state *st, int argc, char **argv);
+int run_source(struct state *st, const char *path, int argc, char **argv);
 int path_find_exec(const char *name, char *out, size_t n);
 
 #endif

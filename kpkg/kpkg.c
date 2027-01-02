@@ -6,7 +6,7 @@ void usage(void)
 	puts("kpkg " VERSION " (standalone source package manager for Kryonux)\n"
 	     "usage: kpkg command [options]\n\n"
 	     "  sync [--file tree.tar.gz]      download and verify the recipe tree (minisign is required)\n"
-	     "  update [--force]               update kpkg itself from signed GitHub releases\n"
+	     "  update [--force]               update kpkg and kryntal from signed GitHub releases\n"
 	     "  fix                            recreate directories, fetch recipes, run doctor\n"
 	     "  install [-p] [-y] [-o] [--jobs N] [--force] [--overwrite] package|file.kpkg...\n"
 	     "          [-p] [-y] file.deb|file.pkg.tar.zst   install a Debian or Arch package file\n"

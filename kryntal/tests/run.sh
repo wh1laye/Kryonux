@@ -2564,6 +2564,24 @@ has "type reports a built-in" "$out" "cd is a built-in command"
 out=$(sb -c 'type no-such-cmd-zz; echo rc=$?' 2>&1)
 has "type fails for an unknown name" "$out" "rc=1"
 
+printf 'SRC_VAR=from-source\n' > "$ST/src.sh"
+out=$(sb -c "source $ST/src.sh; echo \$SRC_VAR" 2>&1)
+has "source keeps variables in the shell" "$out" "from-source"
+out=$(sb -c 'source /no/such/file-zz; echo rc=$?' 2>&1)
+has "source fails for a missing file" "$out" "rc=1"
+out=$(KRYNTAL_POWER_DRYRUN=1 sb -c 'reboot' 2>&1)
+has "reboot asks for a restart" "$out" "reboot"
+out=$(KRYNTAL_POWER_DRYRUN=1 sb -c 'poweroff' 2>&1)
+has "poweroff asks for power off" "$out" "off"
+out=$(KRYNTAL_POWER_DRYRUN=1 sb -c 'reboot now; echo rc=$?' 2>&1)
+has "reboot refuses arguments" "$out" "rc=2"
+for c in reboot poweroff halt suspend hibernate logout source; do
+	out=$(sb -c "type $c" 2>&1)
+	has "$c is a built-in" "$out" "built-in"
+done
+out=$(sb -c 'logout; echo after' 2>&1)
+lacks "logout leaves the shell" "$out" "after"
+
 rm -rf "$ST"
 
 printf '%s: %s tests, %s failed\n' "$0" "$N" "$FAILS"

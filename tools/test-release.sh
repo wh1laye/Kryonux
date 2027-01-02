@@ -63,6 +63,8 @@ else
   bad "kryntal builds"
 fi
 
+check "kpkg release ships the kryntal sources" has .github/workflows/kpkg-release.yml 'kpkg-src\.tar\.gz kpkg kryntal$'
+
 check "SECURITY.md has versioning, update and reporting sections" bash -c "grep -q '^## 1. Supported Versions' SECURITY.md && grep -q '^## 2. Reporting a Vulnerability' SECURITY.md && grep -q '^## 4. Updating Between Releases' SECURITY.md"
 check "SUPPORT.md has versioning, update and bug report sections" bash -c "grep -q '^## Versioning' SUPPORT.md && grep -q '^## Updating Between Releases' SUPPORT.md && grep -q '^## Bug Report Template' SUPPORT.md"
 

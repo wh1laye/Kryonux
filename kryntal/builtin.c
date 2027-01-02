@@ -550,6 +550,15 @@ static int bi_type(struct state *st, int argc, char **argv)
 	return rc;
 }
 
+static int bi_source(struct state *st, int argc, char **argv)
+{
+	if (argc < 2) {
+		say(stderr, M_HP_SOURCE, NULL);
+		return 2;
+	}
+	return run_source(st, argv[1], argc - 2, argv + 2);
+}
+
 static const struct builtin builtins[] = {
 	{ "help", help_builtin },
 	{ "exit", bi_exit },
@@ -574,6 +583,13 @@ static const struct builtin builtins[] = {
 	{ "context", context_builtin },
 	{ "version", bi_version },
 	{ "type", bi_type },
+	{ "reboot", bi_reboot },
+	{ "poweroff", bi_poweroff },
+	{ "halt", bi_halt },
+	{ "suspend", bi_suspend },
+	{ "hibernate", bi_hibernate },
+	{ "logout", bi_exit },
+	{ "source", bi_source },
 };
 
 builtin_fn builtin_find(const char *name, int argc)

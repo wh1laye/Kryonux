@@ -248,6 +248,38 @@ int run_script(struct state *st, const char *path, int argc, char **argv)
 	return st->status;
 }
 
+int run_source(struct state *st, const char *path, int argc, char **argv)
+{
+	size_t len = 0;
+	int err;
+	char *text = read_file(path, &len, &err);
+	char **sargv = st->sargv;
+	int sargc = st->sargc;
+
+	if (!text) {
+		err_with(M_ERR_SCRIPT, path, err);
+		return 1;
+	}
+	if (memchr(text, '\0', len)) {
+		say(stderr, M_ERR_BINARY, path);
+		free(text);
+		return 126;
+	}
+	if (argc > 0) {
+		st->sargv = argv;
+		st->sargc = argc;
+	}
+	st->status = 0;
+	run_text(st, text);
+	st->returning = 0;
+	if (argc > 0) {
+		st->sargv = sargv;
+		st->sargc = sargc;
+	}
+	free(text);
+	return st->status;
+}
+
 static int same_file(const char *a, const char *b)
 {
 	struct stat sa;

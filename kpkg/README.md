@@ -49,7 +49,7 @@ make
 | :--- | :--- |
 | `sync` | Download and verify the recipe tree (kpkg-recipes) |
 | `check` | Lint a whole recipe tree |
-| `update` | Update kpkg itself from GitHub releases |
+| `update` | Update kpkg and rebuild Kryntal from signed source releases |
 | `install` | Install packages by name or from a `.kpkg` file |
 | `remove` | Remove packages |
 | `upgrade` | Upgrade installed packages |

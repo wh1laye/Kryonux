@@ -6,6 +6,11 @@ Component versions at this release: Kryonux `v0.0.1`, website `v0.0.1`, live ISO
 
 ## Unreleased
 
+### Kryntal and kpkg
+
+- Added the `reboot`, `poweroff`, `halt`, `suspend`, `hibernate`, `logout` and `source` built-ins to Kryntal
+- `kpkg update` now rebuilds Kryntal from the signed sources and also updates kpkg when only its code changed
+
 ### repository: binary build failures
 
 - Recorded the remaining `binpkgs` recipe failures in the troubleshooting tables

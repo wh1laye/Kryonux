@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "kpkg/**"
+      - "kryntal/**"
       - "tools/sign.sh"
   workflow_dispatch:
 
@@ -28,7 +29,7 @@ jobs:
         run: |
           mkdir -p out
           tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 \
-            --transform 's,^,kpkg-src/,' -czf out/kpkg-src.tar.gz kpkg
+            --transform 's,^,kpkg-src/,' -czf out/kpkg-src.tar.gz kpkg kryntal
 
       - name: подпись minisign
         env:

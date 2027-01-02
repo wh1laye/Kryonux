@@ -181,7 +181,7 @@ color_git_dirty = bold+red
 
 ## Оболочка
 
-Встроенные команды: `help`, `exit [CODE]`, `cd [DIR|-]`, `pwd`, `export [NAME[=VALUE]...]`, `unset [-v|-f] NAME...`, `env`, `alias`, `unalias`, `return`, `local`, `:`, `command`, `builtin`, `echo [-n]`, `lang [en|ru]`, `config`, `history [N|clear]`, `prompt [-c]`, `theme [NAME]`, `version` и `type ИМЯ...`. Любая другая команда запускается как внешняя программа через `PATH`. `env` с аргументами запускает внешний `env`. `Ctrl+C` возвращает к приглашению, а `Ctrl+D` на пустой строке завершает оболочку. Статус последней команды сохраняется и возвращается командой `exit`.
+Встроенные команды: `help`, `exit [CODE]`, `cd [DIR|-]`, `pwd`, `export [NAME[=VALUE]...]`, `unset [-v|-f] NAME...`, `env`, `alias`, `unalias`, `return`, `local`, `:`, `command`, `builtin`, `echo [-n]`, `lang [en|ru]`, `config`, `history [N|clear]`, `prompt [-c]`, `theme [NAME]`, `version` и `type ИМЯ...`, `source FILE`, `logout`, `reboot`, `poweroff`, `halt`, `suspend`, `hibernate`. Любая другая команда запускается как внешняя программа через `PATH`. `env` с аргументами запускает внешний `env`. `Ctrl+C` возвращает к приглашению, а `Ctrl+D` на пустой строке завершает оболочку. Статус последней команды сохраняется и возвращается командой `exit`.
 
 Параметры: `-c COMMAND [NAME [ARGS...]]`, `--lang LANG`, `-V`, `-h` и `SCRIPT [ARGS...]` (см. «Скрипты»). `--` завершает параметры.
 

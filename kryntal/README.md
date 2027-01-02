@@ -181,7 +181,7 @@ The built-in `theme` lists every theme with its source (built-in, system or user
 
 ## Shell
 
-Built-ins: `help`, `exit [CODE]`, `cd [DIR|-]`, `pwd`, `export [NAME[=VALUE]...]`, `unset [-v|-f] NAME...`, `env`, `alias`, `unalias`, `return`, `local`, `:`, `command`, `builtin`, `echo [-n]`, `lang [en|ru]`, `config`, `history [N|clear]`, `prompt [-c]`, `theme [NAME]`, `version` and `type NAME...`. Any other command is started as an external program through `PATH`. `env` with arguments runs the external `env`. `Ctrl+C` returns to the prompt and `Ctrl+D` on an empty line leaves the shell. The exit status of the last command is kept and returned by `exit`.
+Built-ins: `help`, `exit [CODE]`, `cd [DIR|-]`, `pwd`, `export [NAME[=VALUE]...]`, `unset [-v|-f] NAME...`, `env`, `alias`, `unalias`, `return`, `local`, `:`, `command`, `builtin`, `echo [-n]`, `lang [en|ru]`, `config`, `history [N|clear]`, `prompt [-c]`, `theme [NAME]`, `version`, `type NAME...`, `source FILE`, `logout`, `reboot`, `poweroff`, `halt`, `suspend` and `hibernate`. Any other command is started as an external program through `PATH`. `env` with arguments runs the external `env`. `Ctrl+C` returns to the prompt and `Ctrl+D` on an empty line leaves the shell. The exit status of the last command is kept and returned by `exit`.
 
 Options: `-c COMMAND [NAME [ARGS...]]`, `--lang LANG`, `-V`, `-h`, and `SCRIPT [ARGS...]` (see Scripts). `--` ends the options.
 
